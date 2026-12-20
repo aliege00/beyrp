@@ -33,6 +33,8 @@ extends Resource
 @export var lateral_grip: float = 7.0
 ## Rear grip multiplier while the handbrake is held. 0.15 = almost no rear grip, so the car drifts.
 @export var handbrake_grip_scale: float = 0.15
+## Small rear-wheel drag while the handbrake is held, in newtons. Slows the drift a little.
+@export var handbrake_brake_force: float = 2500.0
 ## Extra push toward the ground with speed, in newtons. Keeps the car flat at speed.
 @export var downforce: float = 4000.0
 

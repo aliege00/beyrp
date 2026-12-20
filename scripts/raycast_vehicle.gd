@@ -16,6 +16,8 @@ const DEFAULT_TUNING: VehicleTuning = preload("res://resources/vehicle_tuning.tr
 
 ## Feel settings: motor, steering, grip, suspension, centre of mass.
 @export var tuning: VehicleTuning = DEFAULT_TUNING
+## Seconds spent upside down before the car rights itself. 0 turns it off.
+@export var rollover_recover_seconds: float = 3.0
 
 ## -1 = full brake/reverse, +1 = full throttle.
 var throttle: float = 0.0
@@ -30,6 +32,7 @@ var input_enabled: bool = false
 var driver: Node = null
 
 var _wheels: Array[RaycastWheel] = []
+var _rollover_time: float = 0.0
 
 
 func _ready() -> void:
@@ -46,6 +49,7 @@ func _physics_process(delta: float) -> void:
 	_update_steer(delta)
 	speed = linear_velocity.dot(-global_transform.basis.z)
 	_apply_wheels(delta)
+	_update_rollover(delta)
 
 
 ## Hands keyboard/touch control to [param new_driver].
@@ -71,6 +75,48 @@ func release_driver() -> void:
 ## True when the car is too fast for a safe exit.
 func is_moving_too_fast_to_exit() -> bool:
 	return absf(speed) >= VehicleAccess.MAX_EXIT_SPEED_MS
+
+
+## Sideways grip of [param wheel] this tick, in newtons per (m/s) of slip.
+## The handbrake leaves the front alone and almost frees the rear, which is
+## what lets the car slide without stopping.
+func grip_for(wheel: RaycastWheel) -> float:
+	var grip := tuning.lateral_grip * mass * 0.25
+	if handbrake and wheel.rear:
+		grip *= tuning.handbrake_grip_scale
+	return grip
+
+
+## Puts the car back on its wheels at the same heading and stops it.
+func recover_upright() -> void:
+	var target := Transform3D(Basis(Vector3.UP, _upright_yaw()), global_position + Vector3.UP * 0.9)
+	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, target)
+	PhysicsServer3D.body_set_state(
+		get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO
+	)
+	PhysicsServer3D.body_set_state(
+		get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO
+	)
+	_rollover_time = 0.0
+
+
+func _upright_yaw() -> float:
+	var forward := -global_transform.basis.z
+	if Vector2(forward.x, forward.z).length_squared() < 0.0001:
+		return rotation.y
+	return atan2(-forward.x, -forward.z)
+
+
+func _update_rollover(delta: float) -> void:
+	if rollover_recover_seconds <= 0.0:
+		return
+	# 0.3 is about 72 degrees: on its side or on its roof.
+	if global_transform.basis.y.y > 0.3:
+		_rollover_time = 0.0
+		return
+	_rollover_time += delta
+	if _rollover_time >= rollover_recover_seconds:
+		recover_upright()
 
 
 func _collect_wheels() -> Array[RaycastWheel]:
@@ -102,14 +148,11 @@ func _apply_wheels(delta: float) -> void:
 		return
 	var per_wheel := 1.0 / float(_wheels.size())
 	var drive := _drive_force()
-	var braking := _is_braking()
-	var lateral_force := tuning.lateral_grip * mass * 0.25
+	var braking := is_braking()
 
 	for wheel: RaycastWheel in _wheels:
 		wheel.apply_steer(steer)
-		var grip := lateral_force
-		if handbrake and wheel.rear:
-			grip *= tuning.handbrake_grip_scale
+		var grip := grip_for(wheel)
 		var grounded := wheel.apply_suspension(self)
 		wheel.spin_visual(delta, speed)
 		if not grounded:
@@ -128,6 +171,9 @@ func _apply_wheels(delta: float) -> void:
 		if braking and absf(speed) > 0.2:
 			var stop := -wheel_forward * signf(speed) * tuning.brake_force * per_wheel
 			apply_force(stop, offset)
+		elif handbrake and wheel.rear and absf(speed) > 0.2:
+			var drag := -wheel_forward * signf(speed) * tuning.handbrake_brake_force * per_wheel
+			apply_force(drag, offset)
 
 	var load := clampf(absf(speed) / tuning.max_forward_speed, 0.0, 1.0)
 	apply_central_force(-Vector3.UP * tuning.downforce * load)
@@ -144,7 +190,6 @@ func _drive_force() -> float:
 	return 0.0
 
 
-func _is_braking() -> bool:
-	if handbrake:
-		return true
+## True when the foot brake is working: throttle back while rolling forward.
+func is_braking() -> bool:
 	return throttle < 0.0 and speed > 0.8

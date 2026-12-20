@@ -13,6 +13,14 @@ const COLOR_GAS := Color(0.15, 0.65, 0.3, 0.55)
 const COLOR_BRAKE := Color(0.75, 0.2, 0.2, 0.55)
 const COLOR_INTERACT := Color(0.2, 0.45, 0.85, 0.55)
 
+## Text of the warning shown when the exit is refused for too much speed.
+const WARNING_TEXT: String = "Yavaşla"
+## How long the warning stays on screen, in seconds.
+const WARNING_SECONDS: float = 1.5
+
+var _warning: Label
+var _warning_time: float = 0.0
+
 @onready var _stick: VirtualJoystick = $MoveStick
 @onready var _gas: TouchScreenButton = $Buttons/Gas
 @onready var _brake: TouchScreenButton = $Buttons/Brake
@@ -26,8 +34,24 @@ func _ready() -> void:
 	_add_label(_gas, "GAZ")
 	_add_label(_brake, "FREN")
 	_add_label(_interact, "BIN")
+	_warning = _make_warning()
+	add_child(_warning)
+	_connect_player()
 	layout(DisplayServer.window_get_size())
 	get_viewport().size_changed.connect(_on_viewport_resized)
+
+
+func _process(delta: float) -> void:
+	if _warning_time <= 0.0:
+		return
+	_warning_time -= delta
+	if _warning_time <= 0.0:
+		_warning.visible = false
+
+
+## True while the "too fast to exit" warning is on screen.
+func is_warning_visible() -> bool:
+	return _warning != null and _warning.visible
 
 
 ## Places every control. Called again on a window resize.
@@ -47,6 +71,9 @@ func layout(window_size: Vector2i) -> void:
 	)
 	if safe.size.x <= 0.0:
 		_stick.position = Vector2(center_left, window_size.y - STICK_SIZE)
+	if _warning != null:
+		_warning.size = Vector2(safe.size.x, 64.0)
+		_warning.position = Vector2(safe.position.x, safe.position.y + 24.0)
 
 
 func _on_viewport_resized() -> void:
@@ -76,6 +103,31 @@ func _circle_texture(diameter: int, color: Color) -> ImageTexture:
 			if point.distance_to(center) <= radius - 1.0:
 				image.set_pixel(x, y, color)
 	return ImageTexture.create_from_image(image)
+
+
+func _connect_player() -> void:
+	for node: Node in get_tree().get_nodes_in_group("player"):
+		if node is SandboxPlayer:
+			(node as SandboxPlayer).exit_blocked.connect(_on_exit_blocked)
+			return
+
+
+func _on_exit_blocked(_speed_ms: float) -> void:
+	_warning.visible = true
+	_warning_time = WARNING_SECONDS
+
+
+func _make_warning() -> Label:
+	var label := Label.new()
+	label.text = WARNING_TEXT
+	label.visible = false
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 44)
+	label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.25, 1.0))
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 10)
+	return label
 
 
 func _add_label(button: Node2D, text: String) -> void:

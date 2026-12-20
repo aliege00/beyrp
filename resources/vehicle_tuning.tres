@@ -15,6 +15,7 @@ high_speed_steer_limit = 0.4
 steer_reference_speed = 22.0
 lateral_grip = 7.0
 handbrake_grip_scale = 0.15
+handbrake_brake_force = 2500.0
 downforce = 4000.0
 spring_rest_length = 0.35
 wheel_radius = 0.34

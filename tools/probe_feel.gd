@@ -29,23 +29,27 @@ func _ready() -> void:
 	print("PROBE accel: speed=%.2f m/s after 2 s, spin_x=%.2f rad" % [car.speed, spin])
 	print("PROBE upright: basis.y.y=%.3f" % car.global_transform.basis.y.y)
 
-	# 2) Handbrake drift: hold right steer at speed, with and without handbrake.
-	Input.action_press("move_right")
-	var yaw_before := car.rotation.y
-	await _wait_seconds(1.2)
-	var yaw_grip := absf(wrapf(car.rotation.y - yaw_before, -PI, PI))
-	var slip_grip := _slip_degrees(car)
-
-	yaw_before = car.rotation.y
-	Input.action_press("handbrake")
-	await _wait_seconds(1.2)
-	var yaw_drift := absf(wrapf(car.rotation.y - yaw_before, -PI, PI))
-	var slip_drift := _slip_degrees(car)
-	Input.action_release("handbrake")
-	Input.action_release("move_right")
+	# 2) Turn at 12 m/s with the handbrake, at several rear grip scales.
 	Input.action_release("accelerate")
-	print("PROBE drift: yaw grip=%.1f deg drift=%.1f deg" % [rad_to_deg(yaw_grip), rad_to_deg(yaw_drift)])
-	print("PROBE drift: slip grip=%.1f deg drift=%.1f deg" % [slip_grip, slip_drift])
+	for label: String in ["none", "hard", "medium", "soft"]:
+		var scale := {"none": 1.0, "hard": 0.15, "medium": 0.3, "soft": 0.5}[label] as float
+		car.tuning.handbrake_grip_scale = scale
+		await _place_moving(car, 12.0)
+		Input.action_press("move_right")
+		if label != "none":
+			Input.action_press("handbrake")
+		var yaw_before := car.rotation.y
+		await _wait_seconds(1.2)
+		var yaw_delta := absf(wrapf(car.rotation.y - yaw_before, -PI, PI))
+		print(
+			"PROBE drift %s (scale %.2f): yaw=%.1f deg slip=%.1f deg speed=%.1f m/s"
+			% [label, scale, rad_to_deg(yaw_delta), _slip_degrees(car), car.speed]
+		)
+		Input.action_release("move_right")
+		Input.action_release("handbrake")
+	car.tuning.handbrake_grip_scale = 0.15
+	var steer_deg := rad_to_deg((car.get_node("WheelFL") as Node3D).rotation.y)
+	print("PROBE steer: front wheel yaw=%.1f deg right after the last turn" % steer_deg)
 
 	# 3) Rollover recovery.
 	car.rotation = Vector3(PI, 0.4, 0.0)
@@ -56,6 +60,14 @@ func _ready() -> void:
 	await _wait_seconds(2.6)
 	print("PROBE rollover at 3.6 s: basis.y.y=%.2f" % car.global_transform.basis.y.y)
 	get_tree().quit()
+
+
+## Puts the car at the origin, heading -Z, moving forward at [param speed].
+func _place_moving(car: RaycastVehicle, speed: float) -> void:
+	car.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.9, 0.0))
+	car.linear_velocity = Vector3(0.0, 0.0, -speed)
+	car.angular_velocity = Vector3.ZERO
+	await get_tree().physics_frame
 
 
 func _wait_seconds(seconds: float) -> void:
