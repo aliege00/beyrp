@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CameraTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/camera_tuning.gd" id="1_camera_tuning"]
+
+[resource]
+script = ExtResource("1_camera_tuning")
+distance = 18.0
+pitch_min_deg = 35.0
+pitch_max_deg = 80.0
+pitch_default_deg = 62.0
+yaw_default_deg = 0.0
+follow_smoothing = 10.0
+drag_sensitivity_deg_per_px = 0.22
+keyboard_turn_deg_per_second = 90.0
+zoom_min = 8.0
+zoom_max = 30.0
+wheel_zoom_step = 1.12

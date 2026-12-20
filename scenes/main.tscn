@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/city_block.tscn" id="1_city"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle.tscn" id="2_vehicle"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/wanted_system.gd" id="7_wanted"]
 [ext_resource type="Script" path="res://scripts/police_dispatch.gd" id="8_police"]
 [ext_resource type="Script" path="res://scripts/delivery_mission.gd" id="9_mission"]
+[ext_resource type="Resource" path="res://resources/camera_tuning.tres" id="10_camera_tuning"]
 
 [node name="Main" type="Node3D"]
 
@@ -22,6 +23,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 4)
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("4_camera")
+tuning = ExtResource("10_camera_tuning")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 fov = 50.0

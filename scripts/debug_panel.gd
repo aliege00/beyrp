@@ -1,15 +1,16 @@
 class_name DebugPanel
 extends CanvasLayer
 ## Small performance strip for the phone: FPS, physics time, draw calls,
-## rendered objects and car speed.
+## rendered objects, car speed, viewport size, safe area and stretch ratio.
 ##
 ## Open and close it with F3 on desktop, or with a three-finger tap on the
 ## phone. It starts closed. Sizes are in pixels; the font has a black outline
 ## so the text stays readable over the bright street.
 
 const REFRESH_SECONDS: float = 0.25
-const FONT_SIZE: int = 18
-const MARGIN: float = 20.0
+const FONT_SIZE: int = 16
+const MARGIN: float = 16.0
+const PANEL_SIZE := Vector2(340.0, 260.0)
 ## Touches that must land at the same time to toggle the panel on the phone.
 const FINGERS_TO_TOGGLE: int = 3
 
@@ -81,16 +82,18 @@ func _build() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.0, 0.0, 0.0, 0.62)
 	background.position = Vector2(MARGIN, MARGIN)
-	background.size = Vector2(220.0, 120.0)
+	background.size = PANEL_SIZE
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(background)
 	_label = Label.new()
 	_label.position = Vector2(MARGIN + 10.0, MARGIN + 6.0)
-	_label.size = Vector2(200.0, 110.0)
+	_label.size = PANEL_SIZE - Vector2(20.0, 12.0)
 	_label.add_theme_font_size_override("font_size", FONT_SIZE)
 	_label.add_theme_color_override("font_color", Color(0.92, 1.0, 0.92))
 	_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override("outline_size", 5)
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_label)
 
 
@@ -99,8 +102,17 @@ func _update_text() -> void:
 	var draw_calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var objects := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 	_label.text = (
-		"FPS %d\nFizik %.2f ms\nDraw %d\nNesne %d\n%s"
-		% [Engine.get_frames_per_second(), physics_ms, draw_calls, objects, _speed_line()]
+		"FPS %d\nFizik %.2f ms\nDraw %d\nNesne %d\n%s\n%s\n%s\n%s"
+		% [
+			Engine.get_frames_per_second(),
+			physics_ms,
+			draw_calls,
+			objects,
+			_speed_line(),
+			_viewport_line(),
+			_safe_line(),
+			_stretch_line(),
+		]
 	)
 
 
@@ -111,8 +123,27 @@ func _speed_line() -> String:
 	return "Hız %.1f m/s" % car.speed
 
 
+func _viewport_line() -> String:
+	var size := get_viewport().get_visible_rect().size
+	var window := DisplayServer.window_get_size()
+	return "Goruntu %dx%d\nPencere %dx%d" % [int(size.x), int(size.y), window.x, window.y]
+
+
+func _safe_line() -> String:
+	var safe := DisplayServer.get_display_safe_area()
+	return "Safe %d,%d %dx%d" % [safe.position.x, safe.position.y, safe.size.x, safe.size.y]
+
+
+func _stretch_line() -> String:
+	var size := get_viewport().get_visible_rect().size
+	var window := DisplayServer.window_get_size()
+	if window.x <= 0 or size.x <= 0.0:
+		return "Oran -"
+	return "Oran %d%%" % int(round(float(window.x) / size.x * 100.0))
+
+
 func _first_vehicle() -> RaycastVehicle:
-	for node: Node in get_tree().get_nodes_in_group("vehicles"):
+	for node: Node in get_tree().get_nodes_in_group(&"vehicles"):
 		if node is RaycastVehicle:
 			return node as RaycastVehicle
 	return null
