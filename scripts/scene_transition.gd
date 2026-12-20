@@ -98,7 +98,7 @@ func change_scene(path: String) -> void:
 		return
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await _tween_progress(0.0, REVEAL_SECONDS)
+	await _tween_progress(0.0, REVEAL_SECONDS, true)
 	_busy = false
 	transition_finished.emit(path)
 
@@ -110,7 +110,9 @@ func change_scene_now(path: String) -> void:
 		push_error("SceneTransition: could not load %s (error %d)" % [path, error])
 
 
-func _tween_progress(target: float, seconds: float) -> void:
+func _tween_progress(target: float, seconds: float, ease_out: bool = false) -> void:
 	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_CUBIC)
+	tween.set_ease(Tween.EASE_OUT if ease_out else Tween.EASE_IN)
 	tween.tween_method(set_progress, _progress, target, seconds)
 	await tween.finished

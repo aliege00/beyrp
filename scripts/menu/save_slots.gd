@@ -194,5 +194,11 @@ func _cancel_delete() -> void:
 
 
 func _show_message(text: String) -> void:
-	if _message != null:
-		_message.text = text
+	if _message == null:
+		return
+	_message.text = text
+	_message.modulate.a = 0.0
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_SINE)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(_message, "modulate:a", 1.0, 0.18)

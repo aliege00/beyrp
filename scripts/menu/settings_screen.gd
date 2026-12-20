@@ -83,4 +83,8 @@ func _on_slider_changed(value: float, index: int) -> void:
 
 
 func _update_label(index: int) -> void:
-	_value_labels[index].text = "%s: %.2f" % [_titles[index], _sliders[index].value]
+	var value := _sliders[index].value
+	if index < 3:
+		_value_labels[index].text = "%s: %d%%" % [_titles[index], int(round(value * 100.0))]
+	else:
+		_value_labels[index].text = "%s: x%.2f" % [_titles[index], value]

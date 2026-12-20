@@ -13,6 +13,9 @@ const LABEL_FONT_SIZE: int = 24
 const BUTTON_SIZE := Vector2(320.0, 76.0)
 const BACK_SIZE := Vector2(180.0, 64.0)
 
+## Length of the fade-in when a screen opens, in seconds.
+const INTRO_SECONDS: float = 0.32
+
 const COLOR_TEXT := Color(0.94, 0.96, 1.0)
 const COLOR_DIM := Color(0.62, 0.66, 0.74)
 const COLOR_PANEL := Color(0.08, 0.09, 0.12)
@@ -47,6 +50,7 @@ func _ready() -> void:
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	safe.add_child(content)
 	build()
+	_play_intro()
 	if _first_focus != null:
 		_first_focus.grab_focus.call_deferred()
 
@@ -54,6 +58,17 @@ func _ready() -> void:
 ## Subclasses build their widgets here.
 func build() -> void:
 	pass
+
+
+## Fades the whole content in once. One tween, no per-widget work.
+func _play_intro() -> void:
+	if content == null:
+		return
+	content.modulate.a = 0.0
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_SINE)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(content, "modulate:a", 1.0, INTRO_SECONDS)
 
 
 ## All buttons under [member content], in tree order. Used by the layout tests.

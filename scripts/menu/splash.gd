@@ -18,6 +18,7 @@ const TITLE_SHADER := preload("res://assets/shaders/splash_title.gdshader")
 
 var _elapsed: float = 0.0
 var _done: bool = false
+var _hint: Label
 
 
 func _ready() -> void:
@@ -35,10 +36,10 @@ func build() -> void:
 	title.name = "Title"
 	title.material = title_material()
 	column.add_child(title)
-	var hint := make_label("DOKUN VE DEVAM ET", 22)
-	hint.name = "Hint"
-	hint.modulate = Color(1.0, 1.0, 1.0, 0.5)
-	column.add_child(hint)
+	_hint = make_label("DOKUN VE DEVAM ET", 22)
+	_hint.name = "Hint"
+	_hint.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	column.add_child(_hint)
 
 
 ## The shader material of the title. Public so the test can look at it.
@@ -53,6 +54,9 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	_elapsed += delta
+	if _hint != null:
+		var ramp := clampf((_elapsed - 0.3) / 0.6, 0.0, 1.0)
+		_hint.modulate.a = ramp * (0.34 + 0.18 * (0.5 + 0.5 * sin(_elapsed * 2.4)))
 	if _elapsed >= HOLD_SECONDS:
 		_continue()
 

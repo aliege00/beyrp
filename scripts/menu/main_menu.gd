@@ -13,6 +13,7 @@ const UI_LAYER: int = 2
 var camera: Camera3D
 var stage: MenuStage
 var ui: MainMenuScreen
+var _time: float = 0.0
 
 
 func _ready() -> void:
@@ -28,6 +29,19 @@ func _ready() -> void:
 	ui = MainMenuScreen.new()
 	ui.name = "MainMenuScreen"
 	layer.add_child(ui)
+
+
+## A very slow camera drift keeps the set from looking like a still image.
+## Small on purpose: under 6 cm of movement.
+func _process(delta: float) -> void:
+	_time += delta
+	if camera == null:
+		return
+	var drift := Vector3(sin(_time * 0.21) * 0.05, sin(_time * 0.17 + 1.3) * 0.03, 0.0)
+	camera.position = CAMERA_POSITION + drift
+	camera.look_at(CAMERA_TARGET, Vector3.UP)
+	if stage != null:
+		stage.pulse_lights(_time)
 
 
 func _build_environment() -> void:

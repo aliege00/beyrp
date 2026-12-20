@@ -70,6 +70,8 @@ func _ready() -> void:
 	button_down.connect(_on_pressed_down)
 	button_up.connect(_on_pressed_up)
 	pressed.connect(_on_pressed_down)
+	resized.connect(_center_pivot)
+	_center_pivot()
 
 
 func _process(delta: float) -> void:
@@ -114,21 +116,37 @@ func _restore_target() -> void:
 func _on_pointer_in() -> void:
 	_hovered = true
 	_target = HOVER_GLITCH
+	_scale_to(Vector2(1.02, 1.02))
 
 
 func _on_pointer_out() -> void:
 	_hovered = false
 	_restore_target()
+	_scale_to(Vector2.ONE)
 
 
 func _on_pressed_down() -> void:
 	_strong = true
 	_target = 1.0
+	_scale_to(Vector2(0.98, 0.98))
 
 
 func _on_pressed_up() -> void:
 	_strong = false
 	_restore_target()
+	_scale_to(Vector2(1.01, 1.01) if _hovered else Vector2.ONE)
+
+
+## Scales from the centre with a short overshoot, so hover and press feel soft.
+func _scale_to(target_scale: Vector2) -> void:
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_BACK)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "scale", target_scale, 0.16)
+
+
+func _center_pivot() -> void:
+	pivot_offset = size * 0.5
 
 
 func _placeholder_texture() -> ImageTexture:

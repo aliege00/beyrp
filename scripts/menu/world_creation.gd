@@ -32,6 +32,8 @@ var _scroll: ScrollContainer
 func _ready() -> void:
 	back_scene = SLOTS_SCENE
 	title_text = "DÜNYA OLUŞTUR"
+	if SaveManager.is_valid_slot(SaveManager.pending_slot):
+		title_text = "DÜNYA OLUŞTUR · SLOT %d" % (SaveManager.pending_slot + 1)
 	_options = WORLD_OPTIONS
 	super()
 

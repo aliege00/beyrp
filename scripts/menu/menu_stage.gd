@@ -27,6 +27,8 @@ const HOLES: Array[Vector4] = [
 ]
 
 var character: MenuCharacter
+var _key_light: SpotLight3D
+var _rim_light: SpotLight3D
 
 
 func _ready() -> void:
@@ -113,6 +115,7 @@ func _build_lights() -> void:
 	key.shadow_enabled = false
 	add_child(key)
 	key.look_at(Vector3(-1.4, 1.2, -1.0), Vector3.UP)
+	_key_light = key
 	var rim := SpotLight3D.new()
 	rim.name = "RimLight"
 	rim.position = Vector3(0.4, 4.0, 1.6)
@@ -123,6 +126,7 @@ func _build_lights() -> void:
 	rim.shadow_enabled = false
 	add_child(rim)
 	rim.look_at(Vector3(-1.2, 1.3, -1.0), Vector3.UP)
+	_rim_light = rim
 
 
 func _build_dust() -> void:
@@ -154,6 +158,15 @@ func _build_dust() -> void:
 	mesh.material = material
 	particles.draw_pass_1 = mesh
 	add_child(particles)
+
+
+## Breathes the two spot lights a little, so the set feels lit by something
+## alive. About 4 percent of energy, no shadow work at all.
+func pulse_lights(time: float) -> void:
+	if _key_light != null:
+		_key_light.light_energy = 6.0 * (1.0 + 0.04 * sin(time * 1.7))
+	if _rim_light != null:
+		_rim_light.light_energy = 2.6 * (1.0 + 0.05 * sin(time * 1.1 + 2.0))
 
 
 func _mesh_node(
