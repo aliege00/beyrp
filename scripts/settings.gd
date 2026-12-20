@@ -1,3 +1,4 @@
+class_name GameSettings
 extends Node
 ## Autoload "Settings": player settings in `user://settings.cfg`.
 ##

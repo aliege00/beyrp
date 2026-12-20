@@ -5,8 +5,8 @@ const SettingsScript := preload("res://scripts/settings.gd")
 const TEST_PATH: String = "user://test_settings.cfg"
 
 
-func _settings(path: String = TEST_PATH):
-	var settings = SettingsScript.new()
+func _settings(path: String = TEST_PATH) -> GameSettings:
+	var settings: GameSettings = SettingsScript.new()
 	settings.config_path = path
 	add_child_autofree(settings)
 	return settings
@@ -18,12 +18,12 @@ func after_each() -> void:
 
 
 func test_values_round_trip_through_the_file() -> void:
-	var first := _settings()
+	var first: GameSettings = _settings()
 	first.set_master_volume(0.3)
 	first.set_music_volume(0.4)
 	first.set_sfx_volume(0.5)
 	first.set_camera_sensitivity(2.0)
-	var second := _settings()
+	var second: GameSettings = _settings()
 	assert_almost_eq(second.master_volume, 0.3, 0.001, "master volume came back")
 	assert_almost_eq(second.music_volume, 0.4, 0.001, "music volume came back")
 	assert_almost_eq(second.sfx_volume, 0.5, 0.001, "sfx volume came back")
@@ -31,14 +31,14 @@ func test_values_round_trip_through_the_file() -> void:
 
 
 func test_missing_file_keeps_the_defaults() -> void:
-	var settings := _settings("user://test_settings_missing.cfg")
+	var settings: GameSettings = _settings("user://test_settings_missing.cfg")
 	assert_almost_eq(settings.camera_sensitivity, 1.0, 0.001, "default sensitivity")
 	assert_almost_eq(settings.master_volume, 0.8, 0.001, "default master volume")
 	DirAccess.remove_absolute("user://test_settings_missing.cfg")
 
 
 func test_bad_values_are_clamped() -> void:
-	var settings := _settings()
+	var settings: GameSettings = _settings()
 	settings.set_camera_sensitivity(99.0)
 	assert_almost_eq(
 		settings.camera_sensitivity, settings.MAX_SENSITIVITY, 0.001, "sensitivity stops at the top"
@@ -55,7 +55,7 @@ func test_bad_values_are_clamped() -> void:
 
 
 func test_the_change_signal_fires_once_per_save() -> void:
-	var settings := _settings()
+	var settings: GameSettings = _settings()
 	watch_signals(settings)
 	settings.set_music_volume(0.2)
 	assert_signal_emit_count(settings, "changed", 1)
