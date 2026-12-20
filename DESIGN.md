@@ -13,14 +13,22 @@ console builds.
 
 ## 2. Camera — decided: fixed-angle top-down
 
-**Decision (Phase 1): one `Camera3D` that looks down at a fixed angle and follows
+**Decision (Phase 1): one `Camera3D` that looks down at a steep angle and follows
 either the player or the driven car. No `SpringArm3D`, no third-person chase
-camera.** The fixed angle keeps the phone GPU cheap, shows enough of the street
-to drive, and gives the Payback-like readable view.
+camera.** The high angle keeps the phone GPU cheap, shows enough of the street
+to drive, and gives the Payback-like readable view. The player can turn the
+view; the angle only changes when they ask for it.
 
 - Rig: `Node3D` "CameraRig" with `scripts/top_down_camera.gd`; child `Camera3D`
-  at local `(0, 18, 9)` looking at the rig origin. That is a constant ~63° down
-  angle. The rig never rotates: it only lerps its position to the target.
+  on a sphere around the rig, looking at the rig origin. Defaults: 62° down,
+  18 m away. The rig never turns on its own: it only lerps its position to the
+  target, and the camera orbits with the player's yaw and pitch.
+- Camera input: drag on empty screen on the phone, two fingers to pinch-zoom;
+  right mouse drag, mouse wheel and Q/E on desktop. Pitch is clamped to
+  35°–80°. All numbers live in `resources/camera_tuning.tres`; the settings
+  screen scales the drag speed through `Settings.camera_sensitivity`.
+- The camera ignores a drag that starts on the HUD: `TouchControls` publishes
+  its control rectangles for this (`blocks_point`).
 - Follow target: the player on foot, the driven vehicle while driving. The rig
   reads it from the `player` group and `SandboxPlayer.current_vehicle`, so no
   scene wiring is needed.
@@ -154,7 +162,28 @@ from the reference repos.
 Engine/tyre/horn audio, impact FX, `Sky3D` day/night, draw-call and shader
 optimisation pass, texture streaming, APK size pass, phone profiling.
 
-## 7. Findings from the reference repos (design input)
+## 7. Menus and the opening flow
+
+Scene order: `scenes/splash.tscn` → `scenes/menu/main_menu.tscn` → save slots
+→ world creation. `scenes/main.tscn` stays the playable block and opens with
+`--dev-start` or with F6 from the editor.
+
+- Autoloads: `SceneTransition` (the only scene changer, glitch cover shader),
+  `SaveManager` (`user://saves/slot_N.json`, versioned, temp file + rename),
+  `Settings` (`user://settings.cfg`: volumes, camera sensitivity).
+- Every screen is a `Control` under `MenuScreen`, anchored inside a
+  `SafeAreaContainer`. Buttons are 64–96 px tall and take keyboard/gamepad
+  focus. `TouchScreenButton`/`VirtualJoystick` in the game HUD are `Node2D`, so
+  the HUD keeps code layout from the safe rect; the menus use anchors.
+- Main menu: 3D set (black wall with irregular holes, additive fake light
+  shafts, 24 dust particles, two shadowless spot lights, one character) with a
+  `CanvasLayer` UI on top. Display font: Rubik Glitch (SIL OFL 1.1), one path
+  constant in `scripts/ui/menu_fonts.gd`.
+- Renderer budget: Mobile, no volumetric fog, no glow, no shadows in the menu.
+  Shaders are one pass with no loops: splash title, transition cover, glitch
+  panel, light shaft.
+
+## 8. Findings from the reference repos (design input)
 
 - **Wanted level** is simplest as a float "heat" 0–100 remapped to stars at
   thresholds (Sandbox uses 10/35/70 for 3 stars; GTA-mini uses 5 stars and a
