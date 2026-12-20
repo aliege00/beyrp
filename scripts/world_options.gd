@@ -1,0 +1,36 @@
+class_name WorldOptions
+extends Resource
+## Every choice the world creation screen offers, in one Inspector-editable
+## resource: `resources/world_options.tres`.
+##
+## The lists are data only. Add or remove entries there; the screen builds its
+## option buttons from these arrays and picks up the change with no code edit.
+## Weapons have no gameplay yet: only the identity of each choice is stored in
+## the save.
+
+@export_group("World")
+## Allowed world name length. The LineEdit and the check use the same value.
+@export var max_name_length: int = 24
+## Difficulty labels, in the order they are shown.
+@export var difficulties: Array[String] = ["Kolay", "Normal", "Zor"]
+## Lowest police level. 0 means no police at all.
+@export var police_level_min: int = 0
+## Highest police level.
+@export var police_level_max: int = 5
+
+@export_group("Starting kit")
+## Weapon identities. There is no combat yet; the save keeps the chosen ids.
+@export var weapon_ids: Array[String] = ["pistol", "shotgun", "smg", "bat"]
+## Homes the player can start at.
+@export var home_ids: Array[String] = ["liman_evi", "merkez_daire", "tepe_villa", "baraka"]
+## Cars the player can start with.
+@export var car_ids: Array[String] = ["sedan", "kamyonet", "spor", "motosiklet"]
+## Jobs the player can start with.
+@export var job_ids: Array[String] = ["issiz", "taksi", "kurye", "guvenlik"]
+## Marital status labels.
+@export var marital_statuses: Array[String] = ["Evli", "Bekar"]
+
+
+## True when [param id] is one of [param ids].
+static func has_id(ids: Array[String], id: String) -> bool:
+	return ids.has(id)

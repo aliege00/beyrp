@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WorldOptions" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world_options.gd" id="1_world_options"]
+
+[resource]
+script = ExtResource("1_world_options")
+max_name_length = 24
+difficulties = Array[String](["Kolay", "Normal", "Zor"])
+police_level_min = 0
+police_level_max = 5
+weapon_ids = Array[String](["pistol", "shotgun", "smg", "bat"])
+home_ids = Array[String](["liman_evi", "merkez_daire", "tepe_villa", "baraka"])
+car_ids = Array[String](["sedan", "kamyonet", "spor", "motosiklet"])
+job_ids = Array[String](["issiz", "taksi", "kurye", "guvenlik"])
+marital_statuses = Array[String](["Evli", "Bekar"])
