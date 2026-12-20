@@ -16,6 +16,10 @@ config/icon="res://icon.svg"
 
 edit/run/output_panel/always_open_output_on_play=true
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
