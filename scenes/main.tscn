@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/city_block.tscn" id="1_city"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle.tscn" id="2_vehicle"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/debug_panel.gd" id="6_debug"]
 [ext_resource type="Script" path="res://scripts/wanted_system.gd" id="7_wanted"]
 [ext_resource type="Script" path="res://scripts/police_dispatch.gd" id="8_police"]
+[ext_resource type="Script" path="res://scripts/delivery_mission.gd" id="9_mission"]
 
 [node name="Main" type="Node3D"]
 
@@ -33,6 +34,11 @@ script = ExtResource("7_wanted")
 
 [node name="PoliceDispatch" type="Node" parent="."]
 script = ExtResource("8_police")
+
+[node name="DeliveryMission" type="Node" parent="."]
+script = ExtResource("9_mission")
+pickup_position = Vector3(12, 0.2, 20)
+drop_position = Vector3(-20, 0.2, 4)
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("6_debug")

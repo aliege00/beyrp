@@ -67,11 +67,16 @@ func tick(delta: float, seen: bool) -> void:
 	if _since_crime < rules.decay_delay_seconds:
 		return
 	var loss := rules.decay_per_second + rules.decay_per_star * float(maxi(stars - 1, 0))
-	set_heat(heat - loss * delta)
+	_apply_heat(heat - loss * delta)
 
 
-## Sets the heat and re-reads the star count.
+## Sets the heat, re-reads the star count and restarts the decay delay.
 func set_heat(value: float) -> void:
+	_since_crime = 0.0
+	_apply_heat(value)
+
+
+func _apply_heat(value: float) -> void:
 	heat = clampf(value, 0.0, rules.max_heat)
 	var next_stars := rules.stars_for(heat)
 	var stars_moved := next_stars != stars
