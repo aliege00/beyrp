@@ -1,0 +1,37 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="1_touch"]
+
+[sub_resource type="RectangleShape2D" id="Shape_gas"]
+size = Vector2(150, 150)
+
+[sub_resource type="RectangleShape2D" id="Shape_brake"]
+size = Vector2(150, 150)
+
+[sub_resource type="RectangleShape2D" id="Shape_interact"]
+size = Vector2(150, 150)
+
+[node name="TouchControls" type="CanvasLayer"]
+script = ExtResource("1_touch")
+
+[node name="MoveStick" type="VirtualJoystick" parent="."]
+joystick_mode = 0
+joystick_size = 220.0
+action_left = &"move_left"
+action_right = &"move_right"
+action_up = &"move_forward"
+action_down = &"move_back"
+
+[node name="Buttons" type="Node2D" parent="."]
+
+[node name="Gas" type="TouchScreenButton" parent="Buttons"]
+shape = SubResource("Shape_gas")
+action = &"accelerate"
+
+[node name="Brake" type="TouchScreenButton" parent="Buttons"]
+shape = SubResource("Shape_brake")
+action = &"brake"
+
+[node name="Interact" type="TouchScreenButton" parent="Buttons"]
+shape = SubResource("Shape_interact")
+action = &"interact"
