@@ -12,9 +12,15 @@ config_version=5
 
 config/name="Beyrp"
 config/description="Payback-style 3D sandbox prototype."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/splash.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Settings="*res://scripts/settings.gd"
+SaveManager="*res://scripts/save_manager.gd"
+SceneTransition="*res://scripts/scene_transition.gd"
 
 [display]
 

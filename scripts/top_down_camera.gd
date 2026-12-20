@@ -44,10 +44,16 @@ func _ready() -> void:
 		_camera.fov = 50.0
 		_camera.far = 400.0
 		add_child(_camera)
+	sensitivity_scale = Settings.camera_sensitivity
+	Settings.changed.connect(_on_settings_changed)
 	apply_defaults()
 	var target := _find_target()
 	if target != null:
 		global_position = target.global_position
+
+
+func _on_settings_changed() -> void:
+	sensitivity_scale = Settings.camera_sensitivity
 
 
 func _process(delta: float) -> void:
