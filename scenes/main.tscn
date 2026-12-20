@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/city_block.tscn" id="1_city"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle.tscn" id="2_vehicle"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/touch_controls.tscn" id="5_touch"]
 [ext_resource type="Script" path="res://scripts/debug_panel.gd" id="6_debug"]
 [ext_resource type="Script" path="res://scripts/wanted_system.gd" id="7_wanted"]
+[ext_resource type="Script" path="res://scripts/police_dispatch.gd" id="8_police"]
 
 [node name="Main" type="Node3D"]
 
@@ -29,6 +30,9 @@ far = 400.0
 
 [node name="WantedSystem" type="Node" parent="."]
 script = ExtResource("7_wanted")
+
+[node name="PoliceDispatch" type="Node" parent="."]
+script = ExtResource("8_police")
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("6_debug")
