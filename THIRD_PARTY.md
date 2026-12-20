@@ -91,6 +91,12 @@ unrelated skills (Tauri/AWS security docs). No instruction to act on.
 The five **none** repos have no license file: read for ideas only, copy nothing.
 See `references/NOTES.md`.
 
+## Fonts in the project (`assets/fonts/`)
+
+| Font | Version / source | License | Where |
+|---|---|---|---|
+| Rubik Glitch Regular | `ofl/rubikglitch/RubikGlitch-Regular.ttf` from `github.com/google/fonts` (2026-12-20), by The Rubik Filtered Project Authors | **SIL Open Font License 1.1** (`assets/fonts/OFL.txt`) | Splash title and menu titles (`scripts/ui/menu_fonts.gd`) |
+
 ## Assets
 
 | Source | License | Verified |

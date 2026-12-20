@@ -2,15 +2,19 @@ class_name SplashScreen
 extends MenuScreen
 ## Opening screen: a black screen with the game name, then the main menu.
 ##
-## It goes on after [constant HOLD_SECONDS], or at once on a tap, a click or
-## the accept action. `--dev-start` on the command line skips it and opens the
-## game scene, which is how development runs stay fast.
+## The name is drawn with the display font and a slice/scan-line/RGB-shift
+## shader. It goes on after [constant HOLD_SECONDS], or at once on a tap, a
+## click or the accept action. `--dev-start` on the command line skips it and
+## opens the game scene, which is how development runs stay fast.
 
 const NEXT_SCENE: String = "res://scenes/menu/main_menu.tscn"
 const HOLD_SECONDS: float = 3.0
 ## Ignore input this soon after the screen opens, to drop the tap that launched
 ## the game.
 const INPUT_GUARD_SECONDS: float = 0.15
+const SPLASH_FONT_SIZE: int = 168
+
+const TITLE_SHADER := preload("res://assets/shaders/splash_title.gdshader")
 
 var _elapsed: float = 0.0
 var _done: bool = false
@@ -26,10 +30,23 @@ func _ready() -> void:
 
 
 func build() -> void:
-	var column := make_center_column()
-	var title := make_title(title_text, 120)
+	var column := make_center_column(6)
+	var title := make_title(title_text, SPLASH_FONT_SIZE)
 	title.name = "Title"
+	title.material = title_material()
 	column.add_child(title)
+	var hint := make_label("DOKUN VE DEVAM ET", 22)
+	hint.name = "Hint"
+	hint.modulate = Color(1.0, 1.0, 1.0, 0.5)
+	column.add_child(hint)
+
+
+## The shader material of the title. Public so the test can look at it.
+func title_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = TITLE_SHADER
+	material.set_shader_parameter("glitch_amount", 1.0)
+	return material
 
 
 func _process(delta: float) -> void:

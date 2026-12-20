@@ -70,6 +70,7 @@ func make_title(text: String, font_size: int = TITLE_FONT_SIZE) -> Label:
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_override("font", MenuFonts.display())
 	label.add_theme_color_override("font_color", COLOR_TEXT)
 	label.add_theme_constant_override("outline_size", 6)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
