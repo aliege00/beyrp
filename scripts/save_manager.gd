@@ -1,33 +1,132 @@
 extends Node
 ## Autoload "SaveManager": the three save slots in `user://saves`.
 ##
-## A slot is one JSON file. Every file carries a version so a later format can
-## be read with a migration. Writes go to a temporary file first and are then
-## renamed, so a full disk or a killed app cannot leave half a save behind.
-## The full save/load code arrives with the slot screen.
+## A slot is one JSON file, `slot_N.json`. Every file carries a `version`
+## field so a later format can be migrated. Writes go to a temporary file
+## first and are then renamed, so a full disk or a killed app cannot leave half
+## a save behind. A broken or unknown file is reported as corrupt; it never
+## crashes the game and it can be deleted from the slot screen.
 
 const SAVE_DIR: String = "user://saves"
 const SAVE_VERSION: int = 1
 const SLOT_COUNT: int = 3
+const STATE_EMPTY: String = "empty"
+const STATE_FULL: String = "full"
+const STATE_CORRUPT: String = "corrupt"
 
+## Folder of the save files. The tests point this at a temporary folder.
+var save_dir: String = SAVE_DIR
 ## Slot the player picked on the slot screen, read by world creation. -1 = none.
 var pending_slot: int = -1
 
 
-## Path of the save file of [param index], 0-based.
-func slot_path(index: int) -> String:
-	return "%s/slot_%d.json" % [SAVE_DIR, index]
+func _ready() -> void:
+	ensure_dir()
 
 
-## True when [param index] is a slot the game can use.
+## True when [param index] is a slot the game can use, 0-based.
 func is_valid_slot(index: int) -> bool:
 	return index >= 0 and index < SLOT_COUNT
 
 
+## Path of the save file of [param index], 0-based.
+func slot_path(index: int) -> String:
+	return "%s/slot_%d.json" % [save_dir, index]
+
+
+## Path of the temporary file used while a save is written.
+func temp_path(index: int) -> String:
+	return "%s.tmp" % slot_path(index)
+
+
 ## Creates the save folder when it is missing.
 func ensure_dir() -> void:
-	if DirAccess.dir_exists_absolute(SAVE_DIR):
+	if DirAccess.dir_exists_absolute(save_dir):
 		return
-	var error := DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	var error := DirAccess.make_dir_recursive_absolute(save_dir)
 	if error != OK:
-		push_error("SaveManager: could not create %s (error %d)" % [SAVE_DIR, error])
+		push_error("SaveManager: could not create %s (error %d)" % [save_dir, error])
+
+
+## True when a save file exists for [param index], broken or not.
+func has_save(index: int) -> bool:
+	return is_valid_slot(index) and FileAccess.file_exists(slot_path(index))
+
+
+## Writes [param data] into [param index] with a version stamp and the creation
+## time (kept from [param data] when it already has `created_at`).
+## Returns false for a bad slot or a failed write.
+func save_slot(index: int, data: Dictionary) -> bool:
+	if not is_valid_slot(index):
+		return false
+	ensure_dir()
+	var record: Dictionary = data.duplicate(true)
+	record["version"] = SAVE_VERSION
+	if not record.has("created_at"):
+		record["created_at"] = int(Time.get_unix_time_from_system())
+	var temp := temp_path(index)
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		push_error("SaveManager: could not write %s" % temp)
+		return false
+	file.store_string(JSON.stringify(record, "\t"))
+	file.close()
+	var error := DirAccess.rename_absolute(temp, slot_path(index))
+	if error != OK:
+		DirAccess.remove_absolute(slot_path(index))
+		error = DirAccess.rename_absolute(temp, slot_path(index))
+	if error != OK:
+		push_error("SaveManager: could not move %s into place (error %d)" % [temp, error])
+		DirAccess.remove_absolute(temp)
+		return false
+	return true
+
+
+## Reads [param index]. Returns an empty dictionary when the slot is empty, the
+## file is broken, or its version is unknown.
+func load_slot(index: int) -> Dictionary:
+	if not has_save(index):
+		return {}
+	var text := FileAccess.get_file_as_string(slot_path(index))
+	if text.is_empty():
+		return {}
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return {}
+	if not json.data is Dictionary:
+		return {}
+	var record: Dictionary = json.data
+	var version := int(record.get("version", 0))
+	if version <= 0 or version > SAVE_VERSION:
+		return {}
+	return record
+
+
+## True when a file exists for [param index] but cannot be read.
+func is_corrupt(index: int) -> bool:
+	return has_save(index) and load_slot(index).is_empty()
+
+
+## State of all slots, in slot order. Each entry is
+## `{"index": int, "state": "empty" | "full" | "corrupt", "save": Dictionary}`.
+func list_slots() -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
+	for index: int in range(SLOT_COUNT):
+		var record := load_slot(index)
+		var state := STATE_EMPTY
+		if has_save(index):
+			state = STATE_CORRUPT if record.is_empty() else STATE_FULL
+		slots.append({"index": index, "state": state, "save": record})
+	return slots
+
+
+## Removes the save file of [param index]. Returns false when there was none or
+## the file could not be removed.
+func delete_slot(index: int) -> bool:
+	if not has_save(index):
+		return false
+	var error := DirAccess.remove_absolute(slot_path(index))
+	if error != OK:
+		push_error("SaveManager: could not delete %s (error %d)" % [slot_path(index), error])
+		return false
+	return true

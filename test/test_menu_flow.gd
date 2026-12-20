@@ -60,10 +60,11 @@ func test_the_main_menu_has_a_lit_stage_and_a_character() -> void:
 
 
 func test_the_slot_screen_has_one_button_per_slot_and_a_back_button() -> void:
-	var screen: MenuScreen = load("res://scenes/menu/save_slots.tscn").instantiate()
+	var screen: SaveSlotsScreen = load("res://scenes/menu/save_slots.tscn").instantiate()
 	add_child_autofree(screen)
 	await get_tree().process_frame
-	assert_eq(screen.buttons().size(), SaveManager.SLOT_COUNT + 1, "slots plus back")
+	assert_eq(screen.slot_buttons().size(), SaveManager.SLOT_COUNT, "one button per slot")
+	assert_not_null(screen.content.find_child("Back", true, false), "a back button exists")
 	assert_true(ResourceLoader.exists(screen.back_scene), "the back scene exists")
 
 
