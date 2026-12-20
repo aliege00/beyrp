@@ -1,0 +1,118 @@
+class_name DebugPanel
+extends CanvasLayer
+## Small performance strip for the phone: FPS, physics time, draw calls,
+## rendered objects and car speed.
+##
+## Open and close it with F3 on desktop, or with a three-finger tap on the
+## phone. It starts closed. Sizes are in pixels; the font has a black outline
+## so the text stays readable over the bright street.
+
+const REFRESH_SECONDS: float = 0.25
+const FONT_SIZE: int = 18
+const MARGIN: float = 20.0
+## Touches that must land at the same time to toggle the panel on the phone.
+const FINGERS_TO_TOGGLE: int = 3
+
+var _root: Control
+var _label: Label
+var _refresh: float = 0.0
+var _touches: Dictionary = {}
+
+
+func _ready() -> void:
+	layer = 10
+	_build()
+	set_shown(false)
+
+
+## Shows or hides the panel and returns the new state.
+func toggle() -> bool:
+	set_shown(not is_shown())
+	return is_shown()
+
+
+func set_shown(shown: bool) -> void:
+	_root.visible = shown
+	set_process(shown)
+	if shown:
+		_refresh = 0.0
+		_update_text()
+
+
+func is_shown() -> bool:
+	return _root.visible
+
+
+## The text on the panel right now. Used by the tests.
+func text() -> String:
+	return _label.text
+
+
+func _process(delta: float) -> void:
+	_refresh -= delta
+	if _refresh > 0.0:
+		return
+	_refresh = REFRESH_SECONDS
+	_update_text()
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_debug"):
+		toggle()
+		get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventScreenTouch:
+		return
+	var touch := event as InputEventScreenTouch
+	if touch.pressed:
+		_touches[touch.index] = true
+	else:
+		_touches.erase(touch.index)
+	if _touches.size() >= FINGERS_TO_TOGGLE:
+		_touches.clear()
+		toggle()
+		get_viewport().set_input_as_handled()
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	var background := ColorRect.new()
+	background.color = Color(0.0, 0.0, 0.0, 0.62)
+	background.position = Vector2(MARGIN, MARGIN)
+	background.size = Vector2(220.0, 120.0)
+	_root.add_child(background)
+	_label = Label.new()
+	_label.position = Vector2(MARGIN + 10.0, MARGIN + 6.0)
+	_label.size = Vector2(200.0, 110.0)
+	_label.add_theme_font_size_override("font_size", FONT_SIZE)
+	_label.add_theme_color_override("font_color", Color(0.92, 1.0, 0.92))
+	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override("outline_size", 5)
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_root.add_child(_label)
+
+
+func _update_text() -> void:
+	var physics_ms := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+	var draw_calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var objects := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+	_label.text = (
+		"FPS %d\nFizik %.2f ms\nDraw %d\nNesne %d\n%s"
+		% [Engine.get_frames_per_second(), physics_ms, draw_calls, objects, _speed_line()]
+	)
+
+
+func _speed_line() -> String:
+	var car := _first_vehicle()
+	if car == null:
+		return "Hız -"
+	return "Hız %.1f m/s" % car.speed
+
+
+func _first_vehicle() -> RaycastVehicle:
+	for node: Node in get_tree().get_nodes_in_group("vehicles"):
+		if node is RaycastVehicle:
+			return node as RaycastVehicle
+	return null
