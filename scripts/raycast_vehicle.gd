@@ -18,6 +18,8 @@ const DEFAULT_TUNING: VehicleTuning = preload("res://resources/vehicle_tuning.tr
 @export var tuning: VehicleTuning = DEFAULT_TUNING
 ## Seconds spent upside down before the car rights itself. 0 turns it off.
 @export var rollover_recover_seconds: float = 3.0
+## True on a police unit: stealing it is a bigger crime, and police never chase it.
+@export var is_police: bool = false
 
 ## -1 = full brake/reverse, +1 = full throttle.
 var throttle: float = 0.0
