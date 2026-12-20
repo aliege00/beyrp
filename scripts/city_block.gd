@@ -30,8 +30,8 @@ func _build_library() -> MeshLibrary:
 	library.create_item(ROAD)
 	library.set_item_name(ROAD, "road")
 	library.set_item_mesh(ROAD, _box_mesh(tile, 0.2, Color(0.16, 0.16, 0.18)))
-	library.set_item_mesh_transform(ROAD, road_offset)
 	var road_offset := Transform3D(Basis(), Vector3(0.0, -0.1, 0.0))
+	library.set_item_mesh_transform(ROAD, road_offset)
 	library.set_item_shapes(ROAD, [[_box_shape(tile, 0.2), road_offset]])
 
 	library.create_item(SIDEWALK)
