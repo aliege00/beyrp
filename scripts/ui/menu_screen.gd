@@ -22,6 +22,8 @@ const COLOR_BORDER := Color(0.35, 0.4, 0.5)
 @export var back_scene: String = ""
 ## Title drawn by [method make_title]. Kept for the layout tests.
 @export var title_text: String = ""
+## Draw the dark background. A 3D menu turns it off to show the set behind.
+@export var draw_background: bool = true
 
 var safe: SafeAreaContainer
 var content: Control
@@ -30,12 +32,13 @@ var _first_focus: Control = null
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.name = "Background"
-	background.color = Color(0.03, 0.03, 0.045)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	if draw_background:
+		var background := ColorRect.new()
+		background.name = "Background"
+		background.color = Color(0.03, 0.03, 0.045)
+		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(background)
 	safe = SafeAreaContainer.new()
 	safe.name = "SafeArea"
 	add_child(safe)
@@ -63,6 +66,12 @@ func buttons() -> Array[Button]:
 ## Opens [param path] with the shared scene transition.
 func go_to(path: String) -> void:
 	SceneTransition.change_scene(path)
+
+
+## Makes [param control] the first thing with focus when the screen opens.
+func remember_focus(control: Control) -> void:
+	if _first_focus == null:
+		_first_focus = control
 
 
 func make_title(text: String, font_size: int = TITLE_FONT_SIZE) -> Label:
