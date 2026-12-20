@@ -1,0 +1,104 @@
+# THIRD_PARTY.md — licenses, versions, last commits
+
+Rule: no LICENSE file → no code copy. All versions below are pinned. Last
+commit dates were read from the GitHub API on 2026-12-20.
+
+## Tools (not shipped with the game)
+
+| Tool | Version | License | Notes |
+|---|---|---|---|
+| Godot Engine | **4.7.2-stable** (`ed1daf0bf`), standard build | MIT | Editor and export templates. 4.8 exists; not used. |
+| Blender | **5.3.1** (build 2026-12-08) | GPL-3.0 (application) | 3D authoring and the Blender MCP add-on. |
+| Git | 2.43.0 | GPL-2.0 | Version control |
+| Node.js | 24.22.1 (LTS ≥ 18 requirement met) | MIT | Runs `npx` MCP servers |
+| npm / npx | 11.19.1 | Artistic-2.0 | |
+| Python | 3.12.3 | PSF-2.0 | |
+| uv / uvx | 0.14.0 | MIT / Apache-2.0 | Runs `mcp-for-blender` |
+| pipx | 1.22.0 | MIT | Installs gdtoolkit |
+| pre-commit | 4.7.0 | MIT | Git hook runner |
+
+## Add-ons in the project (`addons/`)
+
+| Add-on | Version / pin | License | Godot | Last commit | Status |
+|---|---|---|---|---|---|
+| bitwes/Gut | `v9.7.1` (`godot_4_7` branch, tag `v9.7.1`) | MIT (`addons/gut/LICENSE.md`) | 4.7.x (declared `godot_min 4.7`) | 2026-08-18 | **Installed, plugin enabled, 3 tests pass** |
+| Scony/godot-gdscript-toolkit (gdtoolkit) | `4.8.0` (pipx) | MIT | GDScript 4.x | 2026-12-13 | **Installed**, `gdlint` + `gdformat` + pre-commit hook |
+| TheDuckCow/godot-road-generator | `0.9.3` (tag) | MIT (`addons/road-generator/LICENSE`) | 4.4+ (runs on 4.7.2) | 2026-10-13 | **Trial branch only** (`trial/road-generator`), not merged |
+| MarcoFazioRandom/Virtual-Joystick-Godot | commit `b90891e` (2025-01-19) | MIT | Godot 4.x (written for 4.1–4.3) | 2025-01-19 | **Not installed — conflicts with Godot 4.7** |
+
+### Why the virtual joystick add-on is not installed
+
+Godot 4.7 added a **native `VirtualJoystick` node**. The add-on declares
+`class_name VirtualJoystick`, so the editor reports:
+
+```
+SCRIPT ERROR: Parse Error: Class "VirtualJoystick" hides a native class.
+  at: res://addons/virtual_joystick/virtual_joystick.gd:1
+```
+
+The add-on is MIT and would be usable on 4.6 or older. On 4.7 we use the
+built-in node and do not fork third-party code.
+
+## MCP bridges
+
+| Server | Version | License | Installed as | Notes |
+|---|---|---|---|---|
+| Coding-Solo/godot-mcp | `@coding-solo/godot-mcp@0.1.1` | MIT | `npx` (no clone) | Needs `GODOT_PATH` when the editor is not on `PATH`. Last commit 2026-04-16. |
+| ahujasid/blender-mcp → PyPI `mcp-for-blender` | `2.6.7` | **GPL-3.0** | `uvx mcp-for-blender` | Dev tool only. GPL-3.0 means it must never be linked into or shipped with the game. Add-on installed with `uvx mcp-for-blender install-addon`, then enabled in Blender → Preferences → Add-ons → "Interface: MCP for Blender". |
+| github/github-mcp-server | container `ghcr.io/github/github-mcp-server` | MIT | Docker, optional | Needs a GitHub token; keep it in the client's settings, never in the repo. |
+
+### MCP verification (2026-12-20, this VM)
+
+- `godot-mcp` 0.1.1: server starts, honours `GODOT_PATH`, answers
+  `get_godot_version` ("4.7.2.stable.official.ed1daf0bf") and `create_scene`
+  (writes a real `.tscn`). **`add_node` fails** with
+  `Scene file does not exist: .../scenes/mcp_test.tscn` even for an absolute
+  path — a server-side path bug in 0.1.1, not a project problem.
+  `run_project` starts the game but it exits at once: this VM has no display
+  server, so the window cannot open.
+- `mcp-for-blender` 2.6.7: server starts; `install-addon` wrote
+  `~/.config/blender/5.3/scripts/addons/blender_mcp.py`. Enabling
+  "Interface: MCP for Blender" in Blender's UI is a manual step.
+
+## Skills packs (read, not installed)
+
+| Pack | Version | License | Verdict |
+|---|---|---|---|
+| EL4CTEO/godot-skills | main, 2026 (skills v2.0.0) | MIT | Read, no injection found. **Targets Godot 4.8**, so use only the parts that match 4.7. Summarised into `AGENTS.md`/`DESIGN.md`. |
+| Lynricsy/HyperSkills (`skills/godot`) | `2026.12.18` | MIT (upstream notices in `NOTICE.md`) | Read, no injection found. Baselines 4.7. Summarised into `AGENTS.md`. |
+
+Scan method: grepped both packs for "ignore previous instructions",
+`curl | sh`, `rm -rf /`, exfiltration wording, `base64 -d`, `eval(`. The only
+hits were documentation of `JavaScriptBridge.eval()` (a Godot API) and
+unrelated skills (Tauri/AWS security docs). No instruction to act on.
+
+## Reference repositories (cloned read-only into `references/`, never imported)
+
+| Repo | License | Godot | Last commit |
+|---|---|---|---|
+| DAShoe1/Godot-Easy-Vehicle-Physics | MIT | 4.3 | 2025-08-17 |
+| Dechode/Godot-Advanced-Vehicle | MIT | 4.7 | 2026-12-17 |
+| kirca/godot_vehicle_arcade | **none** | 3.x era | 2020-07-17 |
+| godotrecipes/3d_car_sphere | MIT | 4.4 | 2025-07-12 |
+| thokem74/Sandbox | **none** | 4.7 | 2026-09-19 |
+| alexbieber/GTA-mini | MIT | 4.7 | 2026-10-28 |
+| shejklgaia-png/Gt_a_like_game | **none** | 4.3 | 2026-11-18 |
+| ubaidsewra-eng/Open-World-Crime-City | **none** | 4.3 | 2026-12-14 |
+| xxdarkxeaglexx/malvern-gta-game | **none** | 4.3 | 2026-12-13 |
+| mehulkapadia5/open-theft-auto | MIT | 4.7 | 2026-09-09 |
+| godotengine/godot-demo-projects | MIT | varies | 2026-12-11 |
+
+The five **none** repos have no license file: read for ideas only, copy nothing.
+See `references/NOTES.md`.
+
+## Assets
+
+| Source | License | Verified |
+|---|---|---|
+| Kenney (City Kits, Car Kit, Blaster Kit) | CC0, no credit | kenney.nl support page: "all game assets on the asset pages are public domain licensed (CC0)" |
+| KayKit (Kay Lousberg) | CC0 on the free packs, no resale of unmodified copies | pack pages, 2026 |
+| Quaternius | CC0 on most pack pages; Quaternius Asset License v1.0 (2026-08-28) on some new packs — no redistribution as assets | quaternius.com/license + pack pages |
+| Poly Haven | CC0 | polyhaven.com/license |
+| ambientCG | CC0 1.0 | docs.ambientcg.com/license |
+
+Add a row here for every pack the owner downloads.

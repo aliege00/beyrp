@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "godot": {
+      "command": "npx",
+      "args": ["-y", "@coding-solo/godot-mcp@0.1.1"],
+      "env": {
+        "GODOT_PATH": "/absolute/path/to/Godot_v4.7.2-stable_linux.x86_64"
+      }
+    },
+    "blender": {
+      "command": "uvx",
+      "args": ["mcp-for-blender@2.6.7"]
+    },
+    "github": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "ghcr.io/github/github-mcp-server"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "<set-a-token-in-your-client, never commit it>"
+      }
+    }
+  }
+}

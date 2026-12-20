@@ -1,0 +1,21 @@
+# Runs the locally installed gdtoolkit 4.8.0 (pipx). No remote repo is fetched.
+# Install once:  pre-commit install
+# Run by hand:   pre-commit run --all-files
+repos:
+  - repo: local
+    hooks:
+      - id: gdlint
+        name: gdlint
+        description: Lint GDScript with gdtoolkit.
+        entry: gdlint
+        language: system
+        files: ^(scripts|test)/.*\.gd$
+        require_serial: true
+      - id: gdformat
+        name: gdformat
+        description: Check GDScript formatting with gdtoolkit.
+        entry: gdformat
+        args: ["--diff"]
+        language: system
+        files: ^(scripts|test)/.*\.gd$
+        require_serial: true
