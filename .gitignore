@@ -1,0 +1,32 @@
+# Godot 4+
+.godot/
+*.translation
+export.cfg
+export_presets.cfg
+*.sgp
+.gdignore
+
+# Exported builds
+build/
+*.apk
+*.aab
+*.pck
+*.zip
+*.exe
+*.x86_64
+*.tmp
+
+# Tool caches
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.gdlint_cache
+
+# Deep-dive reference clones (read-only, not part of the game)
+references/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp

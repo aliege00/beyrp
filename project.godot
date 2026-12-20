@@ -1,0 +1,25 @@
+; Engine configuration file.
+; Godot 4.7.2 stable. Renderer: Mobile. Physics: Jolt.
+; Do not edit by hand unless you know the setting name.
+
+config_version=5
+
+[application]
+
+config/name="Beyrp"
+config/description="Payback-style 3D sandbox prototype."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icon.svg"
+
+[editor]
+
+edit/run/output_panel/always_open_output_on_play=true
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="mobile"
