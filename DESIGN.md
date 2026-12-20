@@ -11,45 +11,64 @@ target; desktop is the development target.
 Non-goals for now: multiplayer, open ocean of content, photo-real rendering,
 console builds.
 
-## 2. Camera — recommendation
+## 2. Camera — decided: fixed-angle top-down
 
-**Default: third-person chase camera.** It sells car scale, shows the road
-ahead, and fits a small phone screen better than an angled top-down view.
+**Decision (Phase 1): one `Camera3D` that looks down at a fixed angle and follows
+either the player or the driven car. No `SpringArm3D`, no third-person chase
+camera.** The fixed angle keeps the phone GPU cheap, shows enough of the street
+to drive, and gives the Payback-like readable view.
 
-- `SpringArm3D` (length 5.5 m, height 2.2 m, collision mask on the world) on a
-  pivot behind the player or car. `Camera3D` at the spring's end.
-- Two presets, blended in 0.25 s: `ON_FOOT` (5.5 m back, 2.2 m up, FOV 65) and
-  `DRIVING` (7.5 m back, 3.0 m up, FOV 70). Faster vehicles add up to +1.5 m of
-  distance with speed.
-- A separate **top-down** mode (camera at 45 m, straight down, orthographic-ish
-  FOV 40) stays available for debugging city layout and for a future minimap
-  style. Keep it as an inspector toggle, not a second game mode.
-- No camera add-on yet. If the on-foot/driving blend and the speed zoom are not
-  enough, evaluate `ramokz/phantom-camera` (MIT) at Phase 2.
+- Rig: `Node3D` "CameraRig" with `scripts/top_down_camera.gd`; child `Camera3D`
+  at local `(0, 18, 9)` looking at the rig origin. That is a constant ~63° down
+  angle. The rig never rotates: it only lerps its position to the target.
+- Follow target: the player on foot, the driven vehicle while driving. The rig
+  reads it from the `player` group and `SandboxPlayer.current_vehicle`, so no
+  scene wiring is needed.
+- Smoothing: `follow_smoothing = 10.0` (exponential lerp per frame). No speed
+  zoom, no FOV change.
+- No occlusion handling yet. If a tall building hides the car, raise
+  `offset.y`. A second camera for a minimap comes in Phase 3 (`SubViewport`).
+- No camera add-on. `ramokz/phantom-camera` is not needed for a fixed angle.
 
-## 3. Vehicle physics — recommendation
+## 3. Vehicle physics — decided: `RigidBody3D` + `RayCast3D` suspension
 
-Use **`VehicleBody3D` first, and treat it as the shipping choice** until a
-measurement says otherwise.
+**Decision (Phase 1): `RigidBody3D` with our own `RayCast3D` suspension. Do not
+use `VehicleBody3D`/`VehicleWheel3D`.** One ray per wheel, a spring plus damper
+force at the contact point, arcade lateral grip, and a force-based motor. The
+reference for the shape of the math is `DAShoe1/Godot-Easy-Vehicle-Physics`
+(MIT): its raycast wheel loop and its arcade tuning values. Read it, do not copy
+it. `Dechode/Godot-Advanced-Vehicle` (MIT) is the heavier tyre/slip model, kept
+for Phase 3 if the arcade feel is too floaty.
 
-| Approach | Good | Bad |
-|---|---|---|
-| `VehicleBody3D` + `VehicleWheel3D` | Built into Godot, stable on 60 Hz, easy arcade tuning (engine force, brake, steering, suspension) | Wheel physics is simplified; no tyre slip curve |
-| `RigidBody3D` + custom raycast suspension | Full control of tyre model, easy to fake arcade grip | Every stability fix is yours; more CPU and more tuning time |
-| `CharacterBody3D` driving math (used by the `malvern-gta-game` reference) | Cheapest, very stable on weak hardware, no jitter | Not real physics, collisions look arcade |
+Implementation notes:
 
-Plan:
+- `scripts/raycast_wheel.gd` (`RaycastWheel extends RayCast3D`): ray length =
+  spring rest 0.35 m + wheel radius 0.34 m; suspension force =
+  `stiffness * compression - damping * wheel_vertical_velocity`, clamped to zero
+  at full droop, plus a bump stop near full compression. Force is applied at the
+  contact point, which gives weight transfer for free.
+- `scripts/raycast_vehicle.gd` (`RaycastVehicle extends RigidBody3D`): throttle,
+  steer, brake and handbrake are public properties, so input can come from the
+  keyboard, from touch, or from a script. `speed` is the signed forward speed.
+- Arcade tuning: all-wheel drive, lateral velocity is damped hard per contact
+  point, steering angle shrinks with speed, low centre of mass (`y = -0.25`).
+- Public interface for the rest of the game: `throttle`, `steer`, `handbrake`,
+  `speed`, `input_enabled`, `set_driver()` / `release_driver()`.
 
-1. Phase 1 ships `VehicleBody3D` with one `VehicleWheel3D` per wheel, tuned in an
-   arcade direction (high engine force, strong linear/angular damping, low
-   center of mass via a `CollisionShape3D` offset).
-2. Keep the vehicle behind one script interface (`drive_input`, `speed`,
-   `steer`, `handbrake`) so a raycast model can replace it later without
-   touching the rest of the game.
-3. Use `DAShoe1/Godot-Easy-Vehicle-Physics` (MIT) as the **main reference** for
-   arcade vs simcade settings and for the raycast variant. Read it, do not copy.
-4. `Dechode/Godot-Advanced-Vehicle` (MIT) is the reference for a more realistic
-   tyre/transmission model, if the arcade model feels too floaty at Phase 3.
+### Physics tick rate (60 vs 120 Hz)
+
+`physics/common/physics_ticks_per_second` is a project setting, default **60**.
+To test 120 Hz, change that one number in Project Settings → Physics → Common;
+the vehicle reads it only through `_physics_process`, so no code changes.
+Measure before changing it permanently:
+
+- Cost: `Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)` and
+  `Engine.get_frames_per_second()` in the debug overlay.
+- 120 Hz doubles the suspension ray count and Jolt solve steps. A 4-wheel car is
+  4 rays per tick, so 8 rays per 60 Hz frame at 120 Hz. Watch the physics time
+  on the phone; keep 60 Hz if the physics budget (≤ 4 ms) is exceeded.
+- `physics/common/max_physics_steps_per_frame` stays at 8 so a slow phone drops
+  simulation speed instead of freezing.
 
 ## 4. Performance budget
 
