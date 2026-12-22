@@ -97,6 +97,11 @@ Rules that protect the budget:
   with `MeshInstance3D` + shared materials, or a `GridMap` for the ground grid.
 - Renderer Mobile; MSAA 2x at most, no SSAO/SSR/GI, one directional light with a
   120 m shadow distance.
+- Ground: two `GroundPatch` meshes (terrain, road overlay), one spatial shader,
+  16 texture samples per pixel, 4 texture-array layers each. Decals are capped
+  at 8 per mesh in the Mobile renderer; the block uses 6. Texture arrays are
+  uncompressed at run time (≈ 80 MiB for both patches), so `array_size_limit`
+  is the first knob on a weak phone. See `docs/terrain/README.md`.
 - Traffic and pedestrians: `CharacterBody3D` math, not `VehicleBody3D`, when
   there are more than 6 of them on screen.
 - LOD and cull distance for props before Phase 3; measure on the phone, not on

@@ -2,10 +2,15 @@ class_name CityBlock
 extends Node3D
 ## Builds one drivable city block from a [GridMap].
 ##
-## Phase 1 uses three placeholder box tiles (road, sidewalk, building) so the
-## block runs before the Kenney City Kit is downloaded. When the kit is in
+## Phase 1 uses three placeholder tiles (road, sidewalk, building) so the block
+## runs before the Kenney City Kit is downloaded. When the kit is in
 ## `assets/kenney/city_roads/`, replace [_build_library] with a saved
 ## [MeshLibrary] and assign it in the scene; nothing else has to change.
+##
+## The road and sidewalk tiles have no mesh now: their collision stays, but the
+## visible surface comes from the blended ground shader (Terrain and RoadSurface
+## in `city_block.tscn`), so asphalt and paving follow the zone map instead of
+## a 4 m grid. Only the buildings are still boxes.
 
 const ROAD: int = 0
 const SIDEWALK: int = 1
@@ -27,16 +32,14 @@ func _build_library() -> MeshLibrary:
 	var library := MeshLibrary.new()
 	var tile := Vector2(cell_size_m, cell_size_m)
 
+	# Road and sidewalk are collision only: the shader draws their surface.
 	library.create_item(ROAD)
 	library.set_item_name(ROAD, "road")
-	library.set_item_mesh(ROAD, _box_mesh(tile, 0.2, Color(0.16, 0.16, 0.18)))
 	var road_offset := Transform3D(Basis(), Vector3(0.0, -0.1, 0.0))
-	library.set_item_mesh_transform(ROAD, road_offset)
 	library.set_item_shapes(ROAD, [[_box_shape(tile, 0.2), road_offset]])
 
 	library.create_item(SIDEWALK)
 	library.set_item_name(SIDEWALK, "sidewalk")
-	library.set_item_mesh(SIDEWALK, _box_mesh(tile, 0.3, Color(0.55, 0.55, 0.55)))
 	library.set_item_shapes(SIDEWALK, [[_box_shape(tile, 0.3), Transform3D()]])
 
 	library.create_item(BUILDING)

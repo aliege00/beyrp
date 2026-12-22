@@ -8,7 +8,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for f in assets/textures/*/*.import; do
+# The zone maps and the decals keep their own settings: the zone map is a
+# mask and must not band, so it stays lossless.
+for f in assets/textures/{grass,sand,dirt,gravel,asphalt,sidewalk,rock}/*.import; do
   case "$f" in
   *_normal_*) normal=1 ;;
   *) normal=0 ;;
