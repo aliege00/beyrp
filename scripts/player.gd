@@ -9,12 +9,9 @@ signal vehicle_exited(vehicle: RaycastVehicle)
 ## The player tried to leave a car that is still too fast.
 signal exit_blocked(speed_ms: float)
 
-@export_group("Movement")
-@export var walk_speed: float = 5.0
-@export var sprint_speed: float = 8.0
-@export var acceleration: float = 24.0
-@export var gravity: float = 24.0
-@export var turn_speed: float = 14.0
+## Walk, sprint, acceleration, deceleration and turn speed. Nothing else in
+## the game reads these numbers.
+@export var tuning: CharacterTuning = preload("res://resources/character_tuning.tres")
 @export_group("Vehicles")
 @export var enter_radius_m: float = VehicleAccess.ENTER_RADIUS_M
 
@@ -34,16 +31,19 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		velocity.y = 0.0
 	else:
-		velocity.y -= gravity * delta
+		velocity.y -= tuning.gravity * delta
 	var move := _move_direction()
-	var target_speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var sprinting := Input.is_action_pressed("sprint")
+	var target_speed := tuning.sprint_speed if sprinting else tuning.walk_speed
 	var target := move * target_speed
-	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
-	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
+	# A slower stop than start is what makes a heavy character feel heavy.
+	var rate := tuning.acceleration if move.length_squared() > 0.01 else tuning.deceleration
+	velocity.x = move_toward(velocity.x, target.x, rate * delta)
+	velocity.z = move_toward(velocity.z, target.z, rate * delta)
 	move_and_slide()
 	if move.length_squared() > 0.01:
 		var wanted_yaw := atan2(-move.x, -move.z)
-		rotation.y = lerp_angle(rotation.y, wanted_yaw, turn_speed * delta)
+		rotation.y = lerp_angle(rotation.y, wanted_yaw, tuning.turn_speed * delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
