@@ -1,6 +1,14 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/city_block.gd" id="1_city"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_patch.gd" id="2_ground"]
+[ext_resource type="Resource" path="res://resources/ground_terrain.tres" id="3_terrain"]
+[ext_resource type="Resource" path="res://resources/ground_road.tres" id="4_road"]
+[ext_resource type="Texture2D" path="res://assets/textures/zones/terrain_zones.png" id="5_terrain_zones"]
+[ext_resource type="Texture2D" path="res://assets/textures/zones/road_zones.png" id="6_road_zones"]
+[ext_resource type="Texture2D" path="res://assets/textures/decals/decal_oil_stain.png" id="7_oil"]
+[ext_resource type="Texture2D" path="res://assets/textures/decals/decal_crack.png" id="8_crack"]
+[ext_resource type="Texture2D" path="res://assets/textures/decals/decal_wear.png" id="9_wear"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(240, 0.4, 240)
@@ -11,6 +19,16 @@ roughness = 1.0
 
 [sub_resource type="BoxShape3D" id="Shape_ground"]
 size = Vector3(240, 0.4, 240)
+
+[sub_resource type="PlaneMesh" id="Plane_terrain"]
+size = Vector2(240, 240)
+
+[sub_resource type="PlaneMesh" id="Plane_road"]
+size = Vector2(240, 240)
+
+[sub_resource type="Curve" id="Curve_fade"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
 
 [node name="CityBlock" type="Node3D"]
 script = ExtResource("1_city")
@@ -24,6 +42,7 @@ directional_shadow_max_distance = 120.0
 [node name="Ground" type="StaticBody3D" parent="."]
 
 [node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
 mesh = SubResource("BoxMesh_ground")
 surface_material_override/0 = SubResource("Mat_ground")
@@ -32,4 +51,64 @@ surface_material_override/0 = SubResource("Mat_ground")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
 shape = SubResource("Shape_ground")
 
+[node name="Terrain" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+mesh = SubResource("Plane_terrain")
+script = ExtResource("2_ground")
+ground_layers = ExtResource("3_terrain")
+zone_map = ExtResource("5_terrain_zones")
+tile_meters = 6.0
+edge_warp_meters = 3.0
+height_sharpness = 0.7
+
+[node name="RoadSurface" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+mesh = SubResource("Plane_road")
+script = ExtResource("2_ground")
+ground_layers = ExtResource("4_road")
+zone_map = ExtResource("6_road_zones")
+tile_meters = 4.0
+edge_warp_meters = 0.35
+height_sharpness = 0.25
+macro_strength = 0.1
+cut_empty = true
+
 [node name="RoadGrid" type="GridMap" parent="."]
+
+[node name="Decals" type="Node3D" parent="."]
+
+[node name="OilStainA" type="Decal" parent="Decals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0.8, -12)
+size = Vector3(3, 1.6, 3)
+texture_albedo = ExtResource("7_oil")
+albedo_mix = 0.85
+
+[node name="OilStainB" type="Decal" parent="Decals"]
+transform = Transform3D(0.94, 0, 0.34, 0, 1, 0, -0.34, 0, 0.94, -22.2, 0.8, 16)
+size = Vector3(2.4, 1.6, 2.4)
+texture_albedo = ExtResource("7_oil")
+albedo_mix = 0.8
+
+[node name="CrackA" type="Decal" parent="Decals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0.8, -4)
+size = Vector3(6, 1.6, 6)
+texture_albedo = ExtResource("8_crack")
+albedo_mix = 0.9
+
+[node name="CrackB" type="Decal" parent="Decals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0.8, 7)
+size = Vector3(5, 1.6, 5)
+texture_albedo = ExtResource("8_crack")
+albedo_mix = 0.75
+
+[node name="WearA" type="Decal" parent="Decals"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 21.8, 0.8, 3)
+size = Vector3(4, 1.6, 16)
+texture_albedo = ExtResource("9_wear")
+albedo_mix = 0.55
+
+[node name="WearB" type="Decal" parent="Decals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.8, 21.8)
+size = Vector3(4, 1.6, 16)
+texture_albedo = ExtResource("9_wear")
+albedo_mix = 0.55

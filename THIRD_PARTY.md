@@ -114,9 +114,26 @@ linked code, and the base mesh and targets it builds them from are CC0 (below).
 | `assets/characters/**` (hero, 8 NPCs, bone map) | Made here with MPFB from the CC0 base mesh and CC0 system assets | Renders and reports in `docs/renders/`, numbers in `docs/characters/README.md` |
 |---|---|---|
 | Kenney (City Kits, Car Kit, Blaster Kit) | CC0, no credit | kenney.nl support page: "all game assets on the asset pages are public domain licensed (CC0)" |
+| `assets/vehicles/sedan_compact/` (built from Kenney Car Kit `sedan.glb`, 2026-12-22) | **CC0** for the kit; the GLBs here are decimated versions of it | `LICENSE` in the downloaded pack says CC0 1.0; the raw pack stays in `assets/vehicles/raw/` and is not committed |
 | KayKit (Kay Lousberg) | CC0 on the free packs, no resale of unmodified copies | pack pages, 2026 |
 | Quaternius | CC0 on most pack pages; Quaternius Asset License v1.0 (2026-08-28) on some new packs — no redistribution as assets | quaternius.com/license + pack pages |
 | Poly Haven | CC0 | polyhaven.com/license |
 | ambientCG | CC0 1.0 | docs.ambientcg.com/license |
+
+### Ground textures (Poly Haven, downloaded 2026-12-22)
+
+| Project folder | Poly Haven asset | Maps | License |
+|---|---|---|---|
+| `assets/textures/grass/` | `grass_ground` | albedo, normal, ORM (arm), height, 1K | CC0 |
+| `assets/textures/sand/` | `coast_sand_04` | albedo, normal, ORM (arm), height, 1K | CC0 |
+| `assets/textures/dirt/` | `brown_mud_03` | albedo, normal, ORM (arm), height, 1K | CC0 |
+| `assets/textures/gravel/` | `rocky_gravel` | albedo, normal, ORM (arm), height, 1K | CC0 |
+| `assets/textures/asphalt/` | `asphalt_02` | albedo, normal, ORM (arm), height, 1K | CC0 |
+| `assets/textures/sidewalk/` | `concrete_pavers_02` | albedo, normal, ORM (arm), height, 1K | CC0 |
+| `assets/textures/rock/` | `worn_rock_natural_01` | albedo, normal, ORM (arm), height, 1K | CC0 |
+
+Downloaded with `tools/fetch_textures.sh`; the source URL and the license are
+in each folder's `source.json`. Poly Haven's license page says all textures are
+CC0 and do not need credit. Checked on 2026-12-22.
 
 Add a row here for every pack the owner downloads.

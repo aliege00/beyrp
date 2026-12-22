@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GroundLayers" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/ground_layers.gd" id="1_layers"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt/asphalt_albedo_1k.jpg" id="2_asphalt_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt/asphalt_normal_1k.jpg" id="3_asphalt_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt/asphalt_orm_1k.jpg" id="4_asphalt_o"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt/asphalt_height_1k.jpg" id="5_asphalt_h"]
+[ext_resource type="Texture2D" path="res://assets/textures/sidewalk/sidewalk_albedo_1k.jpg" id="6_sidewalk_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/sidewalk/sidewalk_normal_1k.jpg" id="7_sidewalk_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/sidewalk/sidewalk_orm_1k.jpg" id="8_sidewalk_o"]
+[ext_resource type="Texture2D" path="res://assets/textures/sidewalk/sidewalk_height_1k.jpg" id="9_sidewalk_h"]
+
+[resource]
+script = ExtResource("1_layers")
+albedo = Array[Texture2D]([ExtResource("2_asphalt_a"), ExtResource("6_sidewalk_a")])
+normal = Array[Texture2D]([ExtResource("3_asphalt_n"), ExtResource("7_sidewalk_n")])
+orm = Array[Texture2D]([ExtResource("4_asphalt_o"), ExtResource("8_sidewalk_o")])
+height = Array[Texture2D]([ExtResource("5_asphalt_h"), ExtResource("9_sidewalk_h")])
