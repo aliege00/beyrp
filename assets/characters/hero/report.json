@@ -1,0 +1,89 @@
+{
+  "name": "hero",
+  "height_m": 1.786,
+  "head_height_m": 0.237,
+  "heads_tall": 7.52,
+  "shoulder_width_m": 0.406,
+  "shoulder_to_height": 0.227,
+  "leg_to_height": 0.531,
+  "triangles": 25000,
+  "objects": {
+    "hero": {
+      "vertices": 9363,
+      "triangles": 18722
+    },
+    "hero.high-poly": {
+      "vertices": 1064,
+      "triangles": 2040
+    },
+    "hero.eyebrow005": {
+      "vertices": 124,
+      "triangles": 192
+    },
+    "hero.eyelashes01": {
+      "vertices": 250,
+      "triangles": 368
+    },
+    "hero.short01": {
+      "vertices": 2984,
+      "triangles": 3678
+    }
+  },
+  "materials": [
+    "hero.body",
+    "hero.eyebrow005",
+    "hero.eyelashes01",
+    "hero.high-poly",
+    "hero.short01"
+  ],
+  "bones": 53,
+  "blink": "Blink",
+  "textures": {
+    "middleage_lightskinned_male_diffuse.png": [
+      1024,
+      1024
+    ],
+    "brown_eye.png": [
+      1024,
+      1024
+    ],
+    "eyebrow005.png": [
+      512,
+      512
+    ],
+    "eyelashes01.png": [
+      512,
+      512
+    ],
+    "short01_diffuse.png": [
+      1024,
+      1024
+    ]
+  },
+  "parts": [
+    "eyebrows",
+    "eyelashes",
+    "eyes",
+    "hair"
+  ],
+  "budget": {
+    "high": 25000,
+    "lod0": 12000,
+    "lod1": 5000,
+    "lod2": 1500
+  },
+  "lod": {
+    "lod0": {
+      "triangles": 11497,
+      "file": "hero_game.glb"
+    },
+    "lod1": {
+      "triangles": 4795,
+      "file": "hero_lod1.glb"
+    },
+    "lod2": {
+      "triangles": 1446,
+      "file": "hero_lod2.glb"
+    }
+  }
+}

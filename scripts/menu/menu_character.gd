@@ -2,14 +2,19 @@ class_name MenuCharacter
 extends Node3D
 ## The character that poses on the main menu.
 ##
-## Replace this scene with a rigged .glb: add it as a child of the root and, if
-## it has an [AnimationPlayer] with `idle`, `blink` and `scratch` animations,
-## those are played instead of the procedural motion. With no art, a simple
-## placeholder is built from primitives.
+## The real model is `res://assets/characters/hero/hero_high.glb`, built from
+## MPFB by `tools/blender/build_character.py`. It is skinned, so the body can
+## breathe and the right arm can scratch. The eyes close with the `Blink` shape
+## key that the builder writes into the GLB. When the file is missing, the old
+## primitive placeholder is built instead, so the menu never breaks.
 ##
 ## The public interface is [method play_idle], [method play_blink] and
 ## [method play_scratch]. Breathing runs all the time; blinks and scratches
 ## happen on their own at random.
+
+const HERO_MODEL_PATH: String = "res://assets/characters/hero/hero_high.glb"
+const BLINK_SHAPE: String = "Blink"
+const ARM_BONE: String = "upperarm_r"
 
 const BLINK_SECONDS: float = 0.16
 const SCRATCH_SECONDS: float = 1.4
@@ -25,6 +30,11 @@ var _root: Node3D
 var _arm: Node3D
 var _eyes: Array[MeshInstance3D] = []
 var _anim: AnimationPlayer
+var _skeleton: Skeleton3D
+var _arm_bone: int = -1
+var _blink_meshes: Array[MeshInstance3D] = []
+var _blink_indices: Array[int] = []
+var _blink_weight: float = 0.0
 var _time: float = 0.0
 var _blink_left: float = 0.0
 var _blink_timer: float = BLINK_MIN_SECONDS
@@ -36,10 +46,17 @@ func _ready() -> void:
 	_anim = get_node_or_null("AnimationPlayer") as AnimationPlayer
 	_root = get_node_or_null("Rig") as Node3D
 	if _root == null:
+		_build_model()
+	if _root == null:
 		_build_placeholder()
 	_blink_timer = randf_range(BLINK_MIN_SECONDS, BLINK_MAX_SECONDS)
 	_scratch_timer = randf_range(SCRATCH_MIN_SECONDS, SCRATCH_MAX_SECONDS)
 	play_idle()
+
+
+## True when the real model is in the scene and has the blink shape key.
+func has_blink_shape() -> bool:
+	return not _blink_indices.is_empty()
 
 
 func _process(delta: float) -> void:
@@ -56,6 +73,7 @@ func _process(delta: float) -> void:
 	if _scratch_timer <= 0.0:
 		play_scratch()
 		_scratch_timer = randf_range(SCRATCH_MIN_SECONDS, SCRATCH_MAX_SECONDS)
+	_animate_blink(delta)
 	_animate_scratch(delta)
 
 
@@ -86,20 +104,76 @@ func play_scratch() -> void:
 		_anim.play(&"scratch")
 
 
-func _animate_scratch(delta: float) -> void:
-	var closed_eyes := 0.12 if _blink_left > 0.0 else 1.0
-	for eye: MeshInstance3D in _eyes:
-		eye.scale.y = closed_eyes
-	if _arm == null:
+## Loads the GLB under a Rig node, so breathing can scale the whole body.
+func _build_model() -> void:
+	if not ResourceLoader.exists(HERO_MODEL_PATH):
 		return
+	var scene := load(HERO_MODEL_PATH) as PackedScene
+	if scene == null:
+		return
+	_root = Node3D.new()
+	_root.name = "Rig"
+	add_child(_root)
+	_root.add_child(scene.instantiate())
+	_skeleton = _find_skeleton(_root)
+	if _skeleton != null:
+		_arm_bone = _skeleton.find_bone(ARM_BONE)
+	_collect_blink(_root)
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child: Node in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+
+## Shape keys live on the skinned mesh, not on the skeleton.
+func _collect_blink(node: Node) -> void:
+	if node is MeshInstance3D:
+		_read_blink_shape(node as MeshInstance3D)
+	for child: Node in node.get_children():
+		_collect_blink(child)
+
+
+func _read_blink_shape(instance: MeshInstance3D) -> void:
+	var array_mesh := instance.mesh as ArrayMesh
+	if array_mesh == null:
+		return
+	for index: int in range(array_mesh.get_blend_shape_count()):
+		if array_mesh.get_blend_shape_name(index) == BLINK_SHAPE:
+			_blink_meshes.append(instance)
+			_blink_indices.append(index)
+			return
+
+
+## Closes both eyelids with the shape key, or the placeholder eye spheres.
+func _animate_blink(delta: float) -> void:
+	var target := 1.0 if _blink_left > BLINK_SECONDS * 0.5 else 0.0
+	_blink_weight = move_toward(_blink_weight, target, delta * 12.0)
+	for slot: int in range(_blink_indices.size()):
+		_blink_meshes[slot].set_blend_shape_value(_blink_indices[slot], _blink_weight)
+	if _blink_indices.is_empty():
+		return
+	for eye: MeshInstance3D in _eyes:
+		eye.scale.y = lerpf(1.0, 0.12, _blink_weight)
+
+
+func _animate_scratch(delta: float) -> void:
 	if _scratch_left > 0.0:
 		_scratch_left -= delta
-		var raise := clampf(
+	if _arm_bone < 0 or _skeleton == null:
+		return
+	var raise := 0.0
+	if _scratch_left > 0.0:
+		raise = clampf(
 			1.0 - absf(_scratch_left - SCRATCH_SECONDS * 0.5) / (SCRATCH_SECONDS * 0.5), 0.0, 1.0
 		)
-		_arm.rotation.z = lerpf(_arm.rotation.z, -2.1 + sin(_time * 16.0) * 0.28, raise)
-	else:
-		_arm.rotation.z = move_toward(_arm.rotation.z, 0.0, delta * 5.0)
+	var angle := raise * (-1.9 + sin(_time * 16.0) * 0.25)
+	_skeleton.set_bone_pose_rotation(_arm_bone, Quaternion(Vector3.FORWARD, angle))
 
 
 func _build_placeholder() -> void:

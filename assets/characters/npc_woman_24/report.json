@@ -1,0 +1,89 @@
+{
+  "name": "npc_woman_24",
+  "height_m": 1.569,
+  "head_height_m": 0.234,
+  "heads_tall": 6.71,
+  "shoulder_width_m": 0.331,
+  "shoulder_to_height": 0.211,
+  "leg_to_height": 0.527,
+  "triangles": 25000,
+  "objects": {
+    "npc_woman_24": {
+      "vertices": 9377,
+      "triangles": 18750
+    },
+    "npc_woman_24.low-poly": {
+      "vertices": 96,
+      "triangles": 172
+    },
+    "npc_woman_24.eyebrow005": {
+      "vertices": 124,
+      "triangles": 192
+    },
+    "npc_woman_24.eyelashes01": {
+      "vertices": 250,
+      "triangles": 368
+    },
+    "npc_woman_24.braid01": {
+      "vertices": 4493,
+      "triangles": 5518
+    }
+  },
+  "materials": [
+    "npc_woman_24.body",
+    "npc_woman_24.braid01",
+    "npc_woman_24.eyebrow005",
+    "npc_woman_24.eyelashes01",
+    "npc_woman_24.low-poly"
+  ],
+  "bones": 53,
+  "blink": null,
+  "textures": {
+    "young_darkskinned_female_diffuse.png": [
+      512,
+      512
+    ],
+    "brown_eye.png": [
+      512,
+      512
+    ],
+    "eyebrow005.png": [
+      512,
+      512
+    ],
+    "eyelashes01.png": [
+      512,
+      512
+    ],
+    "braid01_diffuse.png": [
+      512,
+      512
+    ]
+  },
+  "parts": [
+    "eyebrows",
+    "eyelashes",
+    "eyes",
+    "hair"
+  ],
+  "budget": {
+    "high": 25000,
+    "lod0": 12000,
+    "lod1": 5000,
+    "lod2": 1500
+  },
+  "lod": {
+    "lod0": {
+      "triangles": 5797,
+      "file": "npc_woman_24_game.glb"
+    },
+    "lod1": {
+      "triangles": 2395,
+      "file": "npc_woman_24_lod1.glb"
+    },
+    "lod2": {
+      "triangles": 757,
+      "file": "npc_woman_24_lod2.glb"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "macro": {
+    "gender": 0.0,
+    "age": 0.5,
+    "muscle": 0.6,
+    "weight": 0.5,
+    "proportions": 0.5,
+    "height": 0.5,
+    "cupsize": 0.5,
+    "firmness": 0.5,
+    "race": {
+      "asian": 0.85,
+      "caucasian": 0.1,
+      "african": 0.05
+    }
+  },
+  "targets": {},
+  "rig": "game_engine",
+  "blink": false,
+  "undies": false,
+  "high": false,
+  "lod_triangles": {
+    "lod0": 5800,
+    "lod1": 2400,
+    "lod2": 760
+  },
+  "name": "npc_man_34",
+  "title": "npc_man_34",
+  "skin": "young_caucasian_male.mhmat",
+  "hair": "short03.mhclo",
+  "hair_color": [
+    0.04,
+    0.03,
+    0.02
+  ],
+  "eyebrows": "eyebrow005.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "texture_limit": 512
+}
