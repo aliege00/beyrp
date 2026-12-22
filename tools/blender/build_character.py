@@ -35,6 +35,7 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TEXTURE_LIMIT = 1024
+TINT_FACTORS = {}
 LOD_TRIANGLES = {"lod0": 11500, "lod1": 4800, "lod2": 1450}
 
 
@@ -542,6 +543,41 @@ def limit_textures(objects, limit=TEXTURE_LIMIT):
                     log("texture %s -> %dx%d" % (image.name, image.size[0], image.size[1]))
 
 
+def multiply_factor(color, strength):
+    """The flat factor a MULTIPLY tint gives, so glTF can carry it."""
+    return [round(1.0 - strength + strength * channel, 4) for channel in color]
+
+
+def patch_glb_base_color(path, factors):
+    """Writes baseColorFactor into the GLB when Blender drops the Mix node."""
+    if not factors:
+        return 0
+    import struct
+
+    with open(path, "rb") as handle:
+        data = handle.read()
+    json_length = struct.unpack_from("<I", data, 12)[0]
+    document = json.loads(data[20 : 20 + json_length])
+    changed = 0
+    for material in document.get("materials", []):
+        key = material.get("name", "").split(".")[-1]
+        if key in factors:
+            pbr = material.setdefault("pbrMetallicRoughness", {})
+            pbr["baseColorFactor"] = list(factors[key]) + [1.0]
+            changed += 1
+    if changed == 0:
+        return 0
+    blob = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    blob += b" " * ((4 - len(blob) % 4) % 4)
+    tail = data[20 + json_length :]
+    total = 12 + 8 + len(blob) + len(tail)
+    rebuilt = b"glTF" + struct.pack("<II", 2, total)
+    rebuilt += struct.pack("<II", len(blob), 0x4E4F534A) + blob + tail
+    with open(path, "wb") as handle:
+        handle.write(rebuilt)
+    return changed
+
+
 def export_glb(objects, path, with_morph=True):
     for obj in bpy.context.scene.objects:
         obj.select_set(False)
@@ -563,7 +599,11 @@ def export_glb(objects, path, with_morph=True):
         export_def_bones=False,
         export_image_format="AUTO",
     )
-    log("wrote %s (%d kB)" % (os.path.basename(path), os.path.getsize(path) // 1024))
+    patched = patch_glb_base_color(path, TINT_FACTORS)
+    log(
+        "wrote %s (%d kB, tint materials %d)"
+        % (os.path.basename(path), os.path.getsize(path) // 1024, patched)
+    )
 
 
 def duplicate_pair(body, parts, rig, name):
@@ -626,6 +666,14 @@ def main():
     apply_skin(body, definition)
     parts = add_all_parts(body, definition)
     briefs = add_briefs(body, definition) if definition.get("undies", True) else None
+    if definition.get("skin_tint"):
+        TINT_FACTORS["body"] = multiply_factor((0.60, 0.40, 0.30), definition["skin_tint"])
+    if definition.get("hair") and parts.get("hair") is not None:
+        hair_key = definition["hair"].split(".")[0]
+        hair_color = definition.get("hair_color") or [0.08, 0.06, 0.05]
+        hair_strength = definition.get("hair_tint_strength", 0.85)
+        TINT_FACTORS[hair_key] = multiply_factor(hair_color, hair_strength)
+    log("glTF tint factors %s" % json.dumps(TINT_FACTORS))
     add_region_groups(body)
     remove_helpers(body)
     TargetService.bake_targets(body)
