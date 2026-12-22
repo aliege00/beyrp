@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VehicleVisualTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle_visual_tuning.gd" id="1_visual"]
+
+[resource]
+script = ExtResource("1_visual")
+pitch_per_accel = 0.012
+roll_per_accel = 0.018
+max_pitch_deg = 6.0
+max_roll_deg = 8.0
+tilt_stiffness = 90.0
+tilt_damping = 14.0
+accel_smoothing = 0.06
+suspension_visual_scale = 1.0
+steer_visual_scale = 1.0
+spin_visual_scale = 1.0
+brake_light_energy = 2.5
+idle_light_energy = 0.6
+steering_wheel_deg = 300.0
+glass_color = Color(0.45, 0.55, 0.6, 0.32)
+glass_roughness = 0.08
