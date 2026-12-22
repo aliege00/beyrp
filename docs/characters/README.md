@@ -98,10 +98,11 @@ they are opaque and offset outward.
 
 - The hero face uses square skull, jaw, brow, thin-lip and nose targets, so it
   reads as an adult man. It is still a smooth stylised face: the MPFB skins have
-  no pore detail, and the skin is pale even after the warm tint.
+  no pore detail. The skin gets a warm multiply (0.60, 0.40, 0.30 at 0.85), so it
+  is a healthy tan instead of chalk white.
 - Hair is a solid MPFB mesh, not alpha cards. `short02` with a lighter tint and
-  a matte material shows the strand texture, but the crown still catches a
-  plastic highlight.
+  a matte material (roughness 0.95, specular 0, glossy maps cut) shows the strand
+  texture without the plastic crown highlight.
 - The brief is its own ring mesh (32 x 8 quads) shrink-wrapped onto the hips,
   so the hems are straight and closed. It has no leg openings: it reads as a
   boxer brief, not a tailored garment.

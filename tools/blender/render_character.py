@@ -81,9 +81,9 @@ def add_studio(low, high):
         light.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
         return light
 
-    area("Key", Vector((-1.1, -1.6, 0.9)), 420.0 * height * height, 1.4 * height)
-    area("Fill", Vector((1.6, -1.0, 0.2)), 160.0 * height * height, 1.8 * height)
-    area("Rim", Vector((0.2, 1.9, 1.1)), 320.0 * height * height, 1.2 * height)
+    area("Key", Vector((-1.1, -1.6, 0.9)), 150.0 * height * height, 1.4 * height)
+    area("Fill", Vector((1.6, -1.0, 0.2)), 60.0 * height * height, 1.8 * height)
+    area("Rim", Vector((0.2, 1.9, 1.1)), 120.0 * height * height, 1.2 * height)
     return center
 
 

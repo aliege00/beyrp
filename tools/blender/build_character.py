@@ -115,6 +115,8 @@ def add_all_parts(body, definition):
         tint(parts["hair"], definition.get("hair_color"), definition.get("hair_tint_strength", 0.85))
         parts["hair"].location.y += definition.get("hair_offset_y", 0.0)
         parts["hair"].location.z += definition.get("hair_offset_z", 0.0)
+        for slot in parts["hair"].material_slots:
+            go_matte(slot.material, definition.get("hair_roughness", 0.95))
     if definition.get("skin_tint"):
         warm_body(body, definition["skin_tint"])
     return parts
@@ -131,7 +133,7 @@ def warm_body(body, strength):
                 mix = material.node_tree.nodes.new("ShaderNodeMixRGB")
                 mix.blend_type = "MULTIPLY"
                 mix.inputs["Fac"].default_value = strength
-                mix.inputs["Color2"].default_value = (0.80, 0.62, 0.50, 1.0)
+                mix.inputs["Color2"].default_value = (0.60, 0.40, 0.30, 1.0)
                 source = node.inputs["Base Color"].links[0].from_socket
                 material.node_tree.links.new(source, mix.inputs["Color1"])
                 material.node_tree.links.new(mix.outputs["Color"], node.inputs["Base Color"])
@@ -153,6 +155,29 @@ def tint(obj, rgb, strength: float = 0.85):
                 source = node.inputs["Base Color"].links[0].from_socket
                 material.node_tree.links.new(source, mix.inputs["Color1"])
                 material.node_tree.links.new(mix.outputs["Color"], node.inputs["Base Color"])
+
+
+def go_matte(material, roughness: float = 0.95):
+    """Cuts the glossy maps of a hair material, so the crown stops shining."""
+    if material is None or not material.use_nodes:
+        return
+    tree = material.node_tree
+    for node in tree.nodes:
+        if node.type != "BSDF_PRINCIPLED":
+            continue
+        for name, value in (
+            ("Roughness", roughness),
+            ("Specular IOR Level", 0.0),
+            ("Metallic", 0.0),
+            ("Coat Weight", 0.0),
+            ("Sheen Weight", 0.0),
+        ):
+            if name not in node.inputs:
+                continue
+            socket = node.inputs[name]
+            for link in list(socket.links):
+                tree.links.remove(link)
+            socket.default_value = value
 
 
 def apply_targets(body, definition):

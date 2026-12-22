@@ -85,5 +85,6 @@
   "hair_tint_strength": 0.5,
   "hair_offset_y": -0.004,
   "hair_offset_z": -0.006,
-  "skin_tint": 0.4
+  "skin_tint": 0.85,
+  "hair_roughness": 0.95
 }
