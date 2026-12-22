@@ -51,7 +51,7 @@ committed.
 
 | Character | Height | Heads tall | Shoulder / height | High tris | LOD0 | LOD1 | LOD2 |
 |---|---|---|---|---|---|---|---|
-| hero | 1.786 m | 7.52 | 0.227 | 25000 | 11497 | 4795 | 1446 |
+| hero | 1.779 m | 7.74 | 0.228 | 25000 | 11497 | 4795 | 1445 |
 | npc_man_28 | 1.591 m | 7.22 | 0.185 | – | 5794 | 2397 | 755 |
 | npc_man_34 | 1.515 m | 7.07 | 0.193 | – | 5795 | 2395 | 754 |
 | npc_man_45 | 1.599 m | 7.21 | 0.194 | – | 5795 | 2396 | 753 |
@@ -96,10 +96,15 @@ they are opaque and offset outward.
 
 ## Known gaps
 
-- The hero face still reads soft; it needs jaw, brow and nose targets tuned by
-  eye, and a skin with visible pores.
-- Hair is a solid MPFB mesh, not alpha cards; on a phone it looks like a cap.
-- The brief edge is not a tailored hem; it follows the body topology.
+- The hero face uses square skull, jaw, brow, thin-lip and nose targets, so it
+  reads as an adult man. It is still a smooth stylised face: the MPFB skins have
+  no pore detail, and the skin is pale even after the warm tint.
+- Hair is a solid MPFB mesh, not alpha cards. `short02` with a lighter tint and
+  a matte material shows the strand texture, but the crown still catches a
+  plastic highlight.
+- The brief is its own ring mesh (32 x 8 quads) shrink-wrapped onto the hips,
+  so the hems are straight and closed. It has no leg openings: it reads as a
+  boxer brief, not a tailored garment.
 - NPCs share the rig and material *kinds*, but not one texture atlas, so a
   street full of them costs more draw calls than the budget note in the prompt
   asks for.

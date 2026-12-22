@@ -153,7 +153,7 @@ def render_views(out_dir, size, samples, wanted):
             continue
         if name == "face":
             target.location = head
-            aim(camera, target, low, high, angle, 0.34, 0.0)
+            aim(camera, target, low, high, angle, 0.42, 0.02)
         elif name == "body":
             target.location = hips
             aim(camera, target, low, high, angle, 0.62, 0.0)

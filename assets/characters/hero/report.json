@@ -1,16 +1,16 @@
 {
   "name": "hero",
-  "height_m": 1.786,
-  "head_height_m": 0.237,
-  "heads_tall": 7.52,
+  "height_m": 1.779,
+  "head_height_m": 0.23,
+  "heads_tall": 7.74,
   "shoulder_width_m": 0.406,
-  "shoulder_to_height": 0.227,
-  "leg_to_height": 0.531,
+  "shoulder_to_height": 0.228,
+  "leg_to_height": 0.533,
   "triangles": 25000,
   "objects": {
     "hero": {
-      "vertices": 9363,
-      "triangles": 18722
+      "vertices": 9530,
+      "triangles": 19056
     },
     "hero.high-poly": {
       "vertices": 1064,
@@ -24,9 +24,9 @@
       "vertices": 250,
       "triangles": 368
     },
-    "hero.short01": {
-      "vertices": 2984,
-      "triangles": 3678
+    "hero.short02": {
+      "vertices": 1755,
+      "triangles": 3344
     }
   },
   "materials": [
@@ -34,7 +34,7 @@
     "hero.eyebrow005",
     "hero.eyelashes01",
     "hero.high-poly",
-    "hero.short01"
+    "hero.short02"
   ],
   "bones": 53,
   "blink": "Blink",
@@ -55,7 +55,7 @@
       512,
       512
     ],
-    "short01_diffuse.png": [
+    "short02_diffuse.png": [
       1024,
       1024
     ]
@@ -82,7 +82,7 @@
       "file": "hero_lod1.glb"
     },
     "lod2": {
-      "triangles": 1446,
+      "triangles": 1445,
       "file": "hero_lod2.glb"
     }
   }

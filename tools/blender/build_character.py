@@ -18,6 +18,7 @@ character out.
 """
 
 import json
+import math
 import os
 import sys
 
@@ -111,11 +112,32 @@ def add_all_parts(body, definition):
         if definition.get(key):
             parts[key] = add_part(body, subdir, definition[key], asset_type)
     if "hair" in parts:
-        tint(parts["hair"], definition.get("hair_color"))
+        tint(parts["hair"], definition.get("hair_color"), definition.get("hair_tint_strength", 0.85))
+        parts["hair"].location.y += definition.get("hair_offset_y", 0.0)
+        parts["hair"].location.z += definition.get("hair_offset_z", 0.0)
+    if definition.get("skin_tint"):
+        warm_body(body, definition["skin_tint"])
     return parts
 
 
-def tint(obj, rgb):
+def warm_body(body, strength):
+    """Warms the skin a little, so the pale MPFB texture reads human."""
+    for slot in body.material_slots:
+        material = slot.material
+        if material is None or not material.use_nodes:
+            continue
+        for node in material.node_tree.nodes:
+            if node.type == "BSDF_PRINCIPLED" and node.inputs["Base Color"].links:
+                mix = material.node_tree.nodes.new("ShaderNodeMixRGB")
+                mix.blend_type = "MULTIPLY"
+                mix.inputs["Fac"].default_value = strength
+                mix.inputs["Color2"].default_value = (0.80, 0.62, 0.50, 1.0)
+                source = node.inputs["Base Color"].links[0].from_socket
+                material.node_tree.links.new(source, mix.inputs["Color1"])
+                material.node_tree.links.new(mix.outputs["Color"], node.inputs["Base Color"])
+
+
+def tint(obj, rgb, strength: float = 0.85):
     """Hair colour by multiplying the diffuse texture, so the texture stays shared."""
     color = rgb if rgb else [0.08, 0.06, 0.05]
     for slot in obj.material_slots:
@@ -126,7 +148,7 @@ def tint(obj, rgb):
             if node.type == "BSDF_PRINCIPLED" and node.inputs["Base Color"].links:
                 mix = material.node_tree.nodes.new("ShaderNodeMixRGB")
                 mix.blend_type = "MULTIPLY"
-                mix.inputs["Fac"].default_value = 0.85
+                mix.inputs["Fac"].default_value = strength
                 mix.inputs["Color2"].default_value = (color[0], color[1], color[2], 1.0)
                 source = node.inputs["Base Color"].links[0].from_socket
                 material.node_tree.links.new(source, mix.inputs["Color1"])
@@ -320,57 +342,98 @@ def texture_info(objects):
 
 
 def add_briefs(body, definition):
-    """A separate, minimal brief that follows the hips, plus its own material."""
-    copy = body.copy()
-    copy.data = body.data.copy()
-    copy.name = body.name + "_briefs"
-    bpy.context.collection.objects.link(copy)
-    copy.modifiers.clear()
-    copy.shape_key_clear()
-    copy.data.name = copy.name
-    copy.parent = None
-    copy.matrix_world = body.matrix_world.copy()
+    """A separate, minimal brief with clean topology, plus its own material.
 
+    The shell is a ring of quads around the hips that is shrink-wrapped once
+    onto the body. Cutting the body mesh itself gave ragged hems and flaps at
+    the crotch, so the brief has its own rings and only borrows the body shape.
+    """
     low, high = bbox_body(body)
     height = high.z - low.z
-    top = low.z + height * 0.505
-    bottom = low.z + height * 0.425
+    top = low.z + height * 0.545
+    bottom = low.z + height * 0.455
 
-    bmesh_data = bmesh.new()
-    bmesh_data.from_mesh(copy.data)
-    inner = [
-        vertex
-        for vertex in bmesh_data.verts
-        if not (bottom <= (copy.matrix_world @ vertex.co).z <= top)
-    ]
-    outer_faces = []
-    for face in bmesh_data.faces:
-        center = copy.matrix_world @ face.calc_center_median()
-        if any(v in inner for v in face.verts) or abs(center.x) > 0.21:
-            outer_faces.append(face)
-    bmesh.ops.delete(bmesh_data, geom=outer_faces, context="FACES")
-    bmesh_data.to_mesh(copy.data)
-    bmesh_data.free()
+    radius_x = 0.0
+    radius_y = 0.0
+    center_y = 0.0
+    count = 0
+    for vertex in body.data.vertices:
+        point = body.matrix_world @ vertex.co
+        if bottom - 0.02 <= point.z <= top + 0.02 and abs(point.x) < 0.2:
+            radius_x = max(radius_x, abs(point.x))
+            center_y += point.y
+            count += 1
+    if count:
+        center_y /= count
+    for vertex in body.data.vertices:
+        point = body.matrix_world @ vertex.co
+        if bottom - 0.02 <= point.z <= top + 0.02 and abs(point.x) < 0.2:
+            radius_y = max(radius_y, abs(point.y - center_y))
+    radius_x = max(radius_x, 0.12) * 1.02
+    radius_y = max(radius_y, 0.10) * 1.02
 
-    copy.data.materials.clear()
-    material = bpy.data.materials.new(copy.name + "_material")
+    brief = bpy.data.meshes.new(body.name + "_briefs")
+    shell = bmesh.new()
+    segments = 32
+    rings = 8
+    grid: list = []
+    for ring in range(rings + 1):
+        ratio = ring / rings
+        z = bottom + (top - bottom) * ratio
+        taper = 1.0 - 0.06 * (1.0 - ratio)
+        row = []
+        for segment in range(segments):
+            angle = (segment / segments) * 6.283185
+            row.append(
+                shell.verts.new(
+                    (
+                        math.cos(angle) * radius_x * taper,
+                        center_y + math.sin(angle) * radius_y * taper,
+                        z,
+                    )
+                )
+            )
+        grid.append(row)
+    for ring in range(rings):
+        for segment in range(segments):
+            following = (segment + 1) % segments
+            shell.faces.new(
+                (
+                    grid[ring][segment],
+                    grid[ring][following],
+                    grid[ring + 1][following],
+                    grid[ring + 1][segment],
+                )
+            )
+    shell.to_mesh(brief)
+    shell.free()
+
+    instance = bpy.data.objects.new(body.name + "_briefs", brief)
+    bpy.context.collection.objects.link(instance)
+    instance.location = body.matrix_world.translation
+
+    material = bpy.data.materials.new(instance.name + "_material")
     material.use_nodes = True
     color = definition.get("undies_color") or [0.09, 0.1, 0.13]
     shader = material.node_tree.nodes.get("Principled BSDF")
     shader.inputs["Base Color"].default_value = (color[0], color[1], color[2], 1.0)
-    shader.inputs["Roughness"].default_value = 0.72
+    shader.inputs["Roughness"].default_value = 0.85
     material.diffuse_color = (color[0], color[1], color[2], 1.0)
-    copy.data.materials.append(material)
+    brief.materials.append(material)
 
-    smooth = copy.modifiers.new("Smooth edge", "SUBSURF")
-    smooth.levels = 2
-    smooth.render_levels = 2
-    shrink = copy.modifiers.new("Fit", "SHRINKWRAP")
+    shrink = instance.modifiers.new("Fit", "SHRINKWRAP")
     shrink.target = body
-    shrink.offset = 0.003
+    shrink.offset = 0.006
     shrink.wrap_mode = "OUTSIDE_SURFACE"
-    log("briefs faces=%d" % len(copy.data.polygons))
-    return copy
+    smooth = instance.modifiers.new("Smooth", "SUBSURF")
+    smooth.levels = 1
+    smooth.render_levels = 1
+    solidify = instance.modifiers.new("Thickness", "SOLIDIFY")
+    solidify.thickness = 0.004
+    solidify.offset = -1.0
+    solidify.use_rim = True
+    log("briefs faces=%d radius=%.3f/%.3f" % (len(brief.polygons), radius_x, radius_y))
+    return instance
 
 
 def add_region_groups(body):
