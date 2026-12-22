@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Forces the ground texture import settings the game needs on Android:
+#   - VRAM compression (compress/mode=2 -> ETC2/ASTC when
+#     rendering/textures/vram_compression/import_etc2_astc is on)
+#   - mipmaps on (the ground is seen at a steep angle on a phone)
+#   - normal maps imported as normal data, not as colour
+# Run after adding a texture, then open the editor once to reimport.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+for f in assets/textures/*/*.import; do
+  case "$f" in
+  *_normal_*) normal=1 ;;
+  *) normal=0 ;;
+  esac
+  sed -i \
+    -e 's|^compress/mode=.*|compress/mode=2|' \
+    -e "s|^compress/normal_map=.*|compress/normal_map=$normal|" \
+    -e 's|^mipmaps/generate=.*|mipmaps/generate=true|' \
+    -e 's|^detect_3d/compress_to=.*|detect_3d/compress_to=0|' \
+    "$f"
+done
+echo "set_texture_imports.sh: patched $(ls assets/textures/*/*.import | wc -l) files"
