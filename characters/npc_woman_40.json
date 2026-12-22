@@ -1,0 +1,40 @@
+{
+  "macro": {
+    "gender": 1.0,
+    "age": 0.58,
+    "muscle": 0.45,
+    "weight": 0.66,
+    "proportions": 0.5,
+    "height": 0.45,
+    "cupsize": 0.5,
+    "firmness": 0.5,
+    "race": {
+      "asian": 0.1,
+      "caucasian": 0.85,
+      "african": 0.05
+    }
+  },
+  "targets": {},
+  "rig": "game_engine",
+  "blink": false,
+  "undies": false,
+  "high": false,
+  "lod_triangles": {
+    "lod0": 5800,
+    "lod1": 2400,
+    "lod2": 760
+  },
+  "name": "npc_woman_40",
+  "title": "npc_woman_40",
+  "skin": "young_caucasian_female2.mhmat",
+  "hair": "bob02.mhclo",
+  "hair_color": [
+    0.18,
+    0.1,
+    0.05
+  ],
+  "eyebrows": "eyebrow005.mhclo",
+  "eyelashes": "eyelashes01.mhclo",
+  "eyes": "low-poly.mhclo",
+  "texture_limit": 512
+}
