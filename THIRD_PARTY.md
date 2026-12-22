@@ -114,6 +114,7 @@ linked code, and the base mesh and targets it builds them from are CC0 (below).
 | `assets/characters/**` (hero, 8 NPCs, bone map) | Made here with MPFB from the CC0 base mesh and CC0 system assets | Renders and reports in `docs/renders/`, numbers in `docs/characters/README.md` |
 |---|---|---|
 | Kenney (City Kits, Car Kit, Blaster Kit) | CC0, no credit | kenney.nl support page: "all game assets on the asset pages are public domain licensed (CC0)" |
+| `assets/vehicles/sedan_compact/` (built from Kenney Car Kit `sedan.glb`, 2026-12-22) | **CC0** for the kit; the GLBs here are decimated versions of it | `LICENSE` in the downloaded pack says CC0 1.0; the raw pack stays in `assets/vehicles/raw/` and is not committed |
 | KayKit (Kay Lousberg) | CC0 on the free packs, no resale of unmodified copies | pack pages, 2026 |
 | Quaternius | CC0 on most pack pages; Quaternius Asset License v1.0 (2026-08-28) on some new packs — no redistribution as assets | quaternius.com/license + pack pages |
 | Poly Haven | CC0 | polyhaven.com/license |

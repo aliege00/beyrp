@@ -1,0 +1,16 @@
+{
+  "name": "sedan_compact",
+  "source": "assets/vehicles/raw/kenney_sedan.glb",
+  "out_dir": "assets/vehicles/sedan_compact",
+  "paint_color": [0.72, 0.13, 0.13],
+  "patterns": {
+    "steering": ["steer", "steering_wheel"],
+    "interior": ["interior", "seat", "dashboard"],
+    "wheel": ["wheel", "tyre", "tire", "rim"],
+    "glass": ["glass", "window", "windshield"],
+    "door": ["door"],
+    "light": ["light", "lamp", "headlight", "taillight"],
+    "light_front": ["front", "head"],
+    "light_rear": ["rear", "tail", "stop"]
+  }
+}
