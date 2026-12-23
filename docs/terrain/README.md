@@ -84,15 +84,16 @@ That is what this project does:
 
 1. `tools/build_ground_arrays.gd` reads the four `Texture2D` lists of each
    `GroundLayers` resource, puts the tiles in one row per map type and saves
-   lossless WebP (`assets/textures/arrays/*.webp`, 29 MB for all eight, 4.8 MB
-   when the strips were lossy — see below).
+   WebP (`assets/textures/arrays/*.webp`, 18.4 MiB for all eight).
 
-   The strips must be lossless. `Image.save_webp(path, lossy)` takes the *lossy*
-   flag as its second argument; the builder passed `true` at first, so the
-   normal and height strips came out as quality-0.75 VP8 and would have shown
-   banded noise on the ground. `false` keeps every pixel. Albedo and ORM could
-   be lossy again at high quality if the repository size matters, but normal and
-   height data must not be.
+   The lossy flag differs per map type (`LOSSY_MAPS` in the builder):
+   `Image.save_webp(path, lossy, quality)` takes the *lossy* flag as its second
+   argument, not the first. Albedo and ORM are lossy VP8 at quality 0.9, which
+   is invisible after the importer turns them into ETC2 anyway. Normal and
+   height pass `lossy = false` and keep every pixel: the builder passed `true`
+   for them at first, so they came out as quality-0.75 VP8 and would have shown
+   banded noise on the ground. An all-lossless build was 29 MB; the split is
+   18.4 MiB: albedo 2.5, ORM 2.0, normal 8.8, height 5.1.
 2. The script also writes the `.import` file: `importer="2d_array_texture"`,
    `compress/mode=2`, `mipmaps/generate=true`, `slices/horizontal=<layers>`.
 3. `godot --headless --path . --editor --quit` imports them. The result is

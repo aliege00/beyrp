@@ -98,9 +98,10 @@ Rules that protect the budget:
 - Renderer Mobile; MSAA 2x at most, no SSAO/SSR/GI, one directional light with a
   120 m shadow distance.
 - Ground: two `GroundPatch` meshes (terrain, road overlay), one spatial shader,
-  4 texture-array layers each. The arrays are imported lossless WebP strips
-  turned into VRAM-compressed `CompressedTexture2DArray` files (ETC2 on
-  Android), so both patches hold ≈ 16 MiB instead of ≈ 80 MiB. Quality levels
+  4 texture-array layers each. The arrays are imported WebP strips (albedo and
+  ORM lossy, normal and height lossless) turned into VRAM-compressed
+  `CompressedTexture2DArray` files (ETC2 on Android), so both patches hold
+  ≈ 16 MiB instead of ≈ 80 MiB. Quality levels
   live in `scripts/terrain/ground_quality.gd`: Android defaults to LOW
   (2 layers, no height, no anti tiling, 6 samples), desktop to HIGH (4 layers,
   16 samples). The player can change it on the settings screen. Decals are

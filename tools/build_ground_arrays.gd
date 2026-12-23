@@ -5,9 +5,11 @@ extends SceneTree
 ##
 ## Each strip is `layer_count` square tiles in one row, left to right, in zone
 ## order. The `.import` file written next to it tells the layered importer
-## (`2d_array_texture`) how many slices the strip holds. The strip is lossless
-## WebP: the same pixels as PNG, smaller on disk. Lossy WebP turned the normal
-## and height strips into banded noise, so `save_webp` gets `lossy = false`.
+## (`2d_array_texture`) how many slices the strip holds. Albedo and ORM strips
+## are lossy WebP at quality 0.9: the importer turns them into ETC2 (lossy)
+## anyway, so the eye does not see the difference. Normal and height strips must
+## stay lossless: lossy WebP turned them into banded noise. `save_webp(path,
+## lossy, quality)` has the *lossy* flag as its second argument, not the first.
 ##
 ## Run, then open the project once so the editor imports the strips:
 ##   godot --headless --path . -s tools/build_ground_arrays.gd
@@ -15,6 +17,8 @@ extends SceneTree
 
 const STRIP_DIR: String = "res://assets/textures/arrays"
 const MAPS: Array[String] = ["albedo", "normal", "orm", "height"]
+## Maps that may lose pixels. The rest stay lossless.
+const LOSSY_MAPS: Dictionary = {"albedo": 0.9, "orm": 0.9}
 const SETS: Array[Dictionary] = [
 	{"name": "terrain", "resource": "res://resources/ground_terrain.tres"},
 	{"name": "road", "resource": "res://resources/ground_road.tres"},
@@ -82,9 +86,12 @@ func _write_strip(name: String, textures: Array[Texture2D]) -> void:
 	for index: int in range(images.size()):
 		strip.blit_rect(images[index], Rect2i(0, 0, side, side), Vector2i(side * index, 0))
 	var webp_path := "%s/%s.webp" % [STRIP_DIR, name]
-	# `save_webp(path, lossy)`: false keeps every pixel, which the normal and
-	# height maps need. The first argument is not the lossless flag.
-	var error := strip.save_webp(ProjectSettings.globalize_path(webp_path), false)
+	# Albedo and ORM take lossy VP8 at high quality. Normal and height get
+	# `lossy = false`, which keeps every pixel. The first argument is the path.
+	var map_name := name.split("_")[-1]
+	var lossy := LOSSY_MAPS.has(map_name)
+	var quality: float = LOSSY_MAPS.get(map_name, 1.0)
+	var error := strip.save_webp(ProjectSettings.globalize_path(webp_path), lossy, quality)
 	if error != OK:
 		push_error("build_ground_arrays: %s failed to save (error %d)." % [webp_path, error])
 		return
