@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4jtgymblji1f"
-path="res://.godot/imported/npc_woman_55_lod1_bob02_diffuse.png-30dc06a07e1f83ff354061c43ad8793c.ctex"
+path.s3tc="res://.godot/imported/npc_woman_55_lod1_bob02_diffuse.png-30dc06a07e1f83ff354061c43ad8793c.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_woman_55_lod1_bob02_diffuse.png-30dc06a07e1f83ff354061c43ad8793c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9ff21220574d9f16156ec406da001062"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_woman_55/npc_woman_55_lod1_bob02_diffuse.png"
-dest_files=["res://.godot/imported/npc_woman_55_lod1_bob02_diffuse.png-30dc06a07e1f83ff354061c43ad8793c.ctex"]
+dest_files=["res://.godot/imported/npc_woman_55_lod1_bob02_diffuse.png-30dc06a07e1f83ff354061c43ad8793c.s3tc.ctex", "res://.godot/imported/npc_woman_55_lod1_bob02_diffuse.png-30dc06a07e1f83ff354061c43ad8793c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

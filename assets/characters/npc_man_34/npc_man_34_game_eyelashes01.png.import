@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwnxt7wbb1tvr"
-path="res://.godot/imported/npc_man_34_game_eyelashes01.png-69e446a18d86980c1bed85f15dc00b3a.ctex"
+path.s3tc="res://.godot/imported/npc_man_34_game_eyelashes01.png-69e446a18d86980c1bed85f15dc00b3a.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_man_34_game_eyelashes01.png-69e446a18d86980c1bed85f15dc00b3a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "050add4f6a49b84709d4e478963163c9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_man_34/npc_man_34_game_eyelashes01.png"
-dest_files=["res://.godot/imported/npc_man_34_game_eyelashes01.png-69e446a18d86980c1bed85f15dc00b3a.ctex"]
+dest_files=["res://.godot/imported/npc_man_34_game_eyelashes01.png-69e446a18d86980c1bed85f15dc00b3a.s3tc.ctex", "res://.godot/imported/npc_man_34_game_eyelashes01.png-69e446a18d86980c1bed85f15dc00b3a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

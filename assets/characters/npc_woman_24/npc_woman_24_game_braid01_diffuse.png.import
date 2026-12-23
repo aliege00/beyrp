@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4jkg0vbd0bdy"
-path="res://.godot/imported/npc_woman_24_game_braid01_diffuse.png-c1aaee1d5dda95cd34fba386c68f5972.ctex"
+path.s3tc="res://.godot/imported/npc_woman_24_game_braid01_diffuse.png-c1aaee1d5dda95cd34fba386c68f5972.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_woman_24_game_braid01_diffuse.png-c1aaee1d5dda95cd34fba386c68f5972.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a557903f835b9c9f5f887b3e5f5b57ae"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_woman_24/npc_woman_24_game_braid01_diffuse.png"
-dest_files=["res://.godot/imported/npc_woman_24_game_braid01_diffuse.png-c1aaee1d5dda95cd34fba386c68f5972.ctex"]
+dest_files=["res://.godot/imported/npc_woman_24_game_braid01_diffuse.png-c1aaee1d5dda95cd34fba386c68f5972.s3tc.ctex", "res://.godot/imported/npc_woman_24_game_braid01_diffuse.png-c1aaee1d5dda95cd34fba386c68f5972.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

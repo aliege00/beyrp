@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bd7t33g0otgcd"
-path="res://.godot/imported/npc_woman_24_lod2_eyebrow005.png-ac05876752a58aeec4ada3ebfdb2b799.ctex"
+path.s3tc="res://.godot/imported/npc_woman_24_lod2_eyebrow005.png-ac05876752a58aeec4ada3ebfdb2b799.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_woman_24_lod2_eyebrow005.png-ac05876752a58aeec4ada3ebfdb2b799.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2a658e5e466906dd7f5886193a379467"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_woman_24/npc_woman_24_lod2_eyebrow005.png"
-dest_files=["res://.godot/imported/npc_woman_24_lod2_eyebrow005.png-ac05876752a58aeec4ada3ebfdb2b799.ctex"]
+dest_files=["res://.godot/imported/npc_woman_24_lod2_eyebrow005.png-ac05876752a58aeec4ada3ebfdb2b799.s3tc.ctex", "res://.godot/imported/npc_woman_24_lod2_eyebrow005.png-ac05876752a58aeec4ada3ebfdb2b799.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

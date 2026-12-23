@@ -6,7 +6,8 @@ extends SceneTree
 ## Each strip is `layer_count` square tiles in one row, left to right, in zone
 ## order. The `.import` file written next to it tells the layered importer
 ## (`2d_array_texture`) how many slices the strip holds. The strip is lossless
-## WebP: the same pixels as PNG at about one eighth of the size.
+## WebP: the same pixels as PNG, smaller on disk. Lossy WebP turned the normal
+## and height strips into banded noise, so `save_webp` gets `lossy = false`.
 ##
 ## Run, then open the project once so the editor imports the strips:
 ##   godot --headless --path . -s tools/build_ground_arrays.gd
@@ -81,7 +82,9 @@ func _write_strip(name: String, textures: Array[Texture2D]) -> void:
 	for index: int in range(images.size()):
 		strip.blit_rect(images[index], Rect2i(0, 0, side, side), Vector2i(side * index, 0))
 	var webp_path := "%s/%s.webp" % [STRIP_DIR, name]
-	var error := strip.save_webp(ProjectSettings.globalize_path(webp_path), true)
+	# `save_webp(path, lossy)`: false keeps every pixel, which the normal and
+	# height maps need. The first argument is not the lossless flag.
+	var error := strip.save_webp(ProjectSettings.globalize_path(webp_path), false)
 	if error != OK:
 		push_error("build_ground_arrays: %s failed to save (error %d)." % [webp_path, error])
 		return

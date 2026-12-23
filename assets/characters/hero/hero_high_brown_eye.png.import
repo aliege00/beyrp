@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buoru3vela6j"
-path="res://.godot/imported/hero_high_brown_eye.png-2a32ffceb236baf0e6412ae9c7edd405.ctex"
+path.s3tc="res://.godot/imported/hero_high_brown_eye.png-2a32ffceb236baf0e6412ae9c7edd405.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_high_brown_eye.png-2a32ffceb236baf0e6412ae9c7edd405.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1b93ce1fc9dfa16177a6d61005cdb4fd"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/hero/hero_high_brown_eye.png"
-dest_files=["res://.godot/imported/hero_high_brown_eye.png-2a32ffceb236baf0e6412ae9c7edd405.ctex"]
+dest_files=["res://.godot/imported/hero_high_brown_eye.png-2a32ffceb236baf0e6412ae9c7edd405.s3tc.ctex", "res://.godot/imported/hero_high_brown_eye.png-2a32ffceb236baf0e6412ae9c7edd405.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

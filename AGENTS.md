@@ -18,6 +18,13 @@ whole project.
   Compatibility renderer separately on the weakest Android phone; do not switch
   the main project to Compatibility without a decision in `DESIGN.md`.
 
+## Git
+
+- **Never push directly to `main`.** Push only the branch the work belongs to.
+- Always name the branch in the push command: `git push origin <branch>`.
+- Before every push, run `git branch --show-current` and check that the name is
+  the branch you mean.
+
 ## Physics
 
 - Physics engine is **Jolt** (`physics/3d/physics_engine="Jolt Physics"`).

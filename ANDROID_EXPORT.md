@@ -74,8 +74,9 @@ tutuluyor, indirmek senin adımın.)
   alan adı. Telefonda aynı paket adı farklı anahtarla kuruluysa Godot
   "Could not install to device" der; önce eski uygulamayı kaldır.
 - **Options → Version → Version Code / Name**: `1` / `0.1.0`.
-- **Options → Screen → Orientation**: oyunun yönü. `project.godot` içinde
-  `display/window/handheld/orientation` ayarlı değil; ikisini aynı seç.
+- **Options → Screen → Orientation**: oyunun yönü `project.godot` içindeki
+  `display/window/handheld/orientation=4` ayarından gelir: sensör yatay, yani
+  yatay ve iki yöne döner. Preset'te ayrı bir yön ayarı varsa yatay bırak.
 - **Runnable** kutusunu işaretle (tek tıkla kurulum için).
 
 `export_presets.cfg` `.gitignore` içinde. Yani preset'i her makinede bir kez
@@ -117,6 +118,13 @@ Kabloyu kullanmak istemezsen APK'yı telefona kopyala, dosya yöneticisinden aç
   draw call, nesne, hız). Telefonda klavye olmadığı için F3 yerine bu var.
 - Hedef: 60 FPS, fizik ≤ 4 ms, draw call ≤ 350. Bunlar `DESIGN.md` içindeki
   bütçe.
+- Debug panelinde `Zemin` satırı görünmeli. Yeni bir telefonda **LOW** yazar
+  (`ground/quality=-1`, Android'de LOW seçilir). `HIGH` yazıyorsa
+  `user://settings.cfg` içinde eski bir `ground_quality` değeri vardır.
+- Doku belleği: zemin array'leri ve karakter dokuları `compress/mode=2` ile
+  VRAM sıkıştırmalı import edilir (ETC2/ASTC, `import_etc2_astc=true`). APK'da
+  `.etc2.ctex` / `.etc2.ctexarray` dosyaları kullanılır. İlk açılışta zemin
+  pembe veya siyahsa Godot'yu bir kez editörde açıp importu tamamla.
 - Gaz/fren/bin butonları ve joystick güvenli alan içinde olmalı; çentik varsa
   yerleşimi kontrol et.
 

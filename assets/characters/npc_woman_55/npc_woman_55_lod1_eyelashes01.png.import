@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://1fhkjysqef2n"
-path="res://.godot/imported/npc_woman_55_lod1_eyelashes01.png-34e5e9797a765d506bb48eb40bd84f58.ctex"
+path.s3tc="res://.godot/imported/npc_woman_55_lod1_eyelashes01.png-34e5e9797a765d506bb48eb40bd84f58.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_woman_55_lod1_eyelashes01.png-34e5e9797a765d506bb48eb40bd84f58.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "050add4f6a49b84709d4e478963163c9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_woman_55/npc_woman_55_lod1_eyelashes01.png"
-dest_files=["res://.godot/imported/npc_woman_55_lod1_eyelashes01.png-34e5e9797a765d506bb48eb40bd84f58.ctex"]
+dest_files=["res://.godot/imported/npc_woman_55_lod1_eyelashes01.png-34e5e9797a765d506bb48eb40bd84f58.s3tc.ctex", "res://.godot/imported/npc_woman_55_lod1_eyelashes01.png-34e5e9797a765d506bb48eb40bd84f58.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fyivj42wq83t"
-path="res://.godot/imported/hero_high_eyelashes01.png-e76ffb6c63fbb9365f9656033d81eb45.ctex"
+path.s3tc="res://.godot/imported/hero_high_eyelashes01.png-e76ffb6c63fbb9365f9656033d81eb45.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_high_eyelashes01.png-e76ffb6c63fbb9365f9656033d81eb45.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "050add4f6a49b84709d4e478963163c9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/hero/hero_high_eyelashes01.png"
-dest_files=["res://.godot/imported/hero_high_eyelashes01.png-e76ffb6c63fbb9365f9656033d81eb45.ctex"]
+dest_files=["res://.godot/imported/hero_high_eyelashes01.png-e76ffb6c63fbb9365f9656033d81eb45.s3tc.ctex", "res://.godot/imported/hero_high_eyelashes01.png-e76ffb6c63fbb9365f9656033d81eb45.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

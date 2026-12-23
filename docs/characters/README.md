@@ -57,6 +57,13 @@ Texture sets per character: body skin 1024², eyes 1024², hair 1024², eyebrows
 512², eyelashes 512². Hero high and hero LOD0 are 5 materials; NPCs are the same
 five kinds.
 
+The 144 character PNG files are imported with `compress/mode=2` (VRAM
+compressed: DXT5/BPTC on desktop, ETC2/ASTC on Android). They were imported
+lossless (`compress/mode=0`), which kept a 1024² RGBA8 image at about 5.3 MiB
+with mipmaps in VRAM; the compressed form is about a quarter of that and is what a
+phone loads from the APK. Without this change the nine characters plus the
+4K-wide ground strips could pass the 150 MB texture budget in `AGENTS.md`.
+
 ## Render files
 
 Blender Cycles studio renders, one folder per character:

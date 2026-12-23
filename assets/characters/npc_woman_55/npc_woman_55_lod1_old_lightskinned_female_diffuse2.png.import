@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8lxnbx0d2d4q"
-path="res://.godot/imported/npc_woman_55_lod1_old_lightskinned_female_diffuse2.png-545f9eccdd8a10c58f4f49fd2b38145e.ctex"
+path.s3tc="res://.godot/imported/npc_woman_55_lod1_old_lightskinned_female_diffuse2.png-545f9eccdd8a10c58f4f49fd2b38145e.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_woman_55_lod1_old_lightskinned_female_diffuse2.png-545f9eccdd8a10c58f4f49fd2b38145e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "16354feb193993be0270927a9ab01390"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_woman_55/npc_woman_55_lod1_old_lightskinned_female_diffuse2.png"
-dest_files=["res://.godot/imported/npc_woman_55_lod1_old_lightskinned_female_diffuse2.png-545f9eccdd8a10c58f4f49fd2b38145e.ctex"]
+dest_files=["res://.godot/imported/npc_woman_55_lod1_old_lightskinned_female_diffuse2.png-545f9eccdd8a10c58f4f49fd2b38145e.s3tc.ctex", "res://.godot/imported/npc_woman_55_lod1_old_lightskinned_female_diffuse2.png-545f9eccdd8a10c58f4f49fd2b38145e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

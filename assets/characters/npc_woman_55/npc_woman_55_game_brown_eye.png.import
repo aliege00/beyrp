@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcfk3fmqsipbb"
-path="res://.godot/imported/npc_woman_55_game_brown_eye.png-2dfd972316a70f3133666ea078d157c6.ctex"
+path.s3tc="res://.godot/imported/npc_woman_55_game_brown_eye.png-2dfd972316a70f3133666ea078d157c6.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_woman_55_game_brown_eye.png-2dfd972316a70f3133666ea078d157c6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8aae933827f09fd61ef5a9455101f664"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_woman_55/npc_woman_55_game_brown_eye.png"
-dest_files=["res://.godot/imported/npc_woman_55_game_brown_eye.png-2dfd972316a70f3133666ea078d157c6.ctex"]
+dest_files=["res://.godot/imported/npc_woman_55_game_brown_eye.png-2dfd972316a70f3133666ea078d157c6.s3tc.ctex", "res://.godot/imported/npc_woman_55_game_brown_eye.png-2dfd972316a70f3133666ea078d157c6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

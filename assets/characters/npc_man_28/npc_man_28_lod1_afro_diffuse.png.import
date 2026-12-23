@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq3vr27d2m1yn"
-path="res://.godot/imported/npc_man_28_lod1_afro_diffuse.png-fec82b1965b10d63ead208d6e5c24e2e.ctex"
+path.s3tc="res://.godot/imported/npc_man_28_lod1_afro_diffuse.png-fec82b1965b10d63ead208d6e5c24e2e.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_man_28_lod1_afro_diffuse.png-fec82b1965b10d63ead208d6e5c24e2e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bab4427cb86d30bd2c1eb212676e3f2e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_man_28/npc_man_28_lod1_afro_diffuse.png"
-dest_files=["res://.godot/imported/npc_man_28_lod1_afro_diffuse.png-fec82b1965b10d63ead208d6e5c24e2e.ctex"]
+dest_files=["res://.godot/imported/npc_man_28_lod1_afro_diffuse.png-fec82b1965b10d63ead208d6e5c24e2e.s3tc.ctex", "res://.godot/imported/npc_man_28_lod1_afro_diffuse.png-fec82b1965b10d63ead208d6e5c24e2e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

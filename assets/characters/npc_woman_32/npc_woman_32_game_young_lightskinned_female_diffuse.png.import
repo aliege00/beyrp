@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://w8jhbihsnep"
-path="res://.godot/imported/npc_woman_32_game_young_lightskinned_female_diffuse.png-9e737038a0b7a276b028eb275156d5fe.ctex"
+path.s3tc="res://.godot/imported/npc_woman_32_game_young_lightskinned_female_diffuse.png-9e737038a0b7a276b028eb275156d5fe.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_woman_32_game_young_lightskinned_female_diffuse.png-9e737038a0b7a276b028eb275156d5fe.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4fe71576024315fbbd7ca840112e2579"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_woman_32/npc_woman_32_game_young_lightskinned_female_diffuse.png"
-dest_files=["res://.godot/imported/npc_woman_32_game_young_lightskinned_female_diffuse.png-9e737038a0b7a276b028eb275156d5fe.ctex"]
+dest_files=["res://.godot/imported/npc_woman_32_game_young_lightskinned_female_diffuse.png-9e737038a0b7a276b028eb275156d5fe.s3tc.ctex", "res://.godot/imported/npc_woman_32_game_young_lightskinned_female_diffuse.png-9e737038a0b7a276b028eb275156d5fe.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

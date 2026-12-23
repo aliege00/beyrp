@@ -98,10 +98,14 @@ Rules that protect the budget:
 - Renderer Mobile; MSAA 2x at most, no SSAO/SSR/GI, one directional light with a
   120 m shadow distance.
 - Ground: two `GroundPatch` meshes (terrain, road overlay), one spatial shader,
-  16 texture samples per pixel, 4 texture-array layers each. Decals are capped
-  at 8 per mesh in the Mobile renderer; the block uses 6. Texture arrays are
-  uncompressed at run time (≈ 80 MiB for both patches), so `array_size_limit`
-  is the first knob on a weak phone. See `docs/terrain/README.md`.
+  4 texture-array layers each. The arrays are imported lossless WebP strips
+  turned into VRAM-compressed `CompressedTexture2DArray` files (ETC2 on
+  Android), so both patches hold ≈ 16 MiB instead of ≈ 80 MiB. Quality levels
+  live in `scripts/terrain/ground_quality.gd`: Android defaults to LOW
+  (2 layers, no height, no anti tiling, 6 samples), desktop to HIGH (4 layers,
+  16 samples). The player can change it on the settings screen. Decals are
+  capped at 8 per mesh in the Mobile renderer; the block uses 6. See
+  `docs/terrain/README.md`.
 - Traffic and pedestrians: `CharacterBody3D` math, not `VehicleBody3D`, when
   there are more than 6 of them on screen.
 - LOD and cull distance for props before Phase 3; measure on the phone, not on
@@ -175,7 +179,8 @@ Scene order: `scenes/splash.tscn` → `scenes/menu/main_menu.tscn` → save slot
 
 - Autoloads: `SceneTransition` (the only scene changer, glitch cover shader),
   `SaveManager` (`user://saves/slot_N.json`, versioned, temp file + rename),
-  `Settings` (`user://settings.cfg`: volumes, camera sensitivity).
+  `Settings` (`user://settings.cfg`: volumes, camera sensitivity, ground
+  quality).
 - Every screen is a `Control` under `MenuScreen`, anchored inside a
   `SafeAreaContainer`. Buttons are 64–96 px tall and take keyboard/gamepad
   focus. `TouchScreenButton`/`VirtualJoystick` in the game HUD are `Node2D`, so

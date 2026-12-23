@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbecy0xuko5yd"
-path="res://.godot/imported/npc_man_45_lod2_short04_diffuse.png-257a93478ce3e9e705861219fe516d23.ctex"
+path.s3tc="res://.godot/imported/npc_man_45_lod2_short04_diffuse.png-257a93478ce3e9e705861219fe516d23.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_man_45_lod2_short04_diffuse.png-257a93478ce3e9e705861219fe516d23.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "28de0ee477966633e444734f42a5bdac"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_man_45/npc_man_45_lod2_short04_diffuse.png"
-dest_files=["res://.godot/imported/npc_man_45_lod2_short04_diffuse.png-257a93478ce3e9e705861219fe516d23.ctex"]
+dest_files=["res://.godot/imported/npc_man_45_lod2_short04_diffuse.png-257a93478ce3e9e705861219fe516d23.s3tc.ctex", "res://.godot/imported/npc_man_45_lod2_short04_diffuse.png-257a93478ce3e9e705861219fe516d23.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

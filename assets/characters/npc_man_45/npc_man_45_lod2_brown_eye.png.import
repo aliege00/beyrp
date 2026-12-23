@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkemad6s8kcyg"
-path="res://.godot/imported/npc_man_45_lod2_brown_eye.png-ab094685dc9820e313f153eaa1ff61fe.ctex"
+path.s3tc="res://.godot/imported/npc_man_45_lod2_brown_eye.png-ab094685dc9820e313f153eaa1ff61fe.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_man_45_lod2_brown_eye.png-ab094685dc9820e313f153eaa1ff61fe.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8aae933827f09fd61ef5a9455101f664"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_man_45/npc_man_45_lod2_brown_eye.png"
-dest_files=["res://.godot/imported/npc_man_45_lod2_brown_eye.png-ab094685dc9820e313f153eaa1ff61fe.ctex"]
+dest_files=["res://.godot/imported/npc_man_45_lod2_brown_eye.png-ab094685dc9820e313f153eaa1ff61fe.s3tc.ctex", "res://.godot/imported/npc_man_45_lod2_brown_eye.png-ab094685dc9820e313f153eaa1ff61fe.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

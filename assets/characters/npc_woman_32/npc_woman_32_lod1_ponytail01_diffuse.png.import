@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfoodvbmuequx"
-path="res://.godot/imported/npc_woman_32_lod1_ponytail01_diffuse.png-f92d8058ec445085b10fd90a70a04f2f.ctex"
+path.s3tc="res://.godot/imported/npc_woman_32_lod1_ponytail01_diffuse.png-f92d8058ec445085b10fd90a70a04f2f.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_woman_32_lod1_ponytail01_diffuse.png-f92d8058ec445085b10fd90a70a04f2f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5a5eae2d2f2e2c4a816d9abd1b43c4c9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/npc_woman_32/npc_woman_32_lod1_ponytail01_diffuse.png"
-dest_files=["res://.godot/imported/npc_woman_32_lod1_ponytail01_diffuse.png-f92d8058ec445085b10fd90a70a04f2f.ctex"]
+dest_files=["res://.godot/imported/npc_woman_32_lod1_ponytail01_diffuse.png-f92d8058ec445085b10fd90a70a04f2f.s3tc.ctex", "res://.godot/imported/npc_woman_32_lod1_ponytail01_diffuse.png-f92d8058ec445085b10fd90a70a04f2f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://le8i8m0na6ng"
-path="res://.godot/imported/hero_game_short02_diffuse.png-63ec0f0e30fd9bf85409a9b44a94f646.ctex"
+path.s3tc="res://.godot/imported/hero_game_short02_diffuse.png-63ec0f0e30fd9bf85409a9b44a94f646.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_game_short02_diffuse.png-63ec0f0e30fd9bf85409a9b44a94f646.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "17bc1aa93e3f7f86971c3c45159cb802"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/hero/hero_game_short02_diffuse.png"
-dest_files=["res://.godot/imported/hero_game_short02_diffuse.png-63ec0f0e30fd9bf85409a9b44a94f646.ctex"]
+dest_files=["res://.godot/imported/hero_game_short02_diffuse.png-63ec0f0e30fd9bf85409a9b44a94f646.s3tc.ctex", "res://.godot/imported/hero_game_short02_diffuse.png-63ec0f0e30fd9bf85409a9b44a94f646.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -18,8 +18,9 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 //     offset breaks the texture grid. No second texture tap is needed, so the
 //     shader stays inside the Mobile sample budget.
 //
-// All textures are a Texture2DArray built at run time by
-// `scripts/terrain/ground_patch.gd`, one array per map type, one layer per set.
+// The textures are VRAM-compressed Texture2DArrays imported by Godot
+// (`tools/build_ground_arrays.gd`), one array per map type, one layer per set.
+// `scripts/terrain/ground_patch.gd` binds them and sets the quality uniforms.
 
 uniform sampler2DArray albedo_layers : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray normal_layers : hint_normal, filter_linear_mipmap, repeat_enable;
@@ -127,35 +128,50 @@ void fragment() {
 		uv3 = rot_uv(wp, 2.31) * base_scale * 1.31 + jitter * grid_jitter;
 	}
 
-	// Height maps bend the weights near the border.
+	// Height maps bend the weights near the border. Each layer is behind a
+	// `layer_count` test, so a two-layer ground takes two height samples, not four.
 	if (height_enabled) {
 		float h0 = texture(height_layers, vec3(uv0, 0.0)).r;
-		float h1 = texture(height_layers, vec3(uv1, 1.0)).r;
-		float h2 = texture(height_layers, vec3(uv2, 2.0)).r;
-		float h3 = texture(height_layers, vec3(uv3, 3.0)).r;
 		weight.r *= 1.0 + (h0 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.r);
-		weight.g *= 1.0 + (h1 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.g);
-		weight.b *= 1.0 + (h2 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.b);
-		weight.a *= 1.0 + (h3 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.a);
+		if (layer_count > 1) {
+			float h1 = texture(height_layers, vec3(uv1, 1.0)).r;
+			weight.g *= 1.0 + (h1 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.g);
+		}
+		if (layer_count > 2) {
+			float h2 = texture(height_layers, vec3(uv2, 2.0)).r;
+			weight.b *= 1.0 + (h2 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.b);
+		}
+		if (layer_count > 3) {
+			float h3 = texture(height_layers, vec3(uv3, 3.0)).r;
+			weight.a *= 1.0 + (h3 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.a);
+		}
 		weight = max(weight, vec4(0.0));
 	}
 	weight /= max(weight.r + weight.g + weight.b + weight.a, 0.0001);
 
+	// Every sample sits behind a `layer_count` test. LOW (2) reads 2 + 2 + 2
+	// textures and no height map; HIGH (4) reads all four of each.
 	vec3 albedo = vec3(0.0);
 	vec3 normal_sample = vec3(0.0);
 	vec3 orm = vec3(0.0);
 	albedo += texture(albedo_layers, vec3(uv0, 0.0)).rgb * weight.r;
-	albedo += texture(albedo_layers, vec3(uv1, 1.0)).rgb * weight.g;
-	albedo += texture(albedo_layers, vec3(uv2, 2.0)).rgb * weight.b;
-	albedo += texture(albedo_layers, vec3(uv3, 3.0)).rgb * weight.a;
 	normal_sample += texture(normal_layers, vec3(uv0, 0.0)).rgb * weight.r;
-	normal_sample += texture(normal_layers, vec3(uv1, 1.0)).rgb * weight.g;
-	normal_sample += texture(normal_layers, vec3(uv2, 2.0)).rgb * weight.b;
-	normal_sample += texture(normal_layers, vec3(uv3, 3.0)).rgb * weight.a;
 	orm += texture(orm_layers, vec3(uv0, 0.0)).rgb * weight.r;
-	orm += texture(orm_layers, vec3(uv1, 1.0)).rgb * weight.g;
-	orm += texture(orm_layers, vec3(uv2, 2.0)).rgb * weight.b;
-	orm += texture(orm_layers, vec3(uv3, 3.0)).rgb * weight.a;
+	if (layer_count > 1) {
+		albedo += texture(albedo_layers, vec3(uv1, 1.0)).rgb * weight.g;
+		normal_sample += texture(normal_layers, vec3(uv1, 1.0)).rgb * weight.g;
+		orm += texture(orm_layers, vec3(uv1, 1.0)).rgb * weight.g;
+	}
+	if (layer_count > 2) {
+		albedo += texture(albedo_layers, vec3(uv2, 2.0)).rgb * weight.b;
+		normal_sample += texture(normal_layers, vec3(uv2, 2.0)).rgb * weight.b;
+		orm += texture(orm_layers, vec3(uv2, 2.0)).rgb * weight.b;
+	}
+	if (layer_count > 3) {
+		albedo += texture(albedo_layers, vec3(uv3, 3.0)).rgb * weight.a;
+		normal_sample += texture(normal_layers, vec3(uv3, 3.0)).rgb * weight.a;
+		orm += texture(orm_layers, vec3(uv3, 3.0)).rgb * weight.a;
+	}
 
 	// Large-scale brightness variation hides the repeat of every layer.
 	if (anti_tiling) {

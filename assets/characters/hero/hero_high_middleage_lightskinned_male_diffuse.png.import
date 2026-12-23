@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://sbw6iho6c5qu"
-path="res://.godot/imported/hero_high_middleage_lightskinned_male_diffuse.png-5ff7018f5dcad6044e745ae9269f7503.ctex"
+path.s3tc="res://.godot/imported/hero_high_middleage_lightskinned_male_diffuse.png-5ff7018f5dcad6044e745ae9269f7503.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_high_middleage_lightskinned_male_diffuse.png-5ff7018f5dcad6044e745ae9269f7503.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6ecc39d6f9d8ebba28cbb29d1e07b495"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/hero/hero_high_middleage_lightskinned_male_diffuse.png"
-dest_files=["res://.godot/imported/hero_high_middleage_lightskinned_male_diffuse.png-5ff7018f5dcad6044e745ae9269f7503.ctex"]
+dest_files=["res://.godot/imported/hero_high_middleage_lightskinned_male_diffuse.png-5ff7018f5dcad6044e745ae9269f7503.s3tc.ctex", "res://.godot/imported/hero_high_middleage_lightskinned_male_diffuse.png-5ff7018f5dcad6044e745ae9269f7503.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

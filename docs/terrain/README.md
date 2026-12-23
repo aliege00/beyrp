@@ -84,7 +84,15 @@ That is what this project does:
 
 1. `tools/build_ground_arrays.gd` reads the four `Texture2D` lists of each
    `GroundLayers` resource, puts the tiles in one row per map type and saves
-   lossless WebP (`assets/textures/arrays/*.webp`, 4.8 MB for all eight).
+   lossless WebP (`assets/textures/arrays/*.webp`, 29 MB for all eight, 4.8 MB
+   when the strips were lossy — see below).
+
+   The strips must be lossless. `Image.save_webp(path, lossy)` takes the *lossy*
+   flag as its second argument; the builder passed `true` at first, so the
+   normal and height strips came out as quality-0.75 VP8 and would have shown
+   banded noise on the ground. `false` keeps every pixel. Albedo and ORM could
+   be lossy again at high quality if the repository size matters, but normal and
+   height data must not be.
 2. The script also writes the `.import` file: `importer="2d_array_texture"`,
    `compress/mode=2`, `mipmaps/generate=true`, `slices/horizontal=<layers>`.
 3. `godot --headless --path . --editor --quit` imports them. The result is
@@ -160,8 +168,11 @@ next step, and it happens in `tools/build_ground_arrays.gd`, not in the shader.
 - **PBR.** ORM gives AO, roughness and metal; the four normal maps are blended
   as tangent-space vectors.
 - HIGH: 16 texture samples per pixel (4 albedo, 4 normal, 4 ORM, 4 height) plus
-  the zone map and three noise lookups. MEDIUM: the same, with the fourth layer
-  cancelled. LOW: 6 samples (2 + 2 + 2), no height and no noise.
+  the zone map and three noise lookups. MEDIUM: 12 (3 + 3 + 3 + 3). LOW: 6
+  samples (2 + 2 + 2), no height and no noise. Every sample of layer 1, 2 and 3
+  is inside an `if (layer_count > n)` block, so a dropped layer costs no sample.
+  That was not true before an audit of this report: the old shader read all four
+  layers and multiplied the unused ones by a zero weight.
 
 ## Decals
 
