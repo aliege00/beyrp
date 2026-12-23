@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GroundLayers" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="GroundLayers" load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/terrain/ground_layers.gd" id="1_layers"]
 [ext_resource type="Texture2D" path="res://assets/textures/grass/grass_albedo_1k.jpg" id="2_grass_a"]
@@ -17,6 +17,10 @@
 [ext_resource type="Texture2D" path="res://assets/textures/gravel/gravel_normal_1k.jpg" id="15_gravel_n"]
 [ext_resource type="Texture2D" path="res://assets/textures/gravel/gravel_orm_1k.jpg" id="16_gravel_o"]
 [ext_resource type="Texture2D" path="res://assets/textures/gravel/gravel_height_1k.jpg" id="17_gravel_h"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/textures/arrays/terrain_albedo.webp" id="18_array_a"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/textures/arrays/terrain_normal.webp" id="19_array_n"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/textures/arrays/terrain_orm.webp" id="20_array_o"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/textures/arrays/terrain_height.webp" id="21_array_h"]
 
 [resource]
 script = ExtResource("1_layers")
@@ -24,3 +28,7 @@ albedo = Array[Texture2D]([ExtResource("2_grass_a"), ExtResource("6_sand_a"), Ex
 normal = Array[Texture2D]([ExtResource("3_grass_n"), ExtResource("7_sand_n"), ExtResource("11_dirt_n"), ExtResource("15_gravel_n")])
 orm = Array[Texture2D]([ExtResource("4_grass_o"), ExtResource("8_sand_o"), ExtResource("12_dirt_o"), ExtResource("16_gravel_o")])
 height = Array[Texture2D]([ExtResource("5_grass_h"), ExtResource("9_sand_h"), ExtResource("13_dirt_h"), ExtResource("17_gravel_h")])
+albedo_array = ExtResource("18_array_a")
+normal_array = ExtResource("19_array_n")
+orm_array = ExtResource("20_array_o")
+height_array = ExtResource("21_array_h")

@@ -10,7 +10,7 @@ extends CanvasLayer
 const REFRESH_SECONDS: float = 0.25
 const FONT_SIZE: int = 16
 const MARGIN: float = 16.0
-const PANEL_SIZE := Vector2(340.0, 260.0)
+const PANEL_SIZE := Vector2(340.0, 285.0)
 ## Touches that must land at the same time to toggle the panel on the phone.
 const FINGERS_TO_TOGGLE: int = 3
 
@@ -102,13 +102,14 @@ func _update_text() -> void:
 	var draw_calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var objects := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 	_label.text = (
-		"FPS %d\nFizik %.2f ms\nDraw %d\nNesne %d\n%s\n%s\n%s\n%s"
+		"FPS %d\nFizik %.2f ms\nDraw %d\nNesne %d\n%s\n%s\n%s\n%s\n%s"
 		% [
 			Engine.get_frames_per_second(),
 			physics_ms,
 			draw_calls,
 			objects,
 			_speed_line(),
+			_ground_line(),
 			_viewport_line(),
 			_safe_line(),
 			_stretch_line(),
@@ -121,6 +122,10 @@ func _speed_line() -> String:
 	if car == null:
 		return "Hız -"
 	return "Hız %.1f m/s" % car.speed
+
+
+func _ground_line() -> String:
+	return "Zemin %s" % GroundQuality.level_name(Settings.ground_quality)
 
 
 func _viewport_line() -> String:

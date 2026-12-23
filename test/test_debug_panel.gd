@@ -45,6 +45,7 @@ func test_panel_text_shows_the_five_numbers() -> void:
 	assert_string_contains(shown, "Draw")
 	assert_string_contains(shown, "Nesne")
 	assert_string_contains(shown, "Hız")
+	assert_string_contains(shown, "Zemin")
 
 
 func _touch(index: int, pressed: bool) -> InputEventScreenTouch:

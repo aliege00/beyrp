@@ -102,6 +102,12 @@ sprint={
 
 3d/physics_engine="Jolt Physics"
 
+[ground]
+
+; Ground shader quality. -1 = auto (LOW on Android, HIGH everywhere else),
+; 0 = LOW, 1 = MEDIUM, 2 = HIGH. The player's saved choice wins over this.
+quality=-1
+
 [rendering]
 
 renderer/rendering_method="mobile"

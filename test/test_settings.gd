@@ -37,6 +37,16 @@ func test_missing_file_keeps_the_defaults() -> void:
 	DirAccess.remove_absolute("user://test_settings_missing.cfg")
 
 
+func test_ground_quality_round_trips_and_clamps() -> void:
+	var first: GameSettings = _settings()
+	first.set_ground_quality(GroundQuality.Level.LOW)
+	var second: GameSettings = _settings()
+	assert_eq(second.ground_quality, GroundQuality.Level.LOW, "LOW came back")
+	second.set_ground_quality(9)
+	var third: GameSettings = _settings()
+	assert_eq(third.ground_quality, GroundQuality.Level.HIGH, "a bad level clamps to HIGH")
+
+
 func test_bad_values_are_clamped() -> void:
 	var settings: GameSettings = _settings()
 	settings.set_camera_sensitivity(99.0)

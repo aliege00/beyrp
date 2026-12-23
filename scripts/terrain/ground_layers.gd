@@ -15,6 +15,17 @@ extends Resource
 @export var orm: Array[Texture2D] = []
 ## Height, greyscale. Bends the border between two layers.
 @export var height: Array[Texture2D] = []
+## Optional imported texture arrays (`.ctexarray` through a strip image,
+## VRAM compressed by the Godot importer). When all four are set, the patch
+## uses them and never builds an uncompressed array in memory. They are typed
+## [TextureLayered] because the importer makes [CompressedTexture2DArray].
+@export var albedo_array: TextureLayered
+## Imported normal arrays, one layer per set.
+@export var normal_array: TextureLayered
+## Imported ORM arrays, one layer per set.
+@export var orm_array: TextureLayered
+## Imported height arrays, one layer per set.
+@export var height_array: TextureLayered
 
 
 ## Number of usable layers: the shortest of the four arrays.
@@ -29,3 +40,11 @@ func layer_count() -> int:
 func is_consistent() -> bool:
 	var count := albedo.size()
 	return normal.size() == count and orm.size() == count and height.size() == count
+
+
+## True when the four imported arrays are present. The patch then skips the
+## run-time build and the ground costs no uncompressed texture memory.
+func has_imported_arrays() -> bool:
+	return (
+		albedo_array != null and normal_array != null and orm_array != null and height_array != null
+	)

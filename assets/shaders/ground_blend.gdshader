@@ -46,6 +46,11 @@ uniform float macro_strength : hint_range(0.0, 0.5) = 0.18;
 uniform float grid_jitter : hint_range(0.0, 0.5) = 0.12;
 // Normal map strength.
 uniform float normal_strength : hint_range(0.0, 2.0) = 1.0;
+// Height blend on or off. LOW sets this false and skips the four height samples.
+uniform bool height_enabled = true;
+// Anti tiling on or off: per-layer rotation, grid jitter and macro brightness.
+// LOW sets this false, so the layers share one plain world UV.
+uniform bool anti_tiling = true;
 // Drop pixels where every channel is empty. Used by the road overlay.
 uniform bool cut_empty = false;
 
@@ -107,23 +112,33 @@ void fragment() {
 	}
 
 	// Per-layer UV: own scale, own rotation, small noise offset.
-	vec2 jitter = vec2(fbm2(wp * 0.09), fbm2(wp * 0.09 + 53.0)) - 0.5;
+	vec2 jitter = vec2(0.0);
+	if (anti_tiling) {
+		jitter = vec2(fbm2(wp * 0.09), fbm2(wp * 0.09 + 53.0)) - 0.5;
+	}
 	float base_scale = 1.0 / max(tile_meters, 0.1);
-	vec2 uv0 = rot_uv(wp, 0.0) * base_scale + jitter * grid_jitter;
-	vec2 uv1 = rot_uv(wp, 0.62) * base_scale * 1.17 + jitter * grid_jitter;
-	vec2 uv2 = rot_uv(wp, 1.41) * base_scale * 0.83 - jitter * grid_jitter;
-	vec2 uv3 = rot_uv(wp, 2.31) * base_scale * 1.31 + jitter * grid_jitter;
+	vec2 uv0 = wp * base_scale + jitter * grid_jitter;
+	vec2 uv1 = uv0;
+	vec2 uv2 = uv0;
+	vec2 uv3 = uv0;
+	if (anti_tiling) {
+		uv1 = rot_uv(wp, 0.62) * base_scale * 1.17 + jitter * grid_jitter;
+		uv2 = rot_uv(wp, 1.41) * base_scale * 0.83 - jitter * grid_jitter;
+		uv3 = rot_uv(wp, 2.31) * base_scale * 1.31 + jitter * grid_jitter;
+	}
 
 	// Height maps bend the weights near the border.
-	float h0 = texture(height_layers, vec3(uv0, 0.0)).r;
-	float h1 = texture(height_layers, vec3(uv1, 1.0)).r;
-	float h2 = texture(height_layers, vec3(uv2, 2.0)).r;
-	float h3 = texture(height_layers, vec3(uv3, 3.0)).r;
-	weight.r *= 1.0 + (h0 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.r);
-	weight.g *= 1.0 + (h1 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.g);
-	weight.b *= 1.0 + (h2 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.b);
-	weight.a *= 1.0 + (h3 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.a);
-	weight = max(weight, vec4(0.0));
+	if (height_enabled) {
+		float h0 = texture(height_layers, vec3(uv0, 0.0)).r;
+		float h1 = texture(height_layers, vec3(uv1, 1.0)).r;
+		float h2 = texture(height_layers, vec3(uv2, 2.0)).r;
+		float h3 = texture(height_layers, vec3(uv3, 3.0)).r;
+		weight.r *= 1.0 + (h0 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.r);
+		weight.g *= 1.0 + (h1 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.g);
+		weight.b *= 1.0 + (h2 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.b);
+		weight.a *= 1.0 + (h3 - 0.5) * height_sharpness * smoothstep(0.0, blend_softness, weight.a);
+		weight = max(weight, vec4(0.0));
+	}
 	weight /= max(weight.r + weight.g + weight.b + weight.a, 0.0001);
 
 	vec3 albedo = vec3(0.0);
@@ -143,8 +158,10 @@ void fragment() {
 	orm += texture(orm_layers, vec3(uv3, 3.0)).rgb * weight.a;
 
 	// Large-scale brightness variation hides the repeat of every layer.
-	float macro = fbm2(wp * 0.021 + 3.7);
-	albedo *= mix(1.0 - macro_strength, 1.0 + macro_strength, macro);
+	if (anti_tiling) {
+		float macro = fbm2(wp * 0.021 + 3.7);
+		albedo *= mix(1.0 - macro_strength, 1.0 + macro_strength, macro);
+	}
 
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(orm.g, 0.05, 1.0);

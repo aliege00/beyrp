@@ -11,6 +11,7 @@ signal changed
 const CONFIG_PATH: String = "user://settings.cfg"
 const SECTION_AUDIO: String = "audio"
 const SECTION_CAMERA: String = "camera"
+const SECTION_VIDEO: String = "video"
 const MIN_SENSITIVITY: float = 0.25
 const MAX_SENSITIVITY: float = 3.0
 
@@ -20,6 +21,8 @@ var master_volume: float = 0.8
 var music_volume: float = 0.8
 var sfx_volume: float = 0.8
 var camera_sensitivity: float = 1.0
+## Ground shader quality: 0 LOW, 1 MEDIUM, 2 HIGH (see [GroundQuality]).
+var ground_quality: int = GroundQuality.default_level()
 
 
 func _ready() -> void:
@@ -41,6 +44,9 @@ func load_settings() -> void:
 			MIN_SENSITIVITY,
 			MAX_SENSITIVITY
 		)
+		ground_quality = GroundQuality.clamp_level(
+			int(config.get_value(SECTION_VIDEO, "ground_quality", ground_quality))
+		)
 	_apply_audio()
 
 
@@ -50,6 +56,7 @@ func save_settings() -> void:
 	config.set_value(SECTION_AUDIO, "music", music_volume)
 	config.set_value(SECTION_AUDIO, "sfx", sfx_volume)
 	config.set_value(SECTION_CAMERA, "sensitivity", camera_sensitivity)
+	config.set_value(SECTION_VIDEO, "ground_quality", ground_quality)
 	var error := config.save(config_path)
 	if error != OK:
 		push_error("Settings: could not write %s (error %d)" % [config_path, error])
@@ -74,6 +81,11 @@ func set_sfx_volume(value: float) -> void:
 
 func set_camera_sensitivity(value: float) -> void:
 	camera_sensitivity = clampf(value, MIN_SENSITIVITY, MAX_SENSITIVITY)
+	save_settings()
+
+
+func set_ground_quality(value: int) -> void:
+	ground_quality = GroundQuality.clamp_level(value)
 	save_settings()
 
 

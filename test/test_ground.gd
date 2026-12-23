@@ -9,6 +9,7 @@ const ROAD: GroundLayers = preload("res://resources/ground_road.tres")
 const TERRAIN_ZONES: Texture2D = preload("res://assets/textures/zones/terrain_zones.png")
 const ROAD_ZONES: Texture2D = preload("res://assets/textures/zones/road_zones.png")
 const SHADER_PATH: String = "res://assets/shaders/ground_blend.gdshader"
+const ARRAY_DIR: String = "res://assets/textures/arrays/"
 
 
 func test_terrain_has_four_matching_layers() -> void:
@@ -64,6 +65,36 @@ func test_shader_file_is_present() -> void:
 	assert_not_null(shader, "ground_blend.gdshader loads")
 
 
+func test_imported_arrays_are_vram_compressed() -> void:
+	for name: String in ["terrain_albedo", "terrain_orm", "road_height"]:
+		var array := load(ARRAY_DIR + name + ".webp") as TextureLayered
+		assert_not_null(array, name + " loads as a layered texture")
+		if array == null:
+			continue
+		assert_eq(array.get_class(), "CompressedTexture2DArray", name + " is imported, not built")
+		assert_eq(array.get_width(), 1024, name + " keeps 1K tiles")
+		assert_true(array.has_mipmaps(), name + " has mipmaps")
+		var format := array.get_format()
+		var compressed: Array[int] = [
+			Image.FORMAT_DXT1,
+			Image.FORMAT_DXT5,
+			Image.FORMAT_ETC2_RGB8,
+			Image.FORMAT_ETC2_RGBA8,
+			Image.FORMAT_BPTC_RGBA,
+		]
+		assert_has(compressed, format, name + " is VRAM compressed (format %d)" % format)
+	assert_eq(
+		(load(ARRAY_DIR + "terrain_height.webp") as TextureLayered).get_layers(),
+		4,
+		"the terrain strip holds four layers"
+	)
+	assert_eq(
+		(load(ARRAY_DIR + "road_orm.webp") as TextureLayered).get_layers(),
+		2,
+		"the road strip holds two layers"
+	)
+
+
 func test_patch_builds_four_layer_arrays() -> void:
 	var patch := GroundPatch.new()
 	patch.ground_layers = TERRAIN
@@ -74,12 +105,63 @@ func test_patch_builds_four_layer_arrays() -> void:
 	var material := patch.built_material()
 	assert_not_null(material, "material built in _ready")
 	assert_eq(material.get_shader_parameter("layer_count"), 4)
+	assert_eq(patch.array_source(), "imported", "the imported arrays win over the images")
 	for map_name: String in ["albedo_layers", "normal_layers", "orm_layers", "height_layers"]:
-		var array := material.get_shader_parameter(map_name) as Texture2DArray
+		var array := material.get_shader_parameter(map_name) as TextureLayered
 		assert_not_null(array, "%s is a texture array" % map_name)
 		if array != null:
 			assert_eq(array.get_layers(), 4, "%s has one layer per set" % map_name)
 	assert_gt(patch.array_memory_bytes(), 0, "memory report is not empty")
+	assert_lt(
+		patch.array_memory_bytes(),
+		30 * 1024 * 1024,
+		"the compressed terrain arrays stay under 30 MiB"
+	)
+
+
+func test_low_quality_samples_two_layers() -> void:
+	var patch := GroundPatch.new()
+	patch.ground_layers = TERRAIN
+	patch.zone_map = TERRAIN_ZONES
+	patch.quality = GroundQuality.Level.LOW
+	add_child_autofree(patch)
+	await get_tree().process_frame
+	var material := patch.built_material()
+	assert_eq(patch.resolved_quality(), GroundQuality.Level.LOW, "the export wins")
+	assert_eq(material.get_shader_parameter("layer_count"), 2, "LOW stops at two layers")
+	assert_false(material.get_shader_parameter("height_enabled"), "LOW has no height blend")
+	assert_false(material.get_shader_parameter("anti_tiling"), "LOW has no anti tiling")
+
+
+func test_medium_quality_samples_three_layers() -> void:
+	var patch := GroundPatch.new()
+	patch.ground_layers = TERRAIN
+	patch.zone_map = TERRAIN_ZONES
+	patch.quality = GroundQuality.Level.MEDIUM
+	add_child_autofree(patch)
+	await get_tree().process_frame
+	var material := patch.built_material()
+	assert_eq(material.get_shader_parameter("layer_count"), 3, "MEDIUM samples three layers")
+	assert_true(material.get_shader_parameter("height_enabled"), "MEDIUM keeps the height blend")
+	assert_true(material.get_shader_parameter("anti_tiling"), "MEDIUM keeps anti tiling")
+
+
+func test_runtime_path_still_builds_from_images() -> void:
+	var layers := GroundLayers.new()
+	layers.albedo = TERRAIN.albedo
+	layers.normal = TERRAIN.normal
+	layers.orm = TERRAIN.orm
+	layers.height = TERRAIN.height
+	assert_false(layers.has_imported_arrays(), "a copy without arrays is the fallback")
+	var patch := GroundPatch.new()
+	patch.ground_layers = layers
+	patch.zone_map = TERRAIN_ZONES
+	patch.array_size_limit = 64
+	patch.quality = GroundQuality.Level.LOW
+	add_child_autofree(patch)
+	await get_tree().process_frame
+	assert_eq(patch.array_source(), "runtime", "the images are used as a fallback")
+	assert_eq(patch.built_material().get_shader_parameter("layer_count"), 2)
 
 
 func test_patch_survives_empty_layers() -> void:
