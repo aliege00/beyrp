@@ -23,9 +23,16 @@ script saves it as `orm` so the shader and the code use one name.
 | `sidewalk/` | grey concrete pavers | `concrete_pavers_02` |
 | `rock/` | weathered stone | `worn_rock_natural_01` |
 
-`zones/` holds the two RGBA maps the ground shader reads (see
-`docs/terrain/README.md`). They are made here by `tools/gen_zone_map.py`, not
-downloaded.
+`zones/` holds the RGBA maps the ground shader reads (see
+`docs/terrain/README.md` and `docs/world/README.md`). They are made here by
+`tools/gen_zone_map.py` and `tools/gen_world_zone_map.py`, not downloaded.
+
+`world/` holds the surfaces of the world map: building facades, wood, roof
+tiles, stucco, painted walls, floor tiles, bark, awning canvas, four foliage
+alpha maps and a normal map for each. They are made by
+`tools/gen_world_textures.py`, except the three `facade_*` images, which came
+from the image tool. `tools/set_texture_imports.sh` also patches their import
+settings.
 
 ## Import settings (Android)
 

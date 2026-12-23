@@ -22,4 +22,24 @@ for f in assets/textures/{grass,sand,dirt,gravel,asphalt,sidewalk,rock}/*.import
     -e 's|^detect_3d/compress_to=.*|detect_3d/compress_to=0|' \
     "$f"
 done
-echo "set_texture_imports.sh: patched $(ls assets/textures/*/*.import | wc -l) files"
+# World surfaces: same settings, but the four foliage maps keep lossless
+# compression so the alpha cut-out of a leaf card stays clean.
+for f in assets/textures/world/*.import; do
+  case "$f" in
+  *_normal.png.import) normal=1 ;;
+  *) normal=0 ;;
+  esac
+  case "$f" in
+  */leaves.png.import | */pine.png.import | */grass_tuft.png.import | */palm_frond.png.import)
+    mode=0 ;;
+  *) mode=2 ;;
+  esac
+  sed -i \
+    -e "s|^compress/mode=.*|compress/mode=$mode|" \
+    -e "s|^compress/normal_map=.*|compress/normal_map=$normal|" \
+    -e 's|^mipmaps/generate=.*|mipmaps/generate=true|' \
+    -e 's|^detect_3d/compress_to=.*|detect_3d/compress_to=0|' \
+    "$f"
+done
+
+echo "set_texture_imports.sh: patched $(ls assets/textures/*/*.import assets/textures/world/*.import | wc -l) files"

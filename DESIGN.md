@@ -4,7 +4,13 @@
 
 A small, dense 3D crime sandbox in the spirit of *Payback 2*: one city block
 first, then a district. The player walks, steals cars, drives, and completes
-one short mission. Low-end Android hardware is the target, so the city is built
+one short mission.
+
+The map is now one 1200 m square with four places in a line: city (north),
+detached houses, forest, then beach and sea. Mountains close the land sides.
+The player can walk into every tower, apartment, house, kiosk and toilet. See
+`docs/world/README.md` for the layout, the box counts and the open
+measurements. Low-end Android hardware is the target, so the city is built
 from modular kit pieces, not from one big mesh. Android APK is the shipping
 target; desktop is the development target.
 
@@ -107,6 +113,11 @@ Rules that protect the budget:
   16 samples). The player can change it on the settings screen. Decals are
   capped at 8 per mesh in the Mobile renderer; the block uses 6. See
   `docs/terrain/README.md`.
+- The world map is procedural: `scenes/world.tscn` holds a `WorldBuilder` that
+  batches all geometry into one mesh per material and 120 m chunk
+  (`scripts/world/`). The headless build is 712k triangles and 955 meshes for
+  the whole map; the per-frame numbers are not measured yet. Trim city facades
+  or add LOD if the phone sees too much.
 - Traffic and pedestrians: `CharacterBody3D` math, not `VehicleBody3D`, when
   there are more than 6 of them on screen.
 - LOD and cull distance for props before Phase 3; measure on the phone, not on
@@ -153,6 +164,10 @@ touch controls, Android export that runs.
 
 Exit criteria: 60 FPS on the test phone in the block, a full mission loop
 (start → steal a car → drive → deliver → reward), GUT tests green, APK installs.
+
+Done: the block is replaced by the four-zone world map
+(`docs/world/README.md`). Draw calls and frame time across the map are still
+open; the phone measurement decides how much of the city needs LOD.
 
 ### Phase 2 — Weapons, damage, ragdoll, enemies
 

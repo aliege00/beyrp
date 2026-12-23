@@ -125,6 +125,8 @@ linked code, and the base mesh and targets it builds them from are CC0 (below).
 | Project folder | Poly Haven asset | Maps | License |
 |---|---|---|---|
 | `assets/textures/arrays/` | strip images built here from the seven sets below by `tools/build_ground_arrays.gd` | 4 or 2 slices per map type, Lossy WebP for albedo/ORM, lossless for normal/height, CC0 | CC0 |
+| `assets/textures/world/` | 17 surfaces, 4 foliage alpha maps and their normal maps, generated here by `tools/gen_world_textures.py` | tileable, deterministic, made for this project | own work, no third-party licence |
+| `assets/textures/world/facade_*` | three facade images made with the assistant's image tool for this project | concrete, glass curtain wall, red brick | generated for this project |
 | `assets/textures/grass/` | `grass_ground` | albedo, normal, ORM (arm), height, 1K | CC0 |
 | `assets/textures/sand/` | `coast_sand_04` | albedo, normal, ORM (arm), height, 1K | CC0 |
 | `assets/textures/dirt/` | `brown_mud_03` | albedo, normal, ORM (arm), height, 1K | CC0 |

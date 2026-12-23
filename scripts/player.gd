@@ -14,6 +14,11 @@ signal exit_blocked(speed_ms: float)
 @export var tuning: CharacterTuning = preload("res://resources/character_tuning.tres")
 @export_group("Vehicles")
 @export var enter_radius_m: float = VehicleAccess.ENTER_RADIUS_M
+@export_group("Water")
+## Speed while the player is in the sea.
+@export var swim_speed: float = 2.4
+## Height the player floats at, above the sea floor.
+@export var float_height: float = -1.15
 
 ## The car the player is in, or null on foot.
 var current_vehicle: RaycastVehicle = null
@@ -28,13 +33,24 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if current_vehicle != null:
 		return
-	if is_on_floor():
+	var swimming := _is_in_water()
+	if swimming:
+		# Float at the surface and never fall through the sea floor.
+		var wanted_y := 0.0
+		if global_position.y < float_height:
+			wanted_y = 1.6
+		elif global_position.y > float_height + 0.2:
+			wanted_y = -0.4
+		velocity.y = move_toward(velocity.y, wanted_y, 8.0 * delta)
+	elif is_on_floor():
 		velocity.y = 0.0
 	else:
 		velocity.y -= tuning.gravity * delta
 	var move := _move_direction()
-	var sprinting := Input.is_action_pressed("sprint")
-	var target_speed := tuning.sprint_speed if sprinting else tuning.walk_speed
+	var sprinting := Input.is_action_pressed("sprint") and not swimming
+	var target_speed := swim_speed if swimming else tuning.walk_speed
+	if not swimming and sprinting:
+		target_speed = tuning.sprint_speed
 	var target := move * target_speed
 	# A slower stop than start is what makes a heavy character feel heavy.
 	var rate := tuning.acceleration if move.length_squared() > 0.01 else tuning.deceleration
@@ -91,6 +107,16 @@ func exit_vehicle() -> bool:
 	vehicle.release_driver()
 	vehicle_exited.emit(vehicle)
 	return true
+
+
+## True inside a [Area3D] in the `water` group, which `WorldBuilder` adds over
+## the sea.
+func _is_in_water() -> bool:
+	for node: Node in get_tree().get_nodes_in_group("water"):
+		var area := node as Area3D
+		if area != null and area.overlaps_body(self):
+			return true
+	return false
 
 
 func _nearest_vehicle() -> RaycastVehicle:
