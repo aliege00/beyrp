@@ -20,6 +20,7 @@ const FLAT: Dictionary = {
 	"fabric_sofa": {"color": Color(0.31, 0.38, 0.46), "roughness": 0.95},
 	"fabric_bed": {"color": Color(0.82, 0.78, 0.7), "roughness": 0.95},
 	"fabric_red": {"color": Color(0.55, 0.16, 0.15), "roughness": 0.95},
+	"cream": {"color": Color(0.88, 0.83, 0.72), "roughness": 0.95},
 	"metal": {"color": Color(0.55, 0.56, 0.57), "roughness": 0.35, "metallic": 0.8},
 	"metal_dark": {"color": Color(0.15, 0.16, 0.17), "roughness": 0.45, "metallic": 0.6},
 	"ceramic": {"color": Color(0.93, 0.94, 0.93), "roughness": 0.15},

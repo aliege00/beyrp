@@ -29,41 +29,66 @@ func build() -> Dictionary:
 		_kiosk(Vector3(spots[index], 0.0, WorldLayout.PROMENADE_Z + 5.5))
 		stats["kiosks"] = int(stats["kiosks"]) + 1
 	# Toilets behind the promenade at three places.
-	for x: float in [-330.0, -10.0, 310.0]:
-		_toilets(Vector3(x, 0.0, WorldLayout.BEACH_START_Z + 4.0))
+	for x: float in [-420.0, 0.0, 420.0]:
+		_toilets(Vector3(x, 0.0, WorldLayout.BEACH_START_Z + 6.0))
 		stats["toilets"] = int(stats["toilets"]) + 1
 	# Showers and changing cabins.
-	for x: float in [-390.0, -140.0, 140.0, 390.0]:
+	for x: float in [-560.0, -200.0, 200.0, 560.0]:
 		_shower(Vector3(x, 0.0, WorldLayout.PROMENADE_Z - 9.0))
+	for index: int in range(3):
+		_cabin(Vector3(-330.0 + float(index) * 330.0, 0.0, WorldLayout.SAND_START_Z + 8.0))
+	# Tiki bar and the fishing pier.
+	_tiki_bar(Vector3(300.0, 0.0, WorldLayout.SAND_START_Z + 14.0))
+	_pier(240.0)
 	# Sun beds and parasols on the sand.
 	var bed_columns: Array[float] = [
-		-430.0, -330.0, -230.0, -130.0, -30.0, 70.0, 170.0, 270.0, 370.0, 460.0
+		-600.0,
+		-500.0,
+		-400.0,
+		-300.0,
+		-200.0,
+		-100.0,
+		0.0,
+		100.0,
+		200.0,
+		300.0,
+		400.0,
+		500.0,
+		600.0
 	]
 	for x: float in bed_columns:
 		for row: int in range(2):
-			var point := Vector3(x + rng.randf_range(-6.0, 6.0), 0.0, 372.0 + float(row) * 26.0)
+			var point := Vector3(
+				x + rng.randf_range(-6.0, 6.0),
+				0.0,
+				WorldLayout.SAND_START_Z + 20.0 + float(row) * 34.0
+			)
 			_parasol(point)
 			_sun_bed(point + Vector3(1.6, 0.0, 0.4), 0.0)
 			_sun_bed(point + Vector3(-1.4, 0.0, 1.9), 0.2)
 			_towel(point + Vector3(0.4, 0.0, 2.6))
 			stats["umbrellas"] = int(stats["umbrellas"]) + 1
 	# Lifeguard towers.
-	for x: float in [-220.0, 260.0]:
-		_lifeguard_tower(Vector3(x, 0.0, 418.0))
+	for x: float in [-380.0, 420.0]:
+		_lifeguard_tower(Vector3(x, 0.0, WorldLayout.SEA_Z - 52.0))
+	# Flags along the promenade.
+	for index: int in range(14):
+		_flag(Vector3(-650.0 + float(index) * 100.0, 0.0, WorldLayout.PROMENADE_Z + 8.0), index)
 	# Palms along the promenade and behind the sand.
-	for x: float in range(-450, 451, 45):
+	for x: float in range(-660, 661, 55):
 		var z := WorldLayout.SAND_START_Z - 6.0 + rng.randf_range(-3.0, 4.0)
 		nature.palm(
 			Vector3(float(x) + rng.randf_range(-4.0, 4.0), 0.0, z), rng.randf_range(6.0, 8.5)
 		)
 		stats["palms"] = int(stats["palms"]) + 1
-	# Volleyball court.
-	_volleyball(Vector3(-60.0, 0.0, 400.0))
+	# Volleyball courts.
+	_volleyball(Vector3(-180.0, 0.0, WorldLayout.SEA_Z - 90.0))
+	_volleyball(Vector3(500.0, 0.0, WorldLayout.SEA_Z - 90.0))
 	# Rocks at the two ends of the beach.
-	for index: int in range(24):
+	for index: int in range(30):
 		var side := -1.0 if index % 2 == 0 else 1.0
 		nature.rock(
-			Vector3(side * rng.randf_range(500.0, 560.0), 0.0, rng.randf_range(380.0, 470.0)),
+			Vector3(side * rng.randf_range(680.0, 770.0), 0.0, rng.randf_range(470.0, 600.0)),
 			rng.randf_range(1.2, 3.4)
 		)
 	# Buoy line marks the swimming area: a rope with floats.
@@ -72,7 +97,7 @@ func build() -> Dictionary:
 
 
 func _promenade() -> void:
-	var half := 520.0
+	var half := WorldLayout.HALF - 100.0
 	geo.add_floor(
 		"wood",
 		Vector3(0.0, 0.09, WorldLayout.PROMENADE_Z),
@@ -95,7 +120,7 @@ func _promenade() -> void:
 		if index % 2 == 0:
 			_bench(Vector3(x + 8.0, 0.1, WorldLayout.PROMENADE_Z - 4.0))
 	# Beach stairs down to the sand.
-	for x: float in [-400.0, -200.0, 0.0, 200.0, 400.0]:
+	for x: float in [-600.0, -400.0, -200.0, 0.0, 200.0, 400.0, 600.0]:
 		geo.add_box("wood", Vector3(x, 0.0, WorldLayout.PROMENADE_Z + 8.0), Vector3(8.0, 0.18, 4.0))
 		geo.add_box(
 			"wood", Vector3(x, -0.2, WorldLayout.PROMENADE_Z + 10.0), Vector3(8.0, 0.18, 2.0)
@@ -254,6 +279,188 @@ func _toilets(centre: Vector3) -> void:
 	geo.add_box("paint", centre + Vector3(0.0, 2.62, depth * 0.5 + 0.16), Vector3(width, 0.5, 0.05))
 
 
+## A wooden pier with a deck over the sea, a ramp from the sand, rails, lamps
+## and benches. The deck is solid, so the player can walk out over the water.
+func _pier(x: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = "Pier_%d" % int(x)
+	parent.add_child(body)
+	var kit := BuildingKit.new(geo, body)
+	var deck_y := 1.0
+	var start_z := WorldLayout.SEA_Z - 20.0
+	var end_z := WorldLayout.SEA_Z + 80.0
+	var length := end_z - start_z
+	# Ramp from the sand up to the deck.
+	kit.collide_ramp(Vector3(x, deck_y * 0.5, start_z - 3.4), Vector3(6.0, 0.3, 7.4), 0.0, -7.5)
+	geo.add_quad(
+		"wood",
+		Vector3(x - 3.0, 0.02, start_z - 7.0),
+		Vector3(x - 3.0, deck_y, start_z),
+		Vector3(x + 3.0, deck_y, start_z),
+		Vector3(x + 3.0, 0.02, start_z - 7.0),
+		1.6
+	)
+	# Deck slab with collision, plus the plank lines.
+	kit.solid(
+		"wood", Vector3(x, deck_y - 0.18, (start_z + end_z) * 0.5), Vector3(6.0, 0.36, length)
+	)
+	for index: int in range(int(length / 1.4)):
+		geo.add_box(
+			"wood_dark",
+			Vector3(x, deck_y + 0.01, start_z + 0.7 + float(index) * 1.4),
+			Vector3(6.0, 0.02, 0.07)
+		)
+	# Posts into the sea, and cross bracing on the outer half.
+	for index: int in range(int(length / 8.0) + 1):
+		var z := start_z + float(index) * 8.0
+		for side: int in [-1, 1]:
+			geo.add_cylinder("wood_dark", Vector3(x + 2.7 * float(side), -2.4, z), 0.19, 3.6, 6)
+	# Rails down both sides, open at the ramp and at the end.
+	for side: int in [-1, 1]:
+		RailKit.railing(
+			geo,
+			Vector3(x + 2.9 * float(side), deck_y, start_z + 1.0),
+			Vector3(x + 2.9 * float(side), deck_y, end_z - 1.0),
+			1.05
+		)
+	# Lamps, benches and fish boxes.
+	for index: int in range(4):
+		var z := start_z + 12.0 + float(index) * 18.0
+		var side := 1.0 if index % 2 == 0 else -1.0
+		geo.add_cylinder("metal_dark", Vector3(x + 2.3 * side, deck_y, z), 0.07, 3.4, 6)
+		geo.add_box("lamp", Vector3(x + 2.3 * side, deck_y + 3.4, z), Vector3(0.28, 0.3, 0.28))
+		if index % 2 == 0:
+			_bench(Vector3(x - 1.6, deck_y, z + 4.0))
+	for index: int in range(4):
+		geo.add_box(
+			"wood_dark",
+			Vector3(x + 1.4, deck_y + 0.22, end_z - 3.0 - float(index) * 0.8),
+			Vector3(0.7, 0.42, 0.55)
+		)
+	# A small hut at the end of the pier.
+	for sx: int in [-1, 1]:
+		for sz: int in [-1, 1]:
+			geo.add_cylinder(
+				"wood",
+				Vector3(x + 2.2 * float(sx), deck_y, end_z - 6.0 + 1.6 * float(sz)),
+				0.1,
+				2.4,
+				6
+			)
+	geo.add_box("wood_dark", Vector3(x, deck_y + 2.45, end_z - 6.0), Vector3(5.0, 0.12, 3.8))
+	geo.add_box("awning", Vector3(x, deck_y + 2.6, end_z - 6.0), Vector3(5.2, 0.1, 4.0))
+	geo.add_box("wood_dark", Vector3(x, deck_y + 1.05, end_z - 4.6), Vector3(3.2, 0.1, 0.7))
+	for side: int in [-1, 1]:
+		geo.add_cylinder(
+			"wood_dark", Vector3(x + 1.5 * float(side), deck_y, end_z - 4.6), 0.06, 1.0, 6
+		)
+
+
+## Thatched tiki bar on the sand: a counter, stools, lanterns and crates.
+func _tiki_bar(centre: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "TikiBar"
+	parent.add_child(body)
+	var kit := BuildingKit.new(geo, body)
+	# Counter and back bar.
+	kit.solid("wood", centre + Vector3(0.0, 0.55, 1.6), Vector3(6.4, 1.1, 0.5))
+	geo.add_box("wood_dark", centre + Vector3(0.0, 1.13, 1.6), Vector3(6.6, 0.08, 0.62))
+	kit.solid("wood", centre + Vector3(0.0, 1.1, -1.4), Vector3(6.4, 2.2, 0.4))
+	for index: int in range(3):
+		geo.add_box(
+			"wood_dark",
+			centre + Vector3(-2.0 + float(index) * 2.0, 1.7, -1.15),
+			Vector3(1.6, 0.08, 0.3)
+		)
+		for bottle: int in range(4):
+			geo.add_cylinder(
+				"glass_dark",
+				centre + Vector3(-2.6 + float(index) * 2.0 + float(bottle) * 0.3, 1.74, -1.15),
+				0.07,
+				0.28,
+				6
+			)
+	# Posts and a thatched roof.
+	for sx: int in [-1, 1]:
+		for sz: int in [-1, 1]:
+			geo.add_cylinder(
+				"bark", centre + Vector3(3.0 * float(sx), 0.0, 1.9 * float(sz)), 0.12, 3.0, 6
+			)
+	geo.add_cone("awning", centre + Vector3(0.0, 2.9, 0.2), 4.6, 1.7, 12)
+	geo.add_cylinder("wood_dark", centre + Vector3(0.0, 4.5, 0.2), 0.1, 0.6, 6)
+	# Stools, crates, lanterns and a menu board.
+	for index: int in range(4):
+		var stool := centre + Vector3(-2.4 + float(index) * 1.6, 0.0, 2.4)
+		geo.add_cylinder("wood_dark", stool, 0.07, 0.72, 6)
+		geo.add_cylinder("wood", stool + Vector3.UP * 0.72, 0.24, 0.09, 8)
+	for index: int in range(3):
+		geo.add_box(
+			"wood_dark",
+			centre + Vector3(3.8, 0.28 + float(index) * 0.5, 1.0),
+			Vector3(0.8, 0.5, 0.6)
+		)
+	for index: int in range(2):
+		geo.add_cylinder(
+			"metal_dark", centre + Vector3(-3.6, 0.0, -0.8 + float(index) * 3.0), 0.06, 2.4, 6
+		)
+		geo.add_box(
+			"lamp",
+			centre + Vector3(-3.6, 2.4, -0.8 + float(index) * 3.0),
+			Vector3(0.26, 0.34, 0.26)
+		)
+	geo.add_box("wood_dark", centre + Vector3(3.6, 1.0, 2.8), Vector3(1.1, 1.8, 0.1))
+	geo.add_box("cloth_teal", centre + Vector3(3.6, 1.1, 2.74), Vector3(0.9, 1.5, 0.02))
+
+
+## A changing cabin: three walls, a curtain over the doorway, a bench and hooks.
+func _cabin(centre: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "Cabin_%d" % int(centre.x)
+	parent.add_child(body)
+	var kit := BuildingKit.new(geo, body)
+	var width := 2.4
+	var depth := 2.2
+	kit.floor_slab("wood", centre, Vector2(width, depth), 0.14)
+	kit.solid("wood", centre + Vector3(0.0, 1.25, -depth * 0.5), Vector3(width, 2.2, 0.14))
+	kit.solid("wood", centre + Vector3(-width * 0.5, 1.25, 0.0), Vector3(0.14, 2.2, depth))
+	kit.solid("wood", centre + Vector3(width * 0.5, 1.25, 0.0), Vector3(0.14, 2.2, depth))
+	geo.add_box(
+		"wood_dark", centre + Vector3(0.0, 2.4, 0.0), Vector3(width + 0.2, 0.12, depth + 0.2)
+	)
+	geo.add_quad(
+		"roof",
+		centre + Vector3(-width * 0.6, 2.4, depth * 0.6),
+		centre + Vector3(-width * 0.6, 2.9, 0.0),
+		centre + Vector3(width * 0.6, 2.9, 0.0),
+		centre + Vector3(width * 0.6, 2.4, depth * 0.6),
+		2.0
+	)
+	# Curtain over the doorway.
+	geo.add_box(
+		"cloth_teal", centre + Vector3(0.0, 1.2, depth * 0.5), Vector3(width - 0.4, 1.9, 0.05)
+	)
+	geo.add_box("wood", centre + Vector3(0.0, 0.55, -0.7), Vector3(1.6, 0.08, 0.4))
+	for side: int in [-1, 1]:
+		geo.add_box(
+			"metal", centre + Vector3(0.9 * float(side), 1.7, -0.9), Vector3(0.12, 0.08, 0.08)
+		)
+	geo.add_box("paint", centre + Vector3(0.0, 2.5, depth * 0.5 + 0.1), Vector3(1.0, 0.36, 0.05))
+
+
+## A tall flag pole with a cloth flag, for the promenade.
+func _flag(base: Vector3, index: int) -> void:
+	geo.add_cylinder("metal_dark", base, 0.08, 6.0, 6)
+	var cloth: StringName = ["fabric_red", "cloth_teal", "paint"][index % 3]
+	geo.add_quad(
+		cloth,
+		base + Vector3(0.06, 5.9, 0.0),
+		base + Vector3(0.06, 4.9, 0.0),
+		base + Vector3(0.06, 4.9, -1.6),
+		base + Vector3(0.06, 5.9, -1.6),
+		1.0
+	)
+
+
 func _shower(centre: Vector3) -> void:
 	geo.add_floor("sidewalk", centre + Vector3(0.0, 0.06, 0.0), Vector2(2.8, 2.8))
 	var post := centre + Vector3(0.0, 0.0, -0.9)
@@ -337,7 +544,7 @@ func _volleyball(centre: Vector3) -> void:
 
 func _buoys() -> void:
 	var z := WorldLayout.SEA_Z + 26.0
-	for index: int in range(28):
-		var x := -420.0 + float(index) * 30.0
+	for index: int in range(46):
+		var x := -690.0 + float(index) * 30.0
 		geo.add_cylinder("fabric_red", Vector3(x, 0.12, z), 0.22, 0.28, 7)
 		geo.add_cylinder("fabric_red", Vector3(x, 0.12, z + 1.2), 0.22, 0.28, 7)

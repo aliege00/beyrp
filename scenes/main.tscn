@@ -16,10 +16,10 @@
 [node name="World" parent="." instance=ExtResource("1_world")]
 
 [node name="Vehicle" parent="." instance=ExtResource("2_vehicle")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -330)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -540)
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, -330)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.3, -540)
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("4_camera")
@@ -27,7 +27,7 @@ tuning = ExtResource("10_camera_tuning")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 fov = 56.0
-far = 700.0
+far = 900.0
 
 [node name="TouchControls" parent="." instance=ExtResource("5_touch")]
 
@@ -39,8 +39,8 @@ script = ExtResource("8_police")
 
 [node name="DeliveryMission" type="Node" parent="."]
 script = ExtResource("9_mission")
-pickup_position = Vector3(13, 0.2, -420)
-drop_position = Vector3(-90, 0.2, -300)
+pickup_position = Vector3(13, 0.2, -620)
+drop_position = Vector3(-90, 0.2, -470)
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("6_debug")

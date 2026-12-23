@@ -6,9 +6,10 @@ A small, dense 3D crime sandbox in the spirit of *Payback 2*: one city block
 first, then a district. The player walks, steals cars, drives, and completes
 one short mission.
 
-The map is now one 1200 m square with four places in a line: city (north),
+The map is now one 1600 m square with four places in a line: city (north),
 detached houses, forest, then beach and sea. Mountains close the land sides.
-The player can walk into every tower, apartment, house, kiosk and toilet. See
+The player can walk into every tower, apartment, house, kiosk, cabin and toilet,
+and the streets and paths carry NPCs built from the MPFB2 models. See
 `docs/world/README.md` for the layout, the box counts and the open
 measurements. Low-end Android hardware is the target, so the city is built
 from modular kit pieces, not from one big mesh. Android APK is the shipping
@@ -115,9 +116,12 @@ Rules that protect the budget:
   `docs/terrain/README.md`.
 - The world map is procedural: `scenes/world.tscn` holds a `WorldBuilder` that
   batches all geometry into one mesh per material and 120 m chunk
-  (`scripts/world/`). The headless build is 712k triangles and 955 meshes for
+  (`scripts/world/`). The headless build is 766k triangles and 1 941 meshes for
   the whole map; the per-frame numbers are not measured yet. Trim city facades
   or add LOD if the phone sees too much.
+- NPCs: 31 walkers on routes plus 16 tenants in flats, `scripts/npc/`. They
+  have no physics body, hide beyond 130 m (45 m for tenants) and cost one
+  character mesh plus two to four clothing meshes each.
 - Traffic and pedestrians: `CharacterBody3D` math, not `VehicleBody3D`, when
   there are more than 6 of them on screen.
 - LOD and cull distance for props before Phase 3; measure on the phone, not on
@@ -177,10 +181,11 @@ state machine, first wanted level (1 star).
 
 ### Phase 3 — Traffic, pedestrians, wanted, minimap
 
-Traffic on a waypoint loop or the road generator's lane agents, pedestrians with
-`NavigationAgent3D`, wanted level 1–5 with decay and police response, minimap
-via `SubViewport`, wanted-level state machine reading `WantedSystem` patterns
-from the reference repos.
+Traffic on a waypoint loop or the road generator's lane agents, pedestrians on
+`NavigationAgent3D` paths (the first walkers exist today on fixed routes, see
+`docs/world/README.md`), wanted level 1–5 with decay and police response,
+minimap via `SubViewport`, wanted-level state machine reading `WantedSystem`
+patterns from the reference repos.
 
 ### Phase 4 — Audio, FX, day/night, Android optimisation
 
@@ -243,7 +248,10 @@ child. It stays only as a fallback for a checkout without the GLB.
   solid mesh, so alpha-clip is not needed yet; if hair cards replace it, one
   alpha-clip material with `alpha_scissor_threshold` is the plan.
 - Open: shared texture atlas for NPCs (today each NPC has its own 512 skin,
-  eye, brow, lash and hair textures), and a clothes set on the same rig.
+  eye, brow, lash and hair textures), and more clothes. The first clothing pass
+  is done: `scripts/npc/npc_outfit.gd` adds a top, a bottom, sleeves and a hat
+  as cylinders that follow the bones. The bodies have no animation clips, so
+  `scripts/npc/npc_character.gd` makes the walk from the leg and arm bones.
 
 ## 9. Findings from the reference repos (design input)
 

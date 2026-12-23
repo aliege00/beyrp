@@ -112,6 +112,30 @@ func bush(centre: Vector3, size: Vector3, leaf_id: StringName = "leaves") -> voi
 		)
 
 
+## A fern: a dozen arched leaf cards around a short stem.
+func fern(base: Vector3, size: float) -> void:
+	var fronds := 7
+	for index: int in range(fronds):
+		var angle := TAU * float(index) / float(fronds) + rng.randf_range(-0.3, 0.3)
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		var side := out.cross(Vector3.UP) * 0.24 * size
+		var root := base + out * 0.12 + Vector3.UP * 0.08
+		var tip := base + out * 0.95 * size + Vector3.UP * 0.7 * size
+		geo.add_quad("leaves", root - side, root + side, tip + side * 0.25, tip - side * 0.25, 1.0)
+		geo.add_quad("leaves", root + side, root - side, tip - side * 0.25, tip + side * 0.25, 1.0)
+
+
+## A few mushrooms: a pale stalk and a red or cream cap.
+func mushrooms(base: Vector3, count: int) -> void:
+	for index: int in range(count):
+		var point := base + Vector3(rng.randf_range(-0.7, 0.7), 0.0, rng.randf_range(-0.7, 0.7))
+		var height := rng.randf_range(0.12, 0.3)
+		var radius := height * 0.7
+		geo.add_cylinder("ceramic", point, radius * 0.32, height, 6, radius * 0.3)
+		var cap := "fabric_red" if index % 2 == 0 else "cream"
+		geo.add_cone(cap, point + Vector3.UP * height, radius, radius * 0.75, 7)
+
+
 ## A rock: a low-poly sphere scaled and tipped, with the rock map.
 func rock(base: Vector3, size: float) -> void:
 	var sides := 7

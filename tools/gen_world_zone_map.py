@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Paint the zone map the world ground shader reads.
 
-One pixel is one metre. The map covers x and z in [-600, 600] with the origin
+One pixel is one metre. The map covers x and z in [-800, 800] with the origin
 at the top-left, exactly like `scripts/world/world_builder.gd` lays the world
 out:
 
-    north (z = -600)   mountains, then the city
+    north (z = -800)   mountains, then the city
     middle             detached houses, then the forest
-    south (z = 470)    beach, then the sea
+    south (z = 600)    beach, then the sea
 
 Channels follow `resources/ground_terrain.tres`:
 
@@ -25,15 +25,15 @@ import random
 
 from PIL import Image
 
-SIZE = 1200
-HALF = 600.0
-CITY_Z = (-600.0, -280.0)
-SUBURB_Z = (-280.0, -80.0)
-FOREST_Z = (-80.0, 320.0)
-BEACH_Z = (320.0, 470.0)
-SEA_Z = 470.0
-MOUNTAIN_X = 500.0
-MOUNTAIN_NORTH_Z = -520.0
+SIZE = 1600
+HALF = 800.0
+CITY_Z = (-720.0, -360.0)
+SUBURB_Z = (-360.0, -110.0)
+FOREST_Z = (-110.0, 420.0)
+BEACH_Z = (420.0, 600.0)
+SEA_Z = 600.0
+MOUNTAIN_X = 680.0
+MOUNTAIN_NORTH_Z = -700.0
 
 rng = random.Random(777)
 
@@ -71,8 +71,8 @@ def zone_at(x: float, z: float) -> tuple[int, int, int, int]:
             grass = 0.0
             dirt = 0.0
     elif z < BEACH_Z[1]:
-        # Promenade gets gravel, sand starts at z = 340.
-        if z < 340.0:
+        # Promenade gets gravel, sand starts at z = 442.
+        if z < 442.0:
             gravel = 1.0
             sand = max(0.0, n) * 0.2
         else:

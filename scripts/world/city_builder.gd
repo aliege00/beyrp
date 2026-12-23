@@ -7,9 +7,9 @@ extends RefCounted
 ## player can reach. Rooms have floors, ceilings, doors, windows, kitchens,
 ## bathrooms and furniture, because the player can walk into every one of them.
 ##
-## Apartment households (single man, single woman, a married couple or a group
-## of friends) are data for the later NPC pass. They are recorded in
-## `docs/world/README.md`, not spawned here.
+## Every apartment records its living room and bedroom centre in [member
+## apartments]. [NpcPopulation] reads that list and moves the households in:
+## a single man, a single woman, a married couple or a group of friends.
 
 const FLOOR_HEIGHT: float = 3.25
 const CORRIDOR_HALF: float = 1.3
@@ -19,6 +19,8 @@ const WALL: float = 0.26
 var geo: WorldGeo
 var parent: Node3D
 var rng := RandomNumberGenerator.new()
+## Living room and bedroom centre of every apartment, for the NPC pass.
+var apartments: Array[Dictionary] = []
 
 
 func _init(batch: WorldGeo, root: Node3D) -> void:
@@ -67,11 +69,11 @@ func _tower(centre: Vector2, block: Rect2, slim: bool) -> Dictionary:
 	var depth := minf(block.size.y - 8.0, 22.0 if slim else 26.0)
 	if width < 12.0 or depth < 12.0:
 		return {"towers": 0, "floors": 0, "units": 0}
-	var distance_from_centre := absf(centre.x) + absf(centre.y + 430.0)
+	var distance_from_centre := absf(centre.x) + absf(centre.y + 540.0)
 	var floors := 5
-	if distance_from_centre < 220.0:
-		floors = rng.randi_range(8, 11)
-	elif distance_from_centre < 420.0:
+	if distance_from_centre < 300.0:
+		floors = rng.randi_range(9, 13)
+	elif distance_from_centre < 560.0:
 		floors = rng.randi_range(5, 8)
 	else:
 		floors = rng.randi_range(3, 5)
@@ -80,7 +82,7 @@ func _tower(centre: Vector2, block: Rect2, slim: bool) -> Dictionary:
 	parent.add_child(body)
 	var kit := BuildingKit.new(geo, body)
 	var style := _style_for(centre)
-	var door_side := 0 if centre.y > -430.0 else 1
+	var door_side := 0 if centre.y > -540.0 else 1
 	var origin := Vector3(centre.x, 0.0, centre.y)
 	_reception(origin, width, depth, kit, style, door_side)
 	for floor: int in range(1, floors):
@@ -93,9 +95,9 @@ func _tower(centre: Vector2, block: Rect2, slim: bool) -> Dictionary:
 func _style_for(centre: Vector2) -> String:
 	# A glass core with concrete and brick blocks around it: one material set
 	# per tower, so draw calls stay low and the skyline still reads as a city.
-	if absf(centre.x) < 130.0 and centre.y > -520.0:
+	if absf(centre.x) < 150.0 and centre.y > -640.0:
 		return "glass"
-	if absf(centre.x) < 270.0:
+	if absf(centre.x) < 400.0:
 		return "concrete"
 	return "brick"
 
@@ -484,6 +486,7 @@ func _apartment(
 	geo.add_box(
 		"paint", Vector3(centre.x, base_y + FLOOR_HEIGHT - 0.12, centre.z), Vector3(0.5, 0.1, 0.5)
 	)
+	apartments.append({"living": living, "bedroom": bedroom, "yaw": yaw})
 
 
 ## Roof: parapet, AC units, water tank and an antenna.

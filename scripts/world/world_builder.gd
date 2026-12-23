@@ -1,9 +1,9 @@
 class_name WorldBuilder
 extends Node3D
 ## Builds the whole world map at run time: ground, sea, roads, the three land
-## zones, the mountain ring and the street furniture.
+## zones, the mountain ring, the park and the street furniture.
 ##
-## The map is 1200 m square and follows [WorldLayout] on the Z axis:
+## The map is 1600 m square and follows [WorldLayout] on the Z axis:
 ## city (north), detached houses, forest, beach and sea (south). Mountains
 ## close the map on the west, north and east sides.
 ##
@@ -14,7 +14,6 @@ extends Node3D
 const TERRAIN_LAYERS: GroundLayers = preload("res://resources/ground_terrain.tres")
 const ZONE_MAP: Texture2D = preload("res://assets/textures/zones/world_zones.png")
 const WATER_SHADER: Shader = preload("res://assets/shaders/water.gdshader")
-const DIRT: StringName = &"dirt"
 
 ## Set false to build the map outside the game, for example in a probe scene.
 @export var build_on_ready: bool = true
@@ -24,9 +23,11 @@ const DIRT: StringName = &"dirt"
 var materials: WorldMaterials
 var geo: WorldGeo
 var nature: NatureKit
+var npcs: NpcPopulation
 var stats: Dictionary = {}
 
 var _front_body: StaticBody3D
+var _city: CityBuilder
 
 
 func _ready() -> void:
@@ -45,8 +46,8 @@ func build() -> Dictionary:
 	_sea()
 	_roads()
 	var road_tris := geo.triangle_count()
-	var city := CityBuilder.new(geo, self)
-	stats["city"] = city.build(WorldLayout.city_blocks())
+	_city = CityBuilder.new(geo, self)
+	stats["city"] = _city.build(WorldLayout.city_blocks())
 	var city_tris := geo.triangle_count() - road_tris
 	var suburb := SuburbBuilder.new(geo, self, nature)
 	stats["suburb"] = suburb.build()
@@ -57,8 +58,10 @@ func build() -> Dictionary:
 	var beach := BeachBuilder.new(geo, self, nature)
 	stats["beach"] = beach.build()
 	var beach_tris := geo.triangle_count() - road_tris - city_tris - suburb_tris - forest_tris
+	_park()
 	_mountains()
 	_street_furniture()
+	_city_details()
 	var rest := (
 		geo.triangle_count() - road_tris - city_tris - suburb_tris - forest_tris - beach_tris
 	)
@@ -70,16 +73,21 @@ func build() -> Dictionary:
 	)
 	stats["triangles"] = geo.triangle_count()
 	stats["meshes"] = geo.commit(self)
+	npcs = NpcPopulation.new()
+	npcs.name = "NpcPopulation"
+	add_child(npcs)
+	stats["npcs"] = npcs.build(_city.apartments)
 	print(
 		(
-			"World: %d triangles, %d batched meshes, city %s, suburb %s, forest %s, beach %s"
+			"World: %d triangles, %d batched meshes, city %s, suburb %s, forest %s, beach %s, npcs %s"
 			% [
 				stats["triangles"],
 				stats["meshes"],
 				stats["city"],
 				stats["suburb"],
 				stats["forest"],
-				stats["beach"]
+				stats["beach"],
+				stats["npcs"],
 			]
 		)
 	)
@@ -112,7 +120,7 @@ func _sky() -> void:
 	environment.ambient_light_energy = 1.0
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.76, 0.81, 0.85)
-	environment.fog_density = 0.0011
+	environment.fog_density = 0.0009
 	environment.fog_sky_affect = 0.2
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var world_environment := WorldEnvironment.new()
@@ -125,11 +133,12 @@ func _sky() -> void:
 func _terrain() -> void:
 	var terrain := GroundPatch.new()
 	terrain.name = "Terrain"
-	terrain.mesh = _flat_mesh(Rect2(-600.0, -600.0, 1200.0, 1070.0), 0.0)
+	var size := WorldLayout.MAP_SIZE
+	terrain.mesh = _flat_mesh(Rect2(-800.0, -800.0, size, size), 0.0)
 	terrain.ground_layers = TERRAIN_LAYERS
 	terrain.zone_map = ZONE_MAP
-	terrain.world_origin = Vector2(-600.0, -600.0)
-	terrain.world_extent = 1200.0
+	terrain.world_origin = WorldLayout.MAP_MIN
+	terrain.world_extent = size
 	terrain.tile_meters = 6.0
 	terrain.edge_warp_meters = 6.0
 	terrain.height_sharpness = 0.7
@@ -138,41 +147,50 @@ func _terrain() -> void:
 	_front_body = StaticBody3D.new()
 	_front_body.name = "GroundCollision"
 	add_child(_front_body)
-	_add_box_shape(_front_body, Vector3(0.0, -0.4, -65.0), Vector3(1200.0, 0.8, 1070.0))
+	# The land, not the sea: the sea floor has its own body.
+	var land_depth := WorldLayout.SEA_Z + 800.0
+	_add_box_shape(
+		_front_body,
+		Vector3(0.0, -0.4, (WorldLayout.SEA_Z - 800.0) * 0.5),
+		Vector3(size, 0.8, land_depth)
+	)
 	# Boundary walls: the mountains block the land sides, these block the edges
 	# of the sea and the gaps between the ridges.
-	_add_box_shape(_front_body, Vector3(0.0, 5.0, -598.0), Vector3(1200.0, 12.0, 2.0))
-	_add_box_shape(_front_body, Vector3(-598.0, 5.0, 0.0), Vector3(2.0, 12.0, 1200.0))
-	_add_box_shape(_front_body, Vector3(598.0, 5.0, 0.0), Vector3(2.0, 12.0, 1200.0))
-	_add_box_shape(_front_body, Vector3(0.0, 5.0, 598.0), Vector3(1200.0, 12.0, 2.0))
+	_add_box_shape(_front_body, Vector3(0.0, 5.0, -798.0), Vector3(size, 12.0, 2.0))
+	_add_box_shape(_front_body, Vector3(-798.0, 5.0, 0.0), Vector3(2.0, 12.0, size))
+	_add_box_shape(_front_body, Vector3(798.0, 5.0, 0.0), Vector3(2.0, 12.0, size))
+	_add_box_shape(_front_body, Vector3(0.0, 5.0, 798.0), Vector3(size, 12.0, 2.0))
 
 
 ## The sea: sloped sand, deep sand floor, water surface and a swim volume.
 func _sea() -> void:
 	var shore := WorldLayout.SEA_Z
+	var half := WorldLayout.HALF
+	var sea_centre := (shore + WorldLayout.SEA_END_Z) * 0.5
+	var sea_depth := WorldLayout.SEA_END_Z - shore
 	# Sand slope from the beach into the water.
 	geo.add_quad(
 		"sand",
-		Vector3(-600.0, 0.0, shore - 6.0),
-		Vector3(600.0, 0.0, shore - 6.0),
-		Vector3(600.0, -1.7, shore + 20.0),
-		Vector3(-600.0, -1.7, shore + 20.0),
+		Vector3(-half, 0.0, shore - 6.0),
+		Vector3(half, 0.0, shore - 6.0),
+		Vector3(half, -1.7, shore + 20.0),
+		Vector3(-half, -1.7, shore + 20.0),
 		5.0
 	)
-	geo.add_floor("sand", Vector3(0.0, -1.72, 540.0), Vector2(1200.0, 130.0), 0.0, 5.0)
+	geo.add_floor("sand", Vector3(0.0, -1.72, sea_centre), Vector2(half * 2.0, sea_depth), 0.0, 5.0)
 	var sea_body := StaticBody3D.new()
 	sea_body.name = "SeaCollision"
 	add_child(sea_body)
-	_add_box_shape(sea_body, Vector3(0.0, -2.4, 545.0), Vector3(1200.0, 0.8, 140.0))
+	_add_box_shape(sea_body, Vector3(0.0, -2.4, sea_centre), Vector3(half * 2.0, 0.8, sea_depth))
 	var ramp := BuildingKit.new(geo, sea_body)
-	ramp.collide_ramp(Vector3(0.0, -0.85, shore + 7.0), Vector3(1200.0, 0.4, 26.4), 0.0, -4.6)
+	ramp.collide_ramp(Vector3(0.0, -0.85, shore + 7.0), Vector3(half * 2.0, 0.4, 26.4), 0.0, -4.6)
 	# Water surface.
 	var water := MeshInstance3D.new()
 	water.name = "Sea"
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(1200.0, 150.0)
+	plane.size = Vector2(half * 2.0, sea_depth)
 	water.mesh = plane
-	water.position = Vector3(0.0, 0.06, 545.0)
+	water.position = Vector3(0.0, 0.06, sea_centre)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
 	material.shader = WATER_SHADER
@@ -184,36 +202,56 @@ func _sea() -> void:
 	water_area.name = "SwimZone"
 	water_area.add_to_group("water")
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1180.0, 4.0, 140.0)
+	shape.size = Vector3(half * 2.0 - 20.0, 4.0, sea_depth - 10.0)
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	water_area.add_child(collision)
-	water_area.position = Vector3(0.0, -0.5, 545.0)
+	water_area.position = Vector3(0.0, -0.5, sea_centre)
 	add_child(water_area)
 
 
 ## Every road, sidewalk, crossing and the forest trail.
 func _roads() -> void:
 	# Main avenue from the north edge to the promenade.
-	_road(Vector2(0.0, -600.0), Vector2(0.0, 336.0), WorldLayout.ROAD_HALF, 0.055)
+	_road(
+		Vector2(0.0, -800.0),
+		Vector2(0.0, WorldLayout.PROMENADE_Z - 10.0),
+		WorldLayout.ROAD_HALF,
+		0.055
+	)
 	# City grid.
 	for x: float in WorldLayout.CITY_STREETS_X:
-		_road(Vector2(x, -600.0), Vector2(x, WorldLayout.CITY_Z.y), WorldLayout.ROAD_HALF, 0.05)
+		_road(
+			Vector2(x, WorldLayout.CITY_Z.x - 80.0),
+			Vector2(x, WorldLayout.CITY_Z.y),
+			WorldLayout.ROAD_HALF,
+			0.05
+		)
 	for z: float in WorldLayout.CITY_STREETS_Z:
-		_road(Vector2(-360.0, z), Vector2(360.0, z), WorldLayout.ROAD_HALF, 0.048)
+		_road(
+			Vector2(-WorldLayout.HALF + 120.0, z),
+			Vector2(WorldLayout.HALF - 120.0, z),
+			WorldLayout.ROAD_HALF,
+			0.048
+		)
 	# Suburb street.
 	_road(
-		Vector2(-470.0, WorldLayout.SUBURB_STREET_Z),
-		Vector2(470.0, WorldLayout.SUBURB_STREET_Z),
+		Vector2(-660.0, WorldLayout.SUBURB_STREET_Z),
+		Vector2(660.0, WorldLayout.SUBURB_STREET_Z),
 		7.0,
 		0.05
 	)
 	# Promenade access and parking.
-	_road(Vector2(-470.0, 330.0), Vector2(470.0, 330.0), 7.0, 0.05)
+	_road(
+		Vector2(-660.0, WorldLayout.PROMENADE_Z - 12.0),
+		Vector2(660.0, WorldLayout.PROMENADE_Z - 12.0),
+		7.0,
+		0.05
+	)
 	_sidewalks()
 	_markings()
 	_trail()
-	_parking_lot(Vector2(-430.0, 336.0))
+	_parking_lot(Vector2(-610.0, WorldLayout.PROMENADE_Z - 24.0))
 
 
 func _road(from: Vector2, to: Vector2, half_width: float, y: float) -> void:
@@ -244,26 +282,40 @@ func _road(from: Vector2, to: Vector2, half_width: float, y: float) -> void:
 func _sidewalks() -> void:
 	var walk := WorldLayout.SIDEWALK_WIDTH
 	var road := WorldLayout.ROAD_HALF
+	var city_mid := (WorldLayout.CITY_Z.x + WorldLayout.CITY_Z.y) * 0.5
+	var city_len := WorldLayout.CITY_Z.y - WorldLayout.CITY_Z.x + 60.0
 	for x: float in WorldLayout.CITY_STREETS_X:
-		geo.add_floor(
-			"sidewalk", Vector3(x + road + walk * 0.5, 0.1, -440.0), Vector2(walk, 320.0), 0.0, 2.0
-		)
-		geo.add_floor(
-			"sidewalk", Vector3(x - road - walk * 0.5, 0.1, -440.0), Vector2(walk, 320.0), 0.0, 2.0
-		)
+		for side: int in [-1, 1]:
+			geo.add_floor(
+				"sidewalk",
+				Vector3(x + (road + walk * 0.5) * float(side), 0.1, city_mid),
+				Vector2(walk, city_len),
+				0.0,
+				2.0
+			)
+	var span := (
+		WorldLayout.CITY_STREETS_X[WorldLayout.CITY_STREETS_X.size() - 1]
+		- WorldLayout.CITY_STREETS_X[0]
+		+ (road + walk) * 2.0
+	)
 	for z: float in WorldLayout.CITY_STREETS_Z:
-		geo.add_floor(
-			"sidewalk", Vector3(0.0, 0.1, z + road + walk * 0.5), Vector2(720.0, walk), 0.0, 2.0
-		)
-		geo.add_floor(
-			"sidewalk", Vector3(0.0, 0.1, z - road - walk * 0.5), Vector2(720.0, walk), 0.0, 2.0
-		)
+		for side: int in [-1, 1]:
+			geo.add_floor(
+				"sidewalk",
+				Vector3(0.0, 0.1, z + (road + walk * 0.5) * float(side)),
+				Vector2(span, walk),
+				0.0,
+				2.0
+			)
 	# Walking strips along the main avenue south of the city.
+	var south_start := WorldLayout.CITY_Z.y
+	var south_end := WorldLayout.PROMENADE_Z
+	var south_mid := (south_start + south_end) * 0.5
 	for side: int in [-1, 1]:
 		geo.add_floor(
 			"sidewalk",
-			Vector3((road + walk * 0.5) * float(side), 0.1, -10.0),
-			Vector2(walk, 660.0),
+			Vector3((road + walk * 0.5) * float(side), 0.1, south_mid),
+			Vector2(walk, south_end - south_start),
 			0.0,
 			2.0
 		)
@@ -272,7 +324,7 @@ func _sidewalks() -> void:
 		geo.add_floor(
 			"gravel",
 			Vector3(0.0, 0.08, WorldLayout.SUBURB_STREET_Z + 10.0 * float(side)),
-			Vector2(940.0, 6.0),
+			Vector2(1500.0, 6.0),
 			0.0,
 			3.0
 		)
@@ -280,7 +332,7 @@ func _sidewalks() -> void:
 
 ## Dashed centre line, crossings at the city intersections and stop lines.
 func _markings() -> void:
-	for z: float in range(-590, 330, 12):
+	for z: float in range(-790, 430, 12):
 		var skip := false
 		for street: float in WorldLayout.CITY_STREETS_Z:
 			if absf(z - street) < 12.0:
@@ -307,7 +359,13 @@ func _markings() -> void:
 					1.0
 				)
 	# Stop line at the beach access road.
-	geo.add_floor("road_paint", Vector3(0.0, 0.062, 320.0), Vector2(16.0, 0.4), 0.0, 1.0)
+	geo.add_floor(
+		"road_paint",
+		Vector3(0.0, 0.062, WorldLayout.PROMENADE_Z - 22.0),
+		Vector2(16.0, 0.4),
+		0.0,
+		1.0
+	)
 
 
 ## Gravel trail through the forest, plus a few stepping stones.
@@ -337,42 +395,208 @@ func _trail() -> void:
 
 
 func _parking_lot(centre: Vector2) -> void:
-	geo.add_floor("asphalt", Vector3(centre.x, 0.06, centre.y), Vector2(90.0, 26.0), 0.0, 4.0)
-	for index: int in range(12):
-		var x := centre.x - 38.0 + float(index) * 7.0
+	geo.add_floor("asphalt", Vector3(centre.x, 0.06, centre.y), Vector2(120.0, 26.0), 0.0, 4.0)
+	for index: int in range(16):
+		var x := centre.x - 52.0 + float(index) * 7.0
 		geo.add_floor("road_paint", Vector3(x, 0.066, centre.y), Vector2(0.18, 5.0), 0.0, 1.0)
 		geo.add_box("metal_dark", Vector3(x, 0.5, centre.y + 6.0), Vector3(0.1, 1.0, 0.1))
+
+
+## The city park: a fountain, paths, lawns, a playground and a pavilion.
+##
+## One city block stays empty of towers for this, so the city has a place to
+## breathe between the buildings.
+func _park() -> void:
+	var block := WorldLayout.park_block()
+	var centre := block.get_center()
+	geo.add_floor("grass", Vector3(centre.x, 0.03, centre.y), block.size, 0.0, 3.0)
+	# Two gravel paths crossing in the middle.
+	geo.add_floor("gravel", Vector3(centre.x, 0.06, centre.y), Vector2(6.0, block.size.y), 0.0, 3.0)
+	geo.add_floor("gravel", Vector3(centre.x, 0.06, centre.y), Vector2(block.size.x, 6.0), 0.0, 3.0)
+	# Fountain: a stone basin, a water disc and three jets.
+	var fountain := Vector3(centre.x, 0.0, centre.y)
+	geo.add_cylinder("sidewalk", fountain, 6.4, 0.55, 20)
+	geo.add_cylinder("sidewalk", fountain + Vector3.UP * 0.5, 6.8, 0.12, 20)
+	geo.add_cylinder("glass_dark", fountain + Vector3.UP * 0.42, 5.9, 0.06, 20)
+	geo.add_cylinder("sidewalk", fountain + Vector3.UP * 0.55, 1.2, 1.5, 12)
+	geo.add_cylinder("sidewalk", fountain + Vector3.UP * 2.05, 1.7, 0.14, 12)
+	for index: int in range(3):
+		var angle := TAU * float(index) / 3.0
+		geo.add_cylinder(
+			"glass_dark", fountain + Vector3(cos(angle) * 1.4, 2.2, sin(angle) * 1.4), 0.09, 0.9, 6
+		)
+	# Benches and lamps on the path ring.
+	for index: int in range(8):
+		var angle := TAU * float(index) / 8.0
+		var point := fountain + Vector3(cos(angle) * 10.0, 0.0, sin(angle) * 10.0)
+		_bench(point)
+		if index % 2 == 0:
+			_lamp_post(point + Vector3(cos(angle) * 2.0, 0.0, sin(angle) * 2.0))
+	# Trees and flower beds in the four corners.
+	for corner: Vector2 in [
+		Vector2(-0.33, -0.3), Vector2(0.33, -0.3), Vector2(-0.33, 0.3), Vector2(0.33, 0.3)
+	]:
+		var base := Vector3(
+			centre.x + block.size.x * corner.x, 0.0, centre.y + block.size.y * corner.y
+		)
+		nature.broadleaf(base, 7.5, 3.6)
+		nature.bush(base + Vector3(3.5, 0.0, 1.5), Vector3(2.2, 1.2, 2.2))
+		geo.add_floor("soil_dark", base + Vector3(-2.6, 0.04, 2.4), Vector2(3.6, 1.4), 0.0, 1.0)
+		for flower: int in range(8):
+			var point := base + Vector3(-2.6, 0.0, 2.4)
+			point += Vector3(rng_range(-1.5, 1.5), 0.0, rng_range(-0.5, 0.5))
+			geo.add_cylinder("foliage_flat", point, 0.07, rng_range(0.25, 0.45), 4)
+			geo.add_box("fabric_red", point + Vector3.UP * 0.4, Vector3(0.13, 0.13, 0.13))
+	_playground(fountain + Vector3(block.size.x * 0.3, 0.0, block.size.y * 0.34))
+	_pavilion(fountain + Vector3(-block.size.x * 0.32, 0.0, block.size.y * 0.36))
+
+
+## Swings, a slide, a sand pit and a see-saw, for the middle of the park.
+func _playground(base: Vector3) -> void:
+	geo.add_floor("sand", base + Vector3(0.0, 0.04, 0.0), Vector2(16.0, 12.0), 0.0, 5.0)
+	# Swing frame with two seats.
+	var frame := base + Vector3(-4.0, 0.0, -2.5)
+	for side: int in [-1, 1]:
+		for lean: int in [-1, 1]:
+			geo.add_box(
+				"metal",
+				frame + Vector3(2.2 * float(side), 1.3, 0.6 * float(lean)),
+				Vector3(0.1, 2.6, 0.1)
+			)
+	geo.add_box("metal", frame + Vector3(0.0, 2.55, 0.0), Vector3(4.6, 0.12, 0.12))
+	for index: int in range(2):
+		var x := -1.1 + float(index) * 2.2
+		for rope: int in [-1, 1]:
+			geo.add_box(
+				"metal_dark",
+				frame + Vector3(x + 0.28 * float(rope), 1.75, 0.0),
+				Vector3(0.03, 1.6, 0.03)
+			)
+		geo.add_box("wood", frame + Vector3(x, 0.95, 0.0), Vector3(0.62, 0.06, 0.26))
+	# Slide with a ladder and a curved-looking chute made of three boards.
+	var slide := base + Vector3(2.8, 0.0, -1.2)
+	geo.add_box("metal", slide + Vector3(0.0, 1.2, 0.0), Vector3(0.1, 2.4, 0.1))
+	geo.add_box("metal", slide + Vector3(0.0, 2.4, 1.1), Vector3(0.9, 0.1, 2.4))
+	for step: int in range(5):
+		geo.add_box(
+			"metal_dark",
+			slide + Vector3(0.0, 0.35 + float(step) * 0.45, 0.75 - float(step) * 0.28),
+			Vector3(0.7, 0.05, 0.28)
+		)
+	geo.add_box("paint", slide + Vector3(-1.3, 1.15, 1.4), Vector3(0.05, 0.35, 2.6), 0.0)
+	geo.add_box("fabric_red", slide + Vector3(-1.3, 1.6, 1.4), Vector3(0.05, 0.6, 2.6))
+	# See-saw.
+	var seesaw := base + Vector3(-0.5, 0.0, 3.4)
+	geo.add_box("metal_dark", seesaw + Vector3(0.0, 0.2, 0.0), Vector3(0.4, 0.4, 0.4))
+	geo.add_box("wood", seesaw + Vector3(0.0, 0.45, 0.0), Vector3(3.6, 0.1, 0.4), 0.0, 1.0)
+	for side: int in [-1, 1]:
+		geo.add_box(
+			"metal_dark", seesaw + Vector3(1.5 * float(side), 0.65, 0.0), Vector3(0.06, 0.4, 0.06)
+		)
+	# A small fence around the sand pit.
+	for side: int in [-1, 1]:
+		for index: int in range(9):
+			geo.add_box(
+				"wood",
+				base + Vector3(-8.0 + float(index) * 2.0, 0.3, 6.0 * float(side)),
+				Vector3(0.08, 0.6, 0.08)
+			)
+
+
+## A timber pavilion with a hipped roof, for shade in the park.
+func _pavilion(base: Vector3) -> void:
+	for sx: int in [-1, 1]:
+		for sz: int in [-1, 1]:
+			geo.add_cylinder(
+				"wood", base + Vector3(2.0 * float(sx), 0.0, 2.0 * float(sz)), 0.14, 3.0, 8
+			)
+	geo.add_box("wood_dark", base + Vector3(0.0, 3.05, 0.0), Vector3(5.0, 0.16, 5.0))
+	geo.add_cone("roof", base + Vector3(0.0, 3.1, 0.0), 4.0, 1.6, 4)
+	geo.add_cone("wood_dark", base + Vector3(0.0, 4.7, 0.0), 0.14, 0.5, 6)
+	for index: int in range(4):
+		var angle := TAU * float(index) / 4.0
+		_bench(base + Vector3(cos(angle) * 1.4, 0.0, sin(angle) * 1.4))
+
+
+## Sidewalk café, billboards, planters and bollards: the small city details.
+func _city_details() -> void:
+	# A café terrace on the east sidewalk of the main avenue.
+	var terrace := Vector3(11.0, 0.1, -430.0)
+	for index: int in range(4):
+		var point := terrace + Vector3(0.0, 0.0, float(index) * 6.0)
+		geo.add_box("wood_dark", point + Vector3(0.0, 0.37, 0.0), Vector3(0.9, 0.06, 0.9))
+		geo.add_cylinder("metal_dark", point, 0.06, 0.36, 6)
+		for chair_side: int in [-1, 1]:
+			geo.add_box(
+				"wood_dark",
+				point + Vector3(0.75 * float(chair_side), 0.45, 0.0),
+				Vector3(0.4, 0.06, 0.4)
+			)
+			geo.add_box(
+				"metal_dark",
+				point + Vector3(0.75 * float(chair_side), 0.22, 0.0),
+				Vector3(0.06, 0.45, 0.06)
+			)
+		# Parasol and a planter between the tables.
+		geo.add_cylinder("metal_dark", point + Vector3(1.6, 0.0, -1.6), 0.05, 2.4, 6)
+		geo.add_cone("awning", point + Vector3(1.6, 2.2, -1.6), 1.5, 0.55, 10)
+		geo.add_box("concrete", point + Vector3(-1.5, 0.3, -1.8), Vector3(0.8, 0.6, 0.8))
+		geo.add_box("foliage_flat", point + Vector3(-1.5, 0.95, -1.8), Vector3(0.9, 0.7, 0.9))
+	# Billboards on poles at two corners of the park block.
+	for point: Vector2 in [Vector2(-250.0, -470.0), Vector2(20.0, -470.0)]:
+		var base := Vector3(point.x, 0.1, point.y)
+		for side: int in [-1, 1]:
+			geo.add_cylinder(
+				"metal_dark", base + Vector3(2.0 * float(side), 0.0, 0.0), 0.12, 6.0, 6
+			)
+		geo.add_box("metal_dark", base + Vector3(0.0, 5.4, 0.0), Vector3(5.6, 2.8, 0.2))
+		geo.add_box("cloth_teal", base + Vector3(0.0, 5.4, 0.12), Vector3(5.4, 2.6, 0.05))
+		geo.add_box("paint", base + Vector3(0.0, 5.4, 0.16), Vector3(4.2, 0.5, 0.02))
+		geo.add_box("paint", base + Vector3(-1.0, 4.7, 0.16), Vector3(2.2, 0.3, 0.02))
+	# Manholes and bollards along the avenue.
+	for index: int in range(14):
+		var z := -760.0 + float(index) * 84.0
+		geo.add_cylinder("metal_dark", Vector3(0.0, 0.052, z), 0.42, 0.02, 10, -1.0, 1.0)
+		geo.add_box("metal_dark", Vector3(-9.0, 0.45, z + 2.0), Vector3(0.16, 0.9, 0.16))
+		if index % 2 == 0:
+			geo.add_box("concrete", Vector3(9.5, 0.3, z + 6.0), Vector3(1.0, 0.6, 1.0))
+			geo.add_box("foliage_flat", Vector3(9.5, 1.0, z + 6.0), Vector3(1.1, 0.8, 1.1))
 
 
 ## Lamps, bins, benches, traffic lights and bus stops along the roads.
 func _street_furniture() -> void:
 	# Lamps down the main avenue.
-	for index: int in range(28):
-		var z := -580.0 + float(index) * 34.0
+	for index: int in range(36):
+		var z := -780.0 + float(index) * 36.0
 		var x := 11.0 if index % 2 == 0 else -11.0
 		_lamp_post(Vector3(x, 0.1, z))
 	# Lamps and bins along the city streets.
 	for x: float in WorldLayout.CITY_STREETS_X:
-		for index: int in range(4):
-			var z := -540.0 + float(index) * 80.0
+		for index: int in range(5):
+			var z := -690.0 + float(index) * 76.0
 			_lamp_post(Vector3(x + 10.5, 0.1, z))
 			if index % 2 == 1:
 				_bin(Vector3(x - 10.5, 0.1, z + 6.0))
 	# Traffic lights at the four central crossings.
+	var last := WorldLayout.CITY_STREETS_Z[WorldLayout.CITY_STREETS_Z.size() - 1]
+	var before := WorldLayout.CITY_STREETS_Z[WorldLayout.CITY_STREETS_Z.size() - 2]
 	for corner: Vector2 in [
-		Vector2(10.5, -470.5), Vector2(-10.5, -470.5), Vector2(10.5, -289.5), Vector2(-10.5, -289.5)
+		Vector2(10.5, before - 0.5),
+		Vector2(-10.5, before - 0.5),
+		Vector2(10.5, last - 0.5),
+		Vector2(-10.5, last - 0.5),
 	]:
 		_traffic_light(Vector3(corner.x, 0.1, corner.y))
 	# Bus stop on the main avenue.
-	_bus_stop(Vector3(13.0, 0.1, -210.0))
+	_bus_stop(Vector3(13.0, 0.1, -300.0))
 	# Benches and bins at the suburb street.
-	for index: int in range(6):
-		var x := -350.0 + float(index) * 140.0
+	for index: int in range(8):
+		var x := -560.0 + float(index) * 160.0
 		_bench(Vector3(x, 0.1, WorldLayout.SUBURB_STREET_Z - 9.0))
 		_bin(Vector3(x + 3.0, 0.1, WorldLayout.SUBURB_STREET_Z - 9.0))
 	# Fire hydrants along the avenue.
-	for index: int in range(8):
-		hydrant(Vector3(-12.0, 0.1, -520.0 + float(index) * 60.0))
+	for index: int in range(12):
+		hydrant(Vector3(-12.0, 0.1, -740.0 + float(index) * 96.0))
 
 
 func _lamp_post(base: Vector3) -> void:
@@ -432,16 +656,17 @@ func _bus_stop(base: Vector3) -> void:
 ## The mountain ring. The lower slope is climbable; the upper wall is not,
 ## because it passes the player's floor angle.
 func _mountains() -> void:
-	_mountain_band(Rect2(-600.0, -600.0, 1200.0, 80.0), 0)
-	_mountain_band(Rect2(-600.0, -600.0, 100.0, 1200.0), 1)
-	_mountain_band(Rect2(500.0, -600.0, 100.0, 1200.0), 2)
+	_mountain_band(Rect2(-WorldLayout.HALF, -800.0, WorldLayout.MAP_SIZE, 140.0), 0)
+	_mountain_band(Rect2(-800.0, -800.0, 140.0, WorldLayout.MAP_SIZE), 1)
+	_mountain_band(Rect2(660.0, -800.0, 140.0, WorldLayout.MAP_SIZE), 2)
 
 
 func _mountain_band(rect: Rect2, side: int) -> void:
-	var columns := 18
-	var rows := 90
+	var columns := 6
+	var rows := 70
 	if side == 0:
-		rows = 42
+		columns = 40
+		rows = 8
 	var points: Array[PackedVector3Array] = []
 	for row: int in range(rows + 1):
 		var line := PackedVector3Array()
@@ -543,3 +768,9 @@ func _add_box_shape(body: StaticBody3D, centre: Vector3, size: Vector3) -> void:
 	collision.shape = shape
 	collision.position = centre
 	body.add_child(collision)
+
+
+## Small deterministic noise for the park flowers: no RNG state to keep.
+func rng_range(from: float, to: float) -> float:
+	var value := sin(from * 12.9898 + to * 78.233) * 43758.5453
+	return from + (to - from) * absf(value - floorf(value))

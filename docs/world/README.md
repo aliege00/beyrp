@@ -1,17 +1,17 @@
 # docs/world/ — the world map
 
-The game opens on one 1200 m × 1200 m map. It has four places in a line from
+The game opens on one 1600 m × 1600 m map. It has four places in a line from
 north to south, and mountains close the land sides.
 
 | Band (Z) | Place | What is there |
 |---|---|---|
-| −600 … −280 | **City** | 18 towers and apartment blocks, 154 floors, 272 apartments, shops, a bus stop, street lamps, crossings |
-| −280 … −80 | **Detached houses** | 14 houses with gardens, fences, garages, patios and sheds |
-| −80 … 320 | **Forest** | 260 trees, 1 359 tall-grass tufts, 69 rocks, logs, a camp clearing, a gravel trail |
-| 320 … 470 | **Beach** | Wooden promenade, 4 drink kiosks, 3 public toilets, 4 showers, 20 parasols and sun beds, 2 lifeguard towers, a volleyball court, 21 palms |
-| 470 … 600 | **Sea** | Water shader, shallow shore, swim volume, buoy line |
+| −720 … −360 | **City** | 17 towers and apartment blocks, 119 floors, 204 apartments, shops, a park with a fountain and a playground, a bus stop, street lamps, crossings, a café terrace, billboards |
+| −360 … −110 | **Detached houses** | 26 houses with a full floor plan, gardens, fences, garages, patios, sheds, mailboxes, basketball hoops |
+| −110 … 420 | **Forest** | 330 trees, 1 952 tall-grass tufts, ferns, mushrooms, 89 rocks, logs, a pond with a jetty and a boat, a lookout deck, a camp clearing, a gravel trail |
+| 420 … 600 | **Beach** | Wooden promenade, 5 drink kiosks, 3 public toilets, 4 showers, 3 changing cabins, a tiki bar, a pier over the sea, 26 parasols and sun beds, 2 lifeguard towers, 2 volleyball courts, 25 palms, 14 flags |
+| 600 … 800 | **Sea** | Water shader, shallow shore, swim volume, buoy line |
 
-The mountains stand at `|x| > 500` and `z < −520`. The lower 26 m of a ridge is
+The mountains stand at `|x| > 680` and `z < −700`. The lower 26 m of a ridge is
 walkable; above that the wall is steeper than the player's 45° floor angle, so
 the climb stops there by geometry, not by an invisible wall.
 
@@ -24,8 +24,8 @@ the climb stops there by geometry, not by an invisible wall.
 `scenes/world.tscn` holds one `WorldBuilder` node. It builds everything in
 `_ready()` and returns counts for the debug panel:
 
-- `scripts/world/world_builder.gd` — ground, sea, roads, mountains, street
-  furniture, and the zone builders.
+- `scripts/world/world_builder.gd` — ground, sea, roads, park, mountains,
+  street furniture and the zone builders.
 - `scripts/world/world_geo.gd` — batches every box, quad and cylinder into one
   mesh per material and 120 m chunk. Thousands of small pieces become a few
   draw calls.
@@ -39,19 +39,49 @@ Current build report, from the headless probe
 (`tools/probe_world.tscn`, Godot 4.7.2, no GPU):
 
 ```text
-World triangles: roads 1450, city 482236, suburb 87108, forest 104826,
-                 beach 21994, rest 14344
-World: 711958 triangles, 955 batched meshes
-city  {towers 18, floors 154, units 272}
-suburb{houses 14}
-forest{trees 260, grass 1359, rocks 69}
-beach {kiosks 4, toilets 3, umbrellas 20, palms 21}
+World triangles: roads 1598, city 370414, suburb 191944, forest 152152,
+                 beach 32796, rest 16696
+World: 765600 triangles, 1941 batched meshes
+city  {towers 17, floors 119, units 204}
+suburb{houses 26}
+forest{trees 330, grass 1952, rocks 89}
+beach {kiosks 5, toilets 3, umbrellas 26, palms 25}
+npcs  {walkers 31, tenants 16,
+       by_zone {city 10, suburb 6, forest 5, beach 10}}
 ```
 
-The build takes about 4 s headless. The whole map is 712k triangles, so
+The build takes about 5 s headless. The whole map is 766k triangles, so
 frustum culling has to do its job on the phone: the design budget in
 `DESIGN.md` (≤ 300k triangles, ≤ 350 draw calls) is a **per-frame** budget and
 has not been measured yet, because this VM has no GPU.
+
+## NPCs
+
+The people on the map are real character models, not boxes:
+`assets/characters/npc_man_*` and `npc_woman_*` (MPFB2 bodies, 53-bone
+skeleton, 5.8k triangles at LOD0).
+
+- `scripts/npc/npc_population.gd` spawns the crowd: 31 walkers on routes and
+  16 tenants in apartments.
+- `scripts/npc/npc_routes.gd` holds the routes: the avenue and two cross
+  streets in the city, both verges of the suburb street, the forest trail, the
+  promenade and two lines on the wet sand. Every point is on a walkable strip,
+  because NPCs have no physics body.
+- `scripts/npc/npc_outfit.gd` dresses each person with a top and a bottom that
+  follow the bones: a jacket and trousers in the city, a tank and shorts in the
+  houses and the forest, and a bikini or shorts and a tank at the beach.
+- `scripts/npc/npc_character.gd` walks, pauses and looks around. The models
+  carry no animation clips, so the walk cycle is made from four bones per leg
+  and arm with a sine swing, and the arms are rotated down from the A-pose.
+
+Each person hides and stops moving when the player is more than 130 m away
+(45 m for tenants, who stay in their flat). That keeps the draw-call cost of a
+crowd near the player only.
+
+Households in the apartments follow the design note: a single man, a single
+woman, a married couple or a group of friends. Only every 18th apartment is
+filled today (16 people), so the node and draw-call count stays low; the rest
+wait for the door-opening pass.
 
 ## Interiors
 
@@ -66,37 +96,21 @@ corridor wall, a landing at each end of the shaft, and one straight flight per
 floor that changes direction every level. The steps are drawn as steps and
 collide as one ramp, because a capsule walks up a ramp.
 
-Houses are one storey with a hallway, living room, kitchen, two bedrooms, a
-bathroom, a pitched roof, a garage, a fenced garden with flowers, a patio and a
-shed. Kiosks and toilets on the beach are enterable too, with counters, fridges,
-crates, stalls and sinks.
+A house has a real floor plan: a 2.2 m hallway from the front door, a living
+room with sofa, coffee table and TV, a kitchen with a dining table and four
+chairs, two bedrooms with beds and wardrobes, a bathroom, a storage room with
+shelves and a washing machine, a ceiling with lights in every room, and open
+door leaves at the interior doors. Outside: a pitched roof, a garage, a fenced
+garden with flowers, a patio, a shed, a dog house, a mailbox and — on some
+plots — a basketball hoop and a tricycle.
 
-## Who lives where (NPC pass, not coded yet)
-
-The apartments are placeholders today: no characters are spawned. When the NPC
-pass starts, every apartment gets one household type:
-
-- single man (bachelor)
-- single woman (bachelor)
-- married couple
-- group of friends sharing the flat
-
-Clothing is planned per zone, not per person:
-
-| Zone | Planned look |
-|---|---|
-| City | suits, office wear, casual street clothes |
-| Detached houses | the most revealing everyday clothes |
-| Forest | open, light outdoor clothes |
-| Beach / sea | men in shorts, women in bikinis |
-
-This table is the note the design asked for. It is data for the later NPC
-work; there is no clothing or NPC code in this change.
+Kiosks, toilets, changing cabins, the tiki bar and the pier are enterable too,
+with counters, fridges, crates, stalls, sinks and benches.
 
 ## Ground and textures
 
 The ground is one `GroundPatch` over the whole map with the same four Poly
-Haven sets as before, and a new 1200 × 1200 zone map
+Haven sets as before, and a 1600 × 1600 zone map
 (`assets/textures/zones/world_zones.png`): R grass, G sand, B dirt, A gravel.
 
 All other surfaces use `assets/textures/world/`:
@@ -130,9 +144,16 @@ and an oxygen rule are part of the character pass, not this one.
 ## What is not checked
 
 - No GPU in this VM. The map was built and counted headless; it was **not
-  looked at**. Colours, seams, lighting, the water shader and the stair climb
-  need a run on a real machine (F5) and on the phone.
+  looked at**. Colours, seams, lighting, the water shader, the stair climb, the
+  tree crowns and the NPC bodies and clothes need a run on a real machine (F5)
+  and on the phone.
 - Draw calls and frame time were not measured.
-- The 712k-triangle total is above the per-frame design budget if the camera
+- The NPC walk cycle and the clothing positions were checked by numbers only:
+  the pieces sit at the expected bone heights and the person moves at the set
+  speed. Whether the arms and legs swing the right way, and whether the
+  clothes look right, needs eyes on the screen.
+- NPCs have no physics body and no collision with the player. The routes are
+  laid on sidewalks and paths, so they should not walk into a wall.
+- The 766k-triangle total is above the per-frame design budget if the camera
   can see most of the map; expect to trim the city facades or add LOD after the
   first phone measurement.
