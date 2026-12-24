@@ -15,7 +15,7 @@ not measurable without a GPU.
 
 ## Quality LOW
 
-Build: **3.58 s**, 7165 nodes, 65 physics bodies.
+Build: **3.67 s**, 7219 nodes, 65 physics bodies.
 
 | Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |
 |---|---:|---:|---:|---:|---:|
@@ -43,11 +43,11 @@ Shadow pass, same places (the sun draws these again):
 | Orman | 46 | 13960 | 46 |
 | Plaj | 36 | 5740 | 36 |
 
-Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.02, şehir 1.57, müstakil evler 0.72, orman 0.59, plaj 0.12, park, dağ ve sokak 0.07, mesh birleştirme 0.37, NPC 0.10.
+Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.57, müstakil evler 0.73, orman 0.60, plaj 0.13, park, dağ ve sokak 0.07, mesh birleştirme 0.39, NPC 0.15.
 
 ## Quality MEDIUM
 
-Build: **3.12 s**, 7309 nodes, 65 physics bodies.
+Build: **2.80 s**, 7385 nodes, 65 physics bodies.
 
 | Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |
 |---|---:|---:|---:|---:|---:|
@@ -75,11 +75,11 @@ Shadow pass, same places (the sun draws these again):
 | Orman | 83 | 28485 | 83 |
 | Plaj | 61 | 8638 | 61 |
 
-Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.45, müstakil evler 0.55, orman 0.53, plaj 0.11, park, dağ ve sokak 0.06, mesh birleştirme 0.24, NPC 0.15.
+Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.27, müstakil evler 0.56, orman 0.46, plaj 0.10, park, dağ ve sokak 0.05, mesh birleştirme 0.24, NPC 0.11.
 
 ## Quality HIGH
 
-Build: **2.95 s**, 7430 nodes, 65 physics bodies.
+Build: **2.80 s**, 7524 nodes, 65 physics bodies.
 
 | Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |
 |---|---:|---:|---:|---:|---:|
@@ -107,7 +107,7 @@ Shadow pass, same places (the sun draws these again):
 | Orman | 115 | 43659 | 115 |
 | Plaj | 65 | 9552 | 65 |
 
-Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.35, müstakil evler 0.57, orman 0.51, plaj 0.09, park, dağ ve sokak 0.05, mesh birleştirme 0.23, NPC 0.13.
+Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.30, müstakil evler 0.54, orman 0.47, plaj 0.09, park, dağ ve sokak 0.05, mesh birleştirme 0.20, NPC 0.13.
 
 ## Phone budget (LOW)
 
@@ -119,7 +119,7 @@ Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.35, 
 
 | Level | Worst triangles | Worst draw calls | Build s | Result |
 |---|---:|---:|---:|---|
-| LOW | 39324 | 63 | 3.58 | within budget |
-| MEDIUM | 77616 | 100 | 3.12 | within budget |
-| HIGH | 90502 | 132 | 2.95 | within budget |
+| LOW | 39324 | 63 | 3.67 | within budget |
+| MEDIUM | 77616 | 100 | 2.80 | within budget |
+| HIGH | 90502 | 132 | 2.80 | within budget |
 

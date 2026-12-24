@@ -1,15 +1,17 @@
 class_name NpcCharacter
 extends Node3D
 ## One person on the map: a real character model from `assets/characters`, a
-## set of clothing pieces, a procedural walk cycle and a route to follow.
+## set of clothing pieces, a route to follow and the same retargeted humanoid
+## clips the player uses.
 ##
-## The models have a 53-bone MPFB skeleton but no animation clips, so the walk
-## is made here from four bones per leg and arm. That keeps one shared skeleton
-## and no animation data, which is what a phone needs for a crowd.
+## The walk, idle and sit clips come from the Quaternius library through
+## [CharacterAnimator]. The walk clip plays faster or slower to match the
+## person's speed, so the feet do not slide much. No bone is posed by hand.
 ##
-## A person far from the player stops drawing and stops moving; the route
-## carries on when the player comes back. There is no physics body: routes are
-## laid on the roads and the paths, where nothing blocks the way.
+## A person far from the player stops drawing; between 45 m and the cull
+## distance the pose is only advanced four times a second, which is enough to
+## read from that far and saves phone time. There is no physics body: routes
+## are laid on the roads and the paths, where nothing blocks the way.
 
 enum Mode { WALK, PAUSE, SIT }
 
@@ -26,6 +28,10 @@ const MODELS: Array[String] = [
 	"npc_woman_55",
 ]
 const FEMALE_FROM: int = 4
+## Above this distance the pose is advanced at [constant FAR_HZ] instead of
+## every frame.
+const FAR_DISTANCE: float = 45.0
+const FAR_HZ: float = 4.0
 
 var walk_speed: float = 1.2
 var zone: StringName = &"city"
@@ -36,16 +42,14 @@ var sit_yaw: float = 0.0
 
 var _skeleton: Skeleton3D
 var _bones: Dictionary = {}
-var _rest: Dictionary = {}
 var _parts: Array[Dictionary] = []
-var _phase: float = 0.0
-var _bob: float = 0.0
+var _animator: CharacterAnimator
 var _target: int = 1
 var _direction: int = 1
 var _wait: float = 0.0
 var _waits_left: int = 1
 var _player: Node3D
-var _animate_extra: float = 0.0
+var _far_time: float = 0.0
 
 
 ## Builds the body and the clothes. Call after the node is in the scene tree.
@@ -75,8 +79,8 @@ func setup(
 		_target = 1
 		_face_towards(route[_target])
 		_waits_left = 1 + seed_value % 2
+	_start_animation()
 	_update_clothing()
-	_animate(0.0)
 
 
 ## Stands still and looks around. [param yaw] is the facing angle.
@@ -85,26 +89,30 @@ func set_idle(at: Vector3, yaw: float) -> void:
 	position = at
 	rotation.y = yaw
 	_wait = 1000000.0
-	_animate(0.0)
+	_play(&"idle")
 
 
-## Sits on [param seat]. The hips drop to the seat height and the knees bend.
+## Sits on [param seat]. The sit clip drops the hips and bends the knees.
 func set_sitting(seat: Vector3, yaw: float) -> void:
 	mode = Mode.SIT
 	position = seat
 	rotation.y = yaw
 	sit_yaw = yaw
-	_animate(0.0)
+	_play(&"sit")
 
 
 func _process(delta: float) -> void:
 	if _skeleton == null:
 		return
+	var distance := 0.0
 	var player := _player_node()
-	if player != null and global_position.distance_to(player.global_position) > cull_distance:
+	if player != null:
+		distance = global_position.distance_to(player.global_position)
+	if player != null and distance > cull_distance:
 		visible = false
 		return
 	visible = true
+	_update_animation_rate(delta, distance)
 	match mode:
 		Mode.WALK:
 			_walk(delta)
@@ -112,9 +120,9 @@ func _process(delta: float) -> void:
 			_wait -= delta
 			if _wait <= 0.0:
 				mode = Mode.WALK
+				_play(&"walk")
 		Mode.SIT:
 			pass
-	_animate(delta)
 	_update_clothing()
 
 
@@ -131,14 +139,14 @@ func _walk(delta: float) -> void:
 	position.z += step.z
 	position.y = lerpf(position.y, goal.y, minf(1.0, delta * 4.0))
 	_face_towards(goal)
-	_phase += delta * (5.2 + walk_speed * 1.6)
 
 
 func _reach_point() -> void:
 	if _waits_left > 0 and route.size() > 3:
 		_waits_left -= 1
 		mode = Mode.PAUSE
-		_wait = 1.6 + fmod(_bob, 2.0)
+		_wait = 1.6 + fmod(float(route.size()), 2.0)
+		_play(&"idle")
 		return
 	if _target + _direction >= route.size() or _target + _direction < 0:
 		_direction = -_direction
@@ -183,7 +191,6 @@ func _cache_bones() -> void:
 		if index < 0:
 			continue
 		_bones[name] = index
-		_rest[name] = _skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
 
 
 func _dress(outfit: NpcOutfit) -> void:
@@ -198,46 +205,43 @@ func _dress(outfit: NpcOutfit) -> void:
 		_parts.append({"node": instance, "kind": part["kind"]})
 
 
-## Poses the four limbs and the spine for a walk, an idle breath or a sit.
-func _animate(delta: float) -> void:
-	if _skeleton == null:
+func _start_animation() -> void:
+	_animator = CharacterAnimator.new()
+	_animator.name = "Animator"
+	add_child(_animator)
+	_animator.setup(_skeleton, false)
+	_play(&"walk")
+
+
+## Plays one clip and sets the speed so the feet keep up with the route.
+func _play(clip: StringName) -> void:
+	if _animator == null:
 		return
-	_bob += delta
-	var walking := mode == Mode.WALK
-	var swing := sin(_phase) * (0.62 if walking else 0.0)
-	var lift := maxf(0.0, -sin(_phase)) * (0.85 if walking else 0.0)
-	var breath := sin(_bob * 1.7) * 0.02
-	var sit := mode == Mode.SIT
-	var thigh := -1.25 if sit else swing * 0.5
-	var calf := 1.15 if sit else lift * 0.6
-	_pose("thigh_l", Vector3.RIGHT, thigh)
-	_pose("calf_l", Vector3.RIGHT, calf)
-	_pose("thigh_r", Vector3.RIGHT, -thigh)
-	_pose("calf_r", Vector3.RIGHT, calf)
-	_pose_arm("upperarm_l", -1.15, swing * 0.55)
-	_pose_arm("upperarm_r", 1.15, -swing * 0.55)
-	_pose("lowerarm_l", Vector3.RIGHT, -0.18 - lift * 0.15)
-	_pose("lowerarm_r", Vector3.RIGHT, -0.18 - lift * 0.15)
-	_pose("spine_01", Vector3.RIGHT, breath + (0.16 if sit else 0.0))
-	_pose("neck_01", Vector3.RIGHT, -0.04 + breath * 0.5)
-	_pose("head", Vector3.UP, 0.0 if walking else sin(_bob * 0.7) * 0.25)
-	_skeleton.force_update_all_bone_transforms()
-
-
-func _pose(bone: String, axis: Vector3, angle: float) -> void:
-	if not _bones.has(bone):
+	_animator.play(clip)
+	if _animator.player == null:
 		return
-	var rest: Quaternion = _rest[bone]
-	_skeleton.set_bone_pose_rotation(_bones[bone], rest * Quaternion(axis, angle))
+	if clip == &"walk":
+		# The walk clip covers about 1.5 m/s at normal speed.
+		_animator.player.speed_scale = clampf(walk_speed / 1.5, 0.55, 1.6)
+	else:
+		_animator.player.speed_scale = 1.0
 
 
-## Arm needs two rotations: one to bring the A-pose arm down, one to swing it.
-func _pose_arm(bone: String, down: float, swing: float) -> void:
-	if not _bones.has(bone):
+## Far people keep their pose but only advance it [constant FAR_HZ] times a
+## second; the walk itself is still stepped every frame.
+func _update_animation_rate(delta: float, distance: float) -> void:
+	if _animator == null or _animator.player == null:
 		return
-	var rest: Quaternion = _rest[bone]
-	var pose := rest * Quaternion(Vector3.BACK, down) * Quaternion(Vector3.RIGHT, swing)
-	_skeleton.set_bone_pose_rotation(_bones[bone], pose)
+	var far := distance > FAR_DISTANCE
+	_animator.player.active = not far
+	if not far:
+		_far_time = 0.0
+		return
+	_far_time += delta
+	if _far_time < 1.0 / FAR_HZ:
+		return
+	_animator.player.advance(_far_time)
+	_far_time = 0.0
 
 
 ## Follows the bones with the clothing pieces. Each piece is a child of this

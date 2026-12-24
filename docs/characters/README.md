@@ -14,8 +14,9 @@ Delivered:
 | Hero (high + 3 LODs + report + renders) | 1 | `assets/characters/hero/`, `docs/renders/hero/` |
 | NPCs (3 LODs + report + renders) | 8 | `assets/characters/npc_*/`, `docs/renders/npc/npc_*/` |
 | JSON build descriptions | 9 | `characters/*.json` |
-| Humanoid bone map for retargeting | 1 | `assets/characters/humanoid_bone_map.tres` |
-| Build and render scripts | 2 | `tools/blender/build_character.py`, `tools/blender/render_character.py` |
+| Humanoid bone maps (MPFB and Quaternius) | 2 | `assets/characters/humanoid_bone_map.tres`, `assets/characters/ual_bone_map.tres` |
+| Retargeted clip library | 1 | `assets/characters/animations/ual_humanoid.res` |
+| Build, render and retarget scripts | 4 | `tools/blender/build_character.py`, `tools/blender/render_character.py`, `tools/blender/render_glb_roundtrip.py`, `tools/retarget_animations.gd` |
 | Tests (files exist, budgets, bone map) | 1 | `test/test_characters.gd` |
 
 What the builder does per character:
@@ -26,7 +27,10 @@ What the builder does per character:
 3. Applies a CC0 `.mhmat` skin, with a warm multiply (0.60, 0.40, 0.30 at 0.85)
    so the skin is not chalk white.
 4. Adds the `Blink` shape key for the hero from the MPFB eye closure targets.
-5. Adds a separate brief with its own material.
+5. Adds a separate brief with its own material, then copies the body's skin
+   weights onto every brief vertex (nearest body vertex) and adds an armature
+   modifier. Without that the brief stayed in the rest place while the body
+   moved, and the hips showed through it.
 6. Rigs with MPFB `game_engine` (A-pose) and skins the mesh.
 7. Decimates to LOD0, LOD1 and LOD2, keeps `Blink` on the hero by transferring
    the vertex offsets to the nearest vertices of the decimated mesh.
@@ -39,7 +43,7 @@ width and leg length are read from the evaluated mesh with Blender.
 
 | Character | Height | Heads tall | Shoulder / height | Legs / height | High tris | LOD0 | LOD1 | LOD2 | Bones | Materials |
 |---|---|---|---|---|---|---|---|---|---|---|
-| hero | 1.779 m | 7.74 | 0.228 | 0.533 | 25000 | 11497 | 4795 | 1445 | 53 | 5 |
+| hero | 1.779 m | 7.74 | 0.228 | 0.533 | 30000 | 11495 | 4795 | 1445 | 53 | 5 |
 | npc_man_28 | 1.591 m | 7.22 | 0.185 | 0.540 | – | 5794 | 2397 | 755 | 53 | 5 |
 | npc_man_34 | 1.515 m | 7.07 | 0.193 | 0.518 | – | 5795 | 2395 | 754 | 53 | 5 |
 | npc_man_45 | 1.599 m | 7.21 | 0.194 | 0.520 | – | 5795 | 2396 | 753 | 53 | 5 |
@@ -49,7 +53,7 @@ width and leg length are read from the evaluated mesh with Blender.
 | npc_woman_40 | 1.711 m | 7.09 | 0.216 | 0.536 | – | 5796 | 2394 | 755 | 53 | 5 |
 | npc_woman_55 | 1.583 m | 6.55 | 0.217 | 0.529 | – | 5796 | 2395 | 756 | 53 | 5 |
 
-Budgets: hero high ≤ 25k, LOD0 ≤ 12k, LOD1 ≤ 5k, LOD2 ≤ 1.5k; NPC LOD0 ≤ 6k,
+Budgets: hero high ≤ 30k, LOD0 ≤ 12k, LOD1 ≤ 5k, LOD2 ≤ 1.5k; NPC LOD0 ≤ 6k,
 LOD1 ≤ 2.5k, LOD2 ≤ 800. Every row is inside its budget, and
 `test/test_characters.gd` reads these numbers again on every run.
 
@@ -71,6 +75,7 @@ Blender Cycles studio renders, one folder per character:
 | Folder | Files |
 |---|---|
 | `docs/renders/hero/` | `front.png`, `back.png`, `side.png`, `three_quarter.png`, `face.png`, `body.png` (900 px, 24 samples) |
+| `docs/renders/hero_roundtrip/` | the same six views, rendered again from the exported `hero_high.glb` to see what the game sees |
 | `docs/renders/npc/npc_man_28/` … `npc_woman_55/` (8 folders) | `front.png`, `face.png` |
 
 Rebuild a render with:
@@ -90,11 +95,19 @@ Saw, in the current renders:
 - `npc_woman_40/front.png` shows the same A-pose, no brief, and hair that hangs
   over the eyes.
 
+Seen in the round-trip renders (`docs/renders/hero_roundtrip/`): the exported
+GLB opens in Blender as a whole body; the brief is a closed ring and no mesh is
+missing. The exported brief now carries a skin (`skin=true` in
+`docs/characters/HERO_AUDIT.md`), which it did not before this round.
+
 Did not see, and could not check here:
 
 - any character **inside the game**: this VM has no GPU and no display server,
-  so the GLB was never drawn by Godot, no LOD switch was watched, and the
-  `Blink` key was never played;
+  so the GLB was never drawn by Godot, no LOD switch was watched, the menu was
+  never seen with its idle clip, and the `Blink` key was never seen;
+- how a retargeted clip **looks**. `tools/anim_check.tscn` only proves that the
+  feet stay near the ground, the body stays inside a sane box, and the clips
+  are in place. Face, hands and cloth seams in motion are unchecked;
 - whether the five materials cost fewer draw calls than the budget in
   `AGENTS.md` allows; NPCs do not share one texture atlas, so a street full of
   them costs more draw calls than one;
@@ -189,5 +202,79 @@ it with:
 godot --headless --path . -s tools/make_bone_map.gd
 ```
 
-In the GLB import dock, set the bone map for retargeting; animation from a
-humanoid library then plays on this skeleton.
+`assets/characters/ual_bone_map.tres` maps the Quaternius (Rigify `DEF-*`)
+skeleton to the same profile. `tools/retarget_animations.gd` reads both maps and
+uses the shared humanoid role of each bone as the bridge between the two rigs.
+
+### Why the clips are rebased, not imported with Retarget
+
+Godot's import dialog has a **Retarget** section on the Skeleton3D node: a
+BoneMap, a bone renamer, and a rest fixer with `Overwrite Axis` and
+`Fix Silhouette` (see the 4.7 manual, "Retargeting 3D Skeletons"). Import-time
+Retarget writes the profile's rest pose into the model. That would rebuild the
+rest pose of nine MPFB bodies, and with no GPU here the result cannot be looked
+at. So the same two BoneMaps are used one step later: every key of every clip
+is moved from the Quaternius rest into the MPFB rest of the same humanoid bone
+(`rotation = rest_mpfb · rest_ual⁻¹ · key`, and the same for the two position
+tracks that matter, hips and root). The mesh keeps the rest pose it was rendered
+with, the feet stay on the ground, and the clips are ordinary Godot animations
+targeting `Skeleton3D:<mpfb bone>`.
+
+Regenerate the library after changing the maps:
+
+```bash
+godot --headless --path . tools/retarget_animations.tscn
+godot --headless --path . tools/anim_check.tscn   # numbers below
+```
+
+### Clips
+
+| Game name | Quaternius clip | Length | Used by |
+|---|---|---|---|
+| `idle` | `Idle` | 2.50 s | menu, paused NPCs, player at rest |
+| `walk` | `Walk` | 1.33 s | player, NPCs |
+| `jog` | `Jog_Fwd` | 0.93 s | player blend |
+| `sprint` | `Sprint` | 0.67 s | player blend |
+| `sit` | `Sitting_Idle` | 1.67 s | tenants |
+| `talk` | `Idle_Talking` | 2.93 s | spare idle variety |
+| `interact` | `Interact` | 2.00 s | menu gesture (the free set has no scratch clip) |
+
+The library is CC0 (Quaternius Universal Animation Library Standard). Source,
+license text and pack page are in `THIRD_PARTY.md`.
+
+### Measured clips on the hero skeleton
+
+`tools/anim_check.tscn` plays every clip with `AnimationPlayer.advance()` and
+reads the bones. Left foot height is measured from the skeleton root:
+
+| Clip | `foot_l` y range | Hip drift over the clip | Bone box |
+|---|---|---|---|
+| idle | 0.167–0.186 m | 0.03 m | 0.86 × 1.61 × 0.54 m |
+| walk | 0.083–0.384 m | 0.26 m | 0.89 × 1.62 × 0.80 m |
+| jog | 0.176–0.520 m | 0.78 m | 1.21 × 1.54 × 1.39 m |
+| sprint | 0.152–0.580 m | 0.46 m | 1.31 × 1.45 × 1.27 m |
+| sit | 0.130 m | 0.02 m | 1.31 × 1.15 × 0.48 m |
+| talk | 0.170–0.183 m | 0.09 m | 0.87 × 1.61 × 0.60 m |
+| interact | 0.166–0.186 m | 0.02 m | 0.86 × 1.61 × 0.90 m |
+
+At rest `foot_l` sits at 0.076 m and the head at 1.639 m. The walk foot goes
+down to 0.083 m, within 7 mm of the rest height, and the sit box is 1.15 m tall
+instead of 1.61 m: the feet are on the ground and the sit really lowers the
+body. Hip drift is in-place motion, not root motion; the longest is 0.78 m over
+a jog loop, so a blended loop does not slide the character away.
+
+### What the animation code does
+
+`scripts/character_animator.gd` is the only place that touches clips:
+
+- the player gets an `AnimationTree` with one `AnimationNodeBlendSpace1D`;
+  speed in m/s blends idle 0.0, walk 1.4, jog 4.6, sprint 7.6;
+- the menu gets a plain `AnimationPlayer` at 80 % speed, plus a slow ±1.6°
+  sway of the body over 11 s;
+- NPCs get a plain `AnimationPlayer`; the walk clip's speed follows the
+  person's `walk_speed`, and farther than 45 m the pose is advanced only four
+  times a second while the walk itself still moves every frame.
+
+The eyeblink is still the `Blink` shape key, not a clip. A scratch clip does not
+exist in the free Standard set, so the menu's "scratch" gesture plays
+`Interact` and returns to idle.

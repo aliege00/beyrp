@@ -116,6 +116,7 @@ linked code, and the base mesh and targets it builds them from are CC0 (below).
 | Kenney (City Kits, Car Kit, Blaster Kit) | CC0, no credit | kenney.nl support page: "all game assets on the asset pages are public domain licensed (CC0)" |
 | `assets/vehicles/sedan_compact/` (built from Kenney Car Kit `sedan.glb`, 2026-12-22) | **CC0** for the kit; the GLBs here are decimated versions of it | `LICENSE` in the downloaded pack says CC0 1.0; the raw pack stays in `assets/vehicles/raw/` and is not committed |
 | KayKit (Kay Lousberg) | CC0 on the free packs, no resale of unmodified copies | pack pages, 2026 |
+| Quaternius Universal Animation Library **Standard** (`assets/characters/animations/ual1_standard.glb`, 6.6 MB, 46 clips, 53-bone Rigify `DEF-*` skeleton) | **CC0 1.0** (`assets/characters/animations/LICENSE_UAL.txt` from the pack) | pack page and stored license, 2026-12-24. Downloaded from the Godot Asset Store copy (`store.godotengine.org/asset/quaternius/universal-animation-library`), which is the same Standard zip as `quaternius.itch.io/universal-animation-library`. |
 | Quaternius | CC0 on most pack pages; Quaternius Asset License v1.0 (2026-08-28) on some new packs — no redistribution as assets | quaternius.com/license + pack pages |
 | Poly Haven | CC0 | polyhaven.com/license |
 | ambientCG | CC0 1.0 | docs.ambientcg.com/license |
