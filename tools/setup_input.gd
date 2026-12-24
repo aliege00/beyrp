@@ -25,9 +25,7 @@ func _init() -> void:
 			event.device = -1
 			event.physical_keycode = key
 			events.append(event)
-		ProjectSettings.set_setting(
-			"input/%s" % action, {"deadzone": 0.2, "events": events}
-		)
+		ProjectSettings.set_setting("input/%s" % action, {"deadzone": 0.2, "events": events})
 	var error := ProjectSettings.save()
 	if error != OK:
 		push_error("Could not save project.godot: %s" % error_string(error))

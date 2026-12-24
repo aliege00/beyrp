@@ -29,8 +29,10 @@ func _ready() -> void:
 	print("PROBE police: unit speed=%.1f m/s" % unit.speed)
 	print("PROBE police: units after 4 s=%d" % dispatch.active_count())
 	print(
-		"PROBE police: physics with 1 unit=%.2f ms fps=%d"
-		% [_physics_ms(), Engine.get_frames_per_second()]
+		(
+			"PROBE police: physics with 1 unit=%.2f ms fps=%d"
+			% [_physics_ms(), Engine.get_frames_per_second()]
+		)
 	)
 	get_tree().quit()
 

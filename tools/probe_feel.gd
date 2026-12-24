@@ -42,8 +42,10 @@ func _ready() -> void:
 		await _wait_seconds(1.2)
 		var yaw_delta := absf(wrapf(car.rotation.y - yaw_before, -PI, PI))
 		print(
-			"PROBE drift %s (scale %.2f): yaw=%.1f deg slip=%.1f deg speed=%.1f m/s"
-			% [label, scale, rad_to_deg(yaw_delta), _slip_degrees(car), car.speed]
+			(
+				"PROBE drift %s (scale %.2f): yaw=%.1f deg slip=%.1f deg speed=%.1f m/s"
+				% [label, scale, rad_to_deg(yaw_delta), _slip_degrees(car), car.speed]
+			)
 		)
 		Input.action_release("move_right")
 		Input.action_release("handbrake")
@@ -71,7 +73,9 @@ func _place_moving(car: RaycastVehicle, speed: float) -> void:
 
 
 func _wait_seconds(seconds: float) -> void:
-	var ticks := int(seconds * float(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")))
+	var ticks := int(
+		seconds * float(ProjectSettings.get_setting("physics/common/physics_ticks_per_second"))
+	)
 	for _i: int in range(ticks):
 		await get_tree().physics_frame
 

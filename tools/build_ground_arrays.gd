@@ -103,4 +103,9 @@ func _write_strip(name: String, textures: Array[Texture2D]) -> void:
 		return
 	file.store_string(IMPORT_TEMPLATE % [name, images.size()])
 	file.close()
-	print("build_ground_arrays: %s, %d x %d, %d slices" % [webp_path, strip.get_width(), side, images.size()])
+	print(
+		(
+			"build_ground_arrays: %s, %d x %d, %d slices"
+			% [webp_path, strip.get_width(), side, images.size()]
+		)
+	)
