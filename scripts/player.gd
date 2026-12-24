@@ -9,9 +9,12 @@ signal vehicle_exited(vehicle: RaycastVehicle)
 ## The player tried to leave a car that is still too fast.
 signal exit_blocked(speed_ms: float)
 
-## Walk, sprint, acceleration, deceleration and turn speed. Nothing else in
-## the game reads these numbers.
+## Walk and sprint speeds, the walk and run accelerations, deceleration and
+## the two turn rates. Nothing else in the game reads these numbers.
 @export var tuning: CharacterTuning = preload("res://resources/character_tuning.tres")
+@export_group("Look")
+## Walk, jog and sprint are blended by planar speed, in m/s.
+@export var animator_blend: bool = true
 @export_group("Vehicles")
 @export var enter_radius_m: float = VehicleAccess.ENTER_RADIUS_M
 @export_group("Water")
@@ -23,11 +26,40 @@ signal exit_blocked(speed_ms: float)
 ## The car the player is in, or null on foot.
 var current_vehicle: RaycastVehicle = null
 
+var _animator: CharacterAnimator
 @onready var _collision: CollisionShape3D = $CollisionShape3D
 
 
 func _ready() -> void:
 	add_to_group("player")
+	_build_animator()
+
+
+## Gives the body the real humanoid clips. The model is already turned around
+## in `scenes/player.tscn`: the hero mesh looks along +Z, the player turns
+## along -Z.
+func _build_animator() -> void:
+	var model := get_node_or_null("Model") as Node3D
+	if model == null:
+		return
+	var skeleton := _find_skeleton(model)
+	if skeleton == null:
+		return
+	_animator = CharacterAnimator.new()
+	_animator.name = "Animator"
+	add_child(_animator)
+	_animator.setup(skeleton, animator_blend)
+	_animator.set_speed(0.0)
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child: Node in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
 
 func _physics_process(delta: float) -> void:
@@ -52,14 +84,21 @@ func _physics_process(delta: float) -> void:
 	if not swimming and sprinting:
 		target_speed = tuning.sprint_speed
 	var target := move * target_speed
-	# A slower stop than start is what makes a heavy character feel heavy.
-	var rate := tuning.acceleration if move.length_squared() > 0.01 else tuning.deceleration
+	var rate := tuning.deceleration
+	if move.length_squared() > 0.01:
+		rate = tuning.run_acceleration if sprinting else tuning.walk_acceleration
 	velocity.x = move_toward(velocity.x, target.x, rate * delta)
 	velocity.z = move_toward(velocity.z, target.z, rate * delta)
 	move_and_slide()
+	var flat_speed := Vector2(velocity.x, velocity.z).length()
+	if _animator != null:
+		_animator.set_speed(flat_speed)
 	if move.length_squared() > 0.01:
 		var wanted_yaw := atan2(-move.x, -move.z)
-		rotation.y = lerp_angle(rotation.y, wanted_yaw, tuning.turn_speed * delta)
+		# The faster the body moves, the wider the turn it needs.
+		var speed_ratio := clampf(flat_speed / maxf(tuning.sprint_speed, 0.001), 0.0, 1.0)
+		var turn_rate := lerpf(tuning.turn_speed, tuning.sprint_turn_speed, speed_ratio)
+		rotation.y = lerp_angle(rotation.y, wanted_yaw, turn_rate * delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:

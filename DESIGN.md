@@ -248,17 +248,33 @@ child. It stays only as a fallback for a checkout without the GLB.
 - Skeleton: MPFB `game_engine`, 53 bones, A-pose, same for hero and NPCs. Bone
   names stay untouched; `assets/characters/humanoid_bone_map.tres` maps them to
   `SkeletonProfileHumanoid` for retargeting.
+- Animation: Quaternius Universal Animation Library Standard (CC0) clips
+  `Idle`, `Walk`, `Jog_Fwd`, `Sprint`, `Sitting_Idle`, `Idle_Talking` and
+  `Interact`, rebased from the Quaternius rest to the MPFB rest through the two
+  BoneMaps (`tools/retarget_animations.gd`). No walk cycle is written in bone
+  code. Player: `AnimationTree` with one `BlendSpace1D` on speed. Menu: plain
+  player at 80 %, slow ±1.6° sway, blink by shape key. NPCs: plain player, walk
+  speed follows the route speed, pose advances at 4 Hz past 45 m. The free set
+  has no scratch clip, so the menu gesture is `Interact`.
+- Player on foot: `resources/character_tuning.tres` holds walk 5 m/s at
+  6 m/s², sprint 8 m/s at 4 m/s², stop at 9 m/s², turn 14 rad/s falling to
+  6 rad/s at full speed. That is 0.83 s to walking speed and 1.39 m to stop from
+  5 m/s; `test/test_character_tuning.gd` measures both. The hero mesh
+  (`hero_game.glb`) is the visible player, with the blend tree on its speed.
 - Blink: MPFB eye closure targets averaged into one shape key. It survives the
   triangle trim by copying vertex offsets to the nearest decimated vertices.
   No eyelid bones, no eyelid geometry, so the shape key is the only blink.
 - Materials: MPFB `GAMEENGINE` material (texture + normal), never `ENHANCED_SSS`:
   subsurface scattering is too expensive on the Mobile renderer. Body and face
   textures are capped at 1K for the hero and 512 for NPCs before export.
-- Triangle budgets: hero high 25k, LOD0 12k, LOD1 5k, LOD2 1.5k; NPC LOD0 6k,
+- Triangle budgets: hero high 30k, LOD0 12k, LOD1 5k, LOD2 1.5k; NPC LOD0 6k,
   LOD1 2.5k, LOD2 800. All are measured in `report.json` and asserted in
-  `test/test_characters.gd`.
+  `test/test_characters.gd`. The hero brief is outside the body budget (4 352
+  triangles), so the file carries 34 352.
 - Underwear: a separate object with its own material, cut from a copy of the
-  hip region and shrink-wrapped to the body. `region_arms`, `region_torso` and
+  hip region and shrink-wrapped to the body. Since this round it copies the
+  body's skin weights and follows the rig; before that it stayed behind when
+  the body moved. `region_arms`, `region_torso` and
   `region_legs` vertex groups stay in the `.blend` for the clothes pass; glTF
   does not carry free vertex groups, so in game the clothes hide skin by being
   opaque and offset.

@@ -6,7 +6,9 @@
 script = ExtResource("1_character")
 walk_speed = 5.0
 sprint_speed = 8.0
-acceleration = 24.0
-deceleration = 24.0
+walk_acceleration = 6.0
+run_acceleration = 4.0
+deceleration = 9.0
 turn_speed = 14.0
+sprint_turn_speed = 6.0
 gravity = 24.0
