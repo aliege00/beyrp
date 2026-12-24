@@ -313,11 +313,38 @@ def measure(body, rig, parts, definition):
         "blink": "Blink" if body.data.shape_keys and "Blink" in body.data.shape_keys.key_blocks else None,
         "textures": texture_info(objects),
         "parts": sorted(parts.keys()),
-        "budget": {"high": 25000, "lod0": 12000, "lod1": 5000, "lod2": 1500},
+        "budget": {"high": 30000, "lod0": 12000, "lod1": 5000, "lod2": 1500},
     }
 
 
-def fit_high_budget(body, parts, budget=25000):
+def skin_briefs(briefs, body, rig):
+    """Gives the brief the body's skin weights, so it follows the hips.
+
+    The brief is its own mesh, so without this it stays in the rest place while
+    the body walks, sits or breathes, and the skin shows through it.
+    """
+    tree = KDTree(len(body.data.vertices))
+    for vertex in body.data.vertices:
+        tree.insert(body.matrix_world @ vertex.co, vertex.index)
+    tree.balance()
+    groups = {}
+    for vertex in briefs.data.vertices:
+        _co, index, _dist = tree.find(briefs.matrix_world @ vertex.co)
+        source = body.data.vertices[index]
+        total = sum(entry.weight for entry in source.groups)
+        if total <= 0.0:
+            continue
+        for entry in source.groups:
+            name = body.vertex_groups[entry.group].name
+            if name not in groups:
+                groups[name] = briefs.vertex_groups.get(name) or briefs.vertex_groups.new(name=name)
+            groups[name].add([vertex.index], entry.weight / total, "REPLACE")
+    modifier = briefs.modifiers.new("Skin", "ARMATURE")
+    modifier.object = rig
+    log("brief skin groups=%d" % len(groups))
+
+
+def fit_high_budget(body, parts, budget=30000):
     """Keep the menu model inside the triangle budget, blink shape key included.
 
     A decimate modifier refuses to run while shape keys exist, so the blink is
@@ -680,8 +707,9 @@ def main():
     log("blink shape key: %s" % add_blink_shape_key(body, definition))
     if briefs is not None:
         apply_modifiers(briefs)
+        skin_briefs(briefs, body, rig)
 
-    fit_high_budget(body, parts, definition.get("high_budget", 25000))
+    fit_high_budget(body, parts, definition.get("high_budget", 30000))
     objects = [body] + ([briefs] if briefs else []) + [part for part in parts.values() if part is not None]
     limit_textures(objects, definition.get("texture_limit", TEXTURE_LIMIT))
     blend_dir = os.path.join(out_dir, "raw")

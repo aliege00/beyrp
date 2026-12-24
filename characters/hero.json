@@ -75,6 +75,7 @@
   "eyebrows": "eyebrow005.mhclo",
   "eyelashes": "eyelashes01.mhclo",
   "blink": true,
+  "high_budget": 30000,
   "undies_color": [
     0.05,
     0.055,

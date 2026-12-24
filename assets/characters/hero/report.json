@@ -2,15 +2,15 @@
   "name": "hero",
   "height_m": 1.779,
   "head_height_m": 0.23,
-  "heads_tall": 7.74,
+  "heads_tall": 7.75,
   "shoulder_width_m": 0.406,
   "shoulder_to_height": 0.228,
   "leg_to_height": 0.533,
-  "triangles": 25000,
+  "triangles": 30000,
   "objects": {
     "hero": {
-      "vertices": 9530,
-      "triangles": 19056
+      "vertices": 12030,
+      "triangles": 24056
     },
     "hero.high-poly": {
       "vertices": 1064,
@@ -67,14 +67,14 @@
     "hair"
   ],
   "budget": {
-    "high": 25000,
+    "high": 30000,
     "lod0": 12000,
     "lod1": 5000,
     "lod2": 1500
   },
   "lod": {
     "lod0": {
-      "triangles": 11497,
+      "triangles": 11495,
       "file": "hero_game.glb"
     },
     "lod1": {
