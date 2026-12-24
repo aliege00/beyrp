@@ -112,9 +112,17 @@ func add_box(
 
 
 ## Flat rectangle on the ground plane. [param size] is (x, z).
+##
+## A floor longer than a chunk is cut into chunk-sized tiles, so one long road
+## or promenade does not become one huge mesh that frustum culling can never
+## drop. A single big quad is cheap; a big mesh full of triangles is not.
 func add_floor(
 	id: StringName, center: Vector3, size: Vector2, yaw: float = 0.0, uv_meters: float = 0.0
 ) -> void:
+	var limit := CHUNK_METERS * 0.9
+	if size.x > limit or size.y > limit:
+		_split_floor(id, center, size, yaw, uv_meters, limit)
+		return
 	var scale_uv := uv_meters if uv_meters > 0.0 else materials.tile_meters(id)
 	var basis := Basis(Vector3.UP, yaw)
 	var half := Vector3(size.x * 0.5, 0.0, size.y * 0.5)
@@ -123,6 +131,23 @@ func add_floor(
 	var c := center + basis * Vector3(half.x, 0.0, half.z)
 	var d := center + basis * Vector3(half.x, 0.0, -half.z)
 	_face(id, a, b, c, d, basis.y, scale_uv)
+
+
+func _split_floor(
+	id: StringName, center: Vector3, size: Vector2, yaw: float, uv_meters: float, limit: float
+) -> void:
+	var columns := maxi(1, ceili(size.x / limit))
+	var rows := maxi(1, ceili(size.y / limit))
+	var step := Vector2(size.x / float(columns), size.y / float(rows))
+	var basis := Basis(Vector3.UP, yaw)
+	for column: int in range(columns):
+		for row: int in range(rows):
+			var local := Vector3(
+				(float(column) + 0.5) * step.x - size.x * 0.5,
+				0.0,
+				(float(row) + 0.5) * step.y - size.y * 0.5
+			)
+			add_floor(id, center + basis * local, step, yaw, uv_meters)
 
 
 ## Vertical wall from [param from] to [param to] on the ground, with a height.
