@@ -20,10 +20,17 @@ whole project.
 
 ## Git
 
-- **Never push directly to `main`.** Push only the branch the work belongs to.
+- **Push `main` after every finished step.** The owner removed the old
+  "no direct push to main" rule: a step is done when `tools/check.sh` passes,
+  then `git push origin main`.
 - Always name the branch in the push command: `git push origin <branch>`.
+  Spell the name out. `git push origin main` is the normal case now.
+- **Force push is forbidden.** If a push is rejected, pull and merge; never
+  rewrite a published branch.
 - Before every push, run `git branch --show-current` and check that the name is
   the branch you mean.
+- Put a `pre-<step>` tag before each big step, so the owner has a way back:
+  `git tag pre-adim1 && git push origin pre-adim1`.
 
 ## Physics
 
