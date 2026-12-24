@@ -50,10 +50,44 @@ npcs  {walkers 31, tenants 16,
        by_zone {city 10, suburb 6, forest 5, beach 10}}
 ```
 
-The build takes about 5 s headless. The whole map is 766k triangles, so
-frustum culling has to do its job on the phone: the design budget in
-`DESIGN.md` (≤ 300k triangles, ≤ 350 draw calls) is a **per-frame** budget and
-has not been measured yet, because this VM has no GPU.
+The static map is 766k triangles in 2 090 chunk meshes; with the NPC crowd at
+LOW it is 929k. The build takes 3.8 s headless at LOW (city 1.7 s, houses 0.7 s,
+forest 0.7 s).
+
+## Chunks, quality and budget
+
+- `WorldGeo` makes one mesh per material and per 120 m chunk. A floor longer
+  than a chunk (a road, the promenade, a sidewalk) is cut into chunk-sized
+  tiles, so no single mesh spans the map and blocks frustum culling.
+- `scripts/world/world_detail.gd` sets the quality: chunk draw distance
+  (LOW 300 m, MEDIUM 480 m, HIGH unlimited), sun shadow distance (70/110/140 m)
+  and NPC density (1/2, 3/4, all). Android starts on LOW, desktop on HIGH; the
+  settings screen has a "Dünya kalitesi" picker.
+- Distant chunk meshes get `visibility_range_end`, so the phone drops them.
+  There are no `MultiMesh` nodes yet: the batching already gives one draw call
+  per material and chunk.
+- The world is **not baked**. It is still built at startup. Baking it into
+  packed chunk scenes and loading them with `ResourceLoader` is not done,
+  because the measured build (3.8 s) is under the 5 s budget; it waits for a
+  real phone measurement.
+- Interiors are **not** loaded on demand. Every apartment and house room is
+  part of the same city or house chunk mesh and draws whenever that chunk is in
+  range. The distance cull keeps them cheap; a door-based load is future work.
+- `tools/check.sh` runs `tools/world_stats.tscn -- --check`, which fails the gate
+  when the LOW worst frame is over 250k triangles or 400 draw calls (main view
+  plus shadow pass) or the build is over 5 s.
+
+Measured estimate at LOW, from `docs/world/STATS.md` (main view + shadow pass):
+
+| Camera place | Main triangles | Main calls | Shadow triangles | Shadow calls | Both |
+|---|---:|---:|---:|---:|---:|
+| City centre | 14 708 | 19 | 24 616 | 40 | 39 324 tris, 59 calls |
+| Forest | 2 478 | 17 | 13 960 | 46 | 16 438 tris, 63 calls |
+| Beach | 518 | 7 | 5 740 | 36 | 6 258 tris, 43 calls |
+
+These are counted without a GPU: the camera frustum is real, but fill rate,
+overdraw, texture memory and the real frame time are not measured. The full
+table for all three levels is in `docs/world/STATS.md`.
 
 ## NPCs
 
@@ -147,7 +181,9 @@ and an oxygen rule are part of the character pass, not this one.
   looked at**. Colours, seams, lighting, the water shader, the stair climb, the
   tree crowns and the NPC bodies and clothes need a run on a real machine (F5)
   and on the phone.
-- Draw calls and frame time were not measured.
+- Draw calls and frame time were not measured on a device. The CPU-side
+  estimate is in `docs/world/STATS.md`; `docs/world/CHECKS.md` holds the
+  headless mesh, material, floor and spawn checks.
 - The NPC walk cycle and the clothing positions were checked by numbers only:
   the pieces sit at the expected bone heights and the person moves at the set
   speed. Whether the arms and legs swing the right way, and whether the

@@ -89,14 +89,32 @@ Measure before changing it permanently:
 
 | Item | Budget |
 |---|---|
-| Draw calls / frame | ≤ 350 |
-| Triangles / frame | ≤ 300k |
+| Draw calls / frame | ≤ 350 (gate: 400 including the shadow pass) |
+| Triangles / frame | ≤ 300k (gate: 250k at LOW, both passes) |
 | Unique materials per city block | ≤ 25 |
 | Nodes in main scene | ≤ 3000 |
 | Physics bodies awake | ≤ 60 |
 | Shadow-casting lights | 1 directional + 2 |
 | Texture memory | ≤ 150 MB |
 | Target frame time | ≤ 16.6 ms at 60 FPS on a 4 GB-RAM, Mali-G52-class phone |
+
+Measured estimate (no GPU, `tools/world_stats.gd`): the top-down camera sees
+only a small ground patch, so the visible frame at LOW is far under the budget.
+The shadow pass costs more than the main view.
+
+| Frame at LOW | City centre | Forest | Beach |
+|---|---:|---:|---:|
+| Main view triangles | 14 708 | 2 478 | 518 |
+| Main view draw calls | 19 | 17 | 7 |
+| Shadow pass triangles | 24 616 | 13 960 | 5 740 |
+| Shadow pass draw calls | 40 | 46 | 36 |
+| Worst frame (both passes) | 39 324 tris, 63 calls | | |
+
+The whole map is 929k triangles at LOW, but only the 120 m chunks near the
+camera draw. World quality (`scripts/world/world_detail.gd`) sets the chunk
+draw distance (LOW 300 m, MEDIUM 480 m, HIGH unlimited), the sun shadow
+distance (70/110/140 m) and the NPC density (1/2, 3/4, all). Android starts on
+LOW, desktop on HIGH, and the player can change it on the settings screen.
 
 Rules that protect the budget:
 

@@ -127,6 +127,20 @@ linked code, and the base mesh and targets it builds them from are CC0 (below).
 | `assets/textures/arrays/` | strip images built here from the seven sets below by `tools/build_ground_arrays.gd` | 4 or 2 slices per map type, Lossy WebP for albedo/ORM, lossless for normal/height, CC0 | CC0 |
 | `assets/textures/world/` | 17 surfaces, 4 foliage alpha maps and their normal maps, generated here by `tools/gen_world_textures.py` | tileable, deterministic, made for this project | own work, no third-party licence |
 | `assets/textures/world/facade_*` | three facade images made with the assistant's image tool for this project | concrete, glass curtain wall, red brick | generated for this project |
+
+### Generated textures: where they come from
+
+- `tools/gen_world_textures.py` writes the 17 tileable surfaces (wood, roof
+tiles, stucco, painted wall, floor tiles, bark, awning canvas, concrete and the
+rest), the four foliage alpha maps and a normal map for each surface. The
+script is the source: every pixel is computed here with a fixed seed, nothing is
+downloaded and nothing is copied from a pack.
+- `facade_concrete.png`, `facade_glass.png` and `facade_brick.png` were made with
+the assistant's image tool on 2026-12-23 for this project. They are not taken
+from a third-party pack, so no third-party licence applies. The repository is
+public and has **no LICENSE file**, which means the owner has not yet granted a
+reuse licence to others. Add a LICENSE file before publishing a build if that
+matters.
 | `assets/textures/grass/` | `grass_ground` | albedo, normal, ORM (arm), height, 1K | CC0 |
 | `assets/textures/sand/` | `coast_sand_04` | albedo, normal, ORM (arm), height, 1K | CC0 |
 | `assets/textures/dirt/` | `brown_mud_03` | albedo, normal, ORM (arm), height, 1K | CC0 |
