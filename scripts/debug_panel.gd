@@ -1,7 +1,8 @@
 class_name DebugPanel
 extends CanvasLayer
 ## Small performance strip for the phone: FPS, physics time, draw calls,
-## rendered objects, car speed, viewport size, safe area and stretch ratio.
+## rendered objects and triangles, world quality, drawn chunks, car speed,
+## viewport size, safe area and stretch ratio.
 ##
 ## Open and close it with F3 on desktop, or with a three-finger tap on the
 ## phone. It starts closed. Sizes are in pixels; the font has a black outline
@@ -101,14 +102,17 @@ func _update_text() -> void:
 	var physics_ms := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 	var draw_calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var objects := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+	var triangles := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	_label.text = (
-		"FPS %d\nFizik %.2f ms\nDraw %d\nNesne %d\n%s\n%s\n%s\n%s\n%s"
+		"FPS %d\nFizik %.2f ms\nDraw %d\nNesne %d\nÜçgen %d\n%s\n%s\n%s\n%s\n%s\n%s"
 		% [
 			Engine.get_frames_per_second(),
 			physics_ms,
 			draw_calls,
 			objects,
+			triangles,
 			_speed_line(),
+			_world_line(),
 			_ground_line(),
 			_viewport_line(),
 			_safe_line(),
@@ -122,6 +126,18 @@ func _speed_line() -> String:
 	if car == null:
 		return "Hız -"
 	return "Hız %.1f m/s" % car.speed
+
+
+func _world_line() -> String:
+	return "Dünya %s, chunk %d" % [WorldDetail.level_name(Settings.world_quality), _drawn_chunks()]
+
+
+func _drawn_chunks() -> int:
+	var drawn := 0
+	for node: Node in get_tree().get_nodes_in_group("world_chunks"):
+		if (node as MeshInstance3D).is_visible_in_tree():
+			drawn += 1
+	return drawn
 
 
 func _ground_line() -> String:

@@ -19,6 +19,10 @@ const WATER_SHADER: Shader = preload("res://assets/shaders/water.gdshader")
 @export var build_on_ready: bool = true
 ## Fixed so the same seed always gives the same map.
 @export var map_seed: int = 20261223
+## World quality: -1 follows [GameSettings.world_quality] and the platform
+## default (see [WorldDetail]). It sets the chunk draw distance, the shadow
+## distance and the NPC density.
+@export var quality: int = -1
 
 var materials: WorldMaterials
 var geo: WorldGeo
@@ -37,31 +41,47 @@ func _ready() -> void:
 
 ## Builds everything and returns the counts for the debug panel.
 func build() -> Dictionary:
+	var timings: Dictionary = {}
+	var mark := Time.get_ticks_usec()
 	materials = WorldMaterials.new()
 	geo = WorldGeo.new(materials)
 	nature = NatureKit.new(geo, map_seed)
 	stats = {"triangles": 0, "meshes": 0, "city": {}, "suburb": {}, "forest": {}, "beach": {}}
 	_sky()
+	timings["gökyüzü"] = _elapsed(mark)
+	mark = Time.get_ticks_usec()
 	_terrain()
 	_sea()
 	_roads()
+	timings["zemin ve yol"] = _elapsed(mark)
+	mark = Time.get_ticks_usec()
 	var road_tris := geo.triangle_count()
 	_city = CityBuilder.new(geo, self)
 	stats["city"] = _city.build(WorldLayout.city_blocks())
 	var city_tris := geo.triangle_count() - road_tris
+	timings["şehir"] = _elapsed(mark)
+	mark = Time.get_ticks_usec()
 	var suburb := SuburbBuilder.new(geo, self, nature)
 	stats["suburb"] = suburb.build()
 	var suburb_tris := geo.triangle_count() - road_tris - city_tris
+	timings["müstakil evler"] = _elapsed(mark)
+	mark = Time.get_ticks_usec()
 	var forest := ForestBuilder.new(geo, self, nature)
 	stats["forest"] = forest.build()
 	var forest_tris := geo.triangle_count() - road_tris - city_tris - suburb_tris
+	timings["orman"] = _elapsed(mark)
+	mark = Time.get_ticks_usec()
 	var beach := BeachBuilder.new(geo, self, nature)
 	stats["beach"] = beach.build()
 	var beach_tris := geo.triangle_count() - road_tris - city_tris - suburb_tris - forest_tris
+	timings["plaj"] = _elapsed(mark)
+	mark = Time.get_ticks_usec()
 	_park()
 	_mountains()
 	_street_furniture()
 	_city_details()
+	timings["park, dağ ve sokak"] = _elapsed(mark)
+	mark = Time.get_ticks_usec()
 	var rest := (
 		geo.triangle_count() - road_tris - city_tris - suburb_tris - forest_tris - beach_tris
 	)
@@ -73,10 +93,15 @@ func build() -> Dictionary:
 	)
 	stats["triangles"] = geo.triangle_count()
 	stats["meshes"] = geo.commit(self)
+	timings["mesh birleştirme"] = _elapsed(mark)
+	mark = Time.get_ticks_usec()
 	npcs = NpcPopulation.new()
 	npcs.name = "NpcPopulation"
 	add_child(npcs)
-	stats["npcs"] = npcs.build(_city.apartments)
+	stats["npcs"] = npcs.build(_city.apartments, WorldDetail.npc_density(resolved_quality()))
+	timings["NPC"] = _elapsed(mark)
+	stats["timings"] = timings
+	_apply_quality()
 	print(
 		(
 			"World: %d triangles, %d batched meshes, city %s, suburb %s, forest %s, beach %s, npcs %s"
@@ -92,6 +117,51 @@ func build() -> Dictionary:
 		)
 	)
 	return stats
+
+
+## The level the game runs at: the node value, then the saved setting, then the
+## platform default.
+func resolved_quality() -> int:
+	if quality >= 0:
+		return WorldDetail.clamp_level(quality)
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null:
+		var stored: Variant = settings.get("world_quality")
+		if stored != null:
+			return WorldDetail.clamp_level(int(stored))
+	return WorldDetail.default_level()
+
+
+## Hides a far chunk and pulls the shadow range in, so the phone draws less.
+func _apply_quality() -> void:
+	var level := resolved_quality()
+	var distance := WorldDetail.view_distance(level)
+	for node: Node in _mesh_children(self):
+		var instance := node as MeshInstance3D
+		instance.add_to_group("world_chunks")
+		if distance <= 0.0:
+			instance.visibility_range_end = 0.0
+			continue
+		instance.visibility_range_end = distance
+		instance.visibility_range_end_margin = 40.0
+		instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	var shadow := WorldDetail.shadow_distance(level)
+	for node: Node in find_children("Sun", "DirectionalLight3D", true, false):
+		(node as DirectionalLight3D).directional_shadow_max_distance = shadow
+	print(
+		(
+			"World quality: %s, chunk draw distance %d m"
+			% [WorldDetail.level_name(level), int(distance)]
+		)
+	)
+
+
+func _mesh_children(node: Node) -> Array[Node]:
+	return node.find_children("Batch_*", "MeshInstance3D", true, false)
+
+
+func _elapsed(started: int) -> float:
+	return float(Time.get_ticks_usec() - started) / 1_000_000.0
 
 
 ## Sunrise light, a procedural sky and light fog that hides the far edge.

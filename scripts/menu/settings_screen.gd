@@ -11,6 +11,7 @@ var _sliders: Array[HSlider] = []
 var _value_labels: Array[Label] = []
 var _titles: Array[String] = []
 var _quality_button: OptionButton
+var _world_button: OptionButton
 
 
 func _ready() -> void:
@@ -33,7 +34,7 @@ func build() -> void:
 		0.05,
 		Settings.camera_sensitivity
 	)
-	_add_ground_quality(column)
+	_add_quality(column)
 	column.add_child(center(make_back_button()))
 
 
@@ -47,23 +48,43 @@ func quality_button() -> OptionButton:
 	return _quality_button
 
 
-func _add_ground_quality(column: VBoxContainer) -> void:
+## The world quality picker: LOW, MEDIUM, HIGH.
+func world_button() -> OptionButton:
+	return _world_button
+
+
+## Both quality pickers in one row, so the screen still fits a 720p phone.
+func _add_quality(column: VBoxContainer) -> void:
 	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	row.add_child(make_label("Zemin kalitesi", 22))
-	_quality_button = OptionButton.new()
-	_quality_button.custom_minimum_size = Vector2(SLIDER_WIDTH, SLIDER_HEIGHT)
-	_quality_button.focus_mode = Control.FOCUS_ALL
-	for level: int in range(GroundQuality.NAMES.size()):
-		_quality_button.add_item(GroundQuality.level_name(level), level)
-	_quality_button.selected = Settings.ground_quality
-	_quality_button.item_selected.connect(_on_quality_selected)
-	row.add_child(center(_quality_button, SLIDER_WIDTH))
+	row.add_theme_constant_override("separation", 4)
+	row.add_child(make_label("Kalite", 22))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	_quality_button = _make_picker("Zemin", Settings.ground_quality, _on_quality_selected)
+	_world_button = _make_picker("Dünya", Settings.world_quality, _on_world_selected)
+	line.add_child(_quality_button)
+	line.add_child(_world_button)
+	row.add_child(center(line, SLIDER_WIDTH))
 	column.add_child(row)
+
+
+func _make_picker(prefix: String, selected: int, handler: Callable) -> OptionButton:
+	var button := OptionButton.new()
+	button.custom_minimum_size = Vector2(SLIDER_WIDTH * 0.5 - 6.0, SLIDER_HEIGHT)
+	button.focus_mode = Control.FOCUS_ALL
+	for level: int in range(WorldDetail.NAMES.size()):
+		button.add_item("%s %s" % [prefix, WorldDetail.level_name(level)], level)
+	button.selected = selected
+	button.item_selected.connect(handler)
+	return button
 
 
 func _on_quality_selected(index: int) -> void:
 	Settings.set_ground_quality(index)
+
+
+func _on_world_selected(index: int) -> void:
+	Settings.set_world_quality(index)
 
 
 func _add_slider(

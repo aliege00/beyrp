@@ -29,7 +29,8 @@ var characters: Array[NpcCharacter] = []
 
 ## Builds the crowd. [param apartments] comes from [CityBuilder] and holds the
 ## living room and bedroom centre of every apartment that was built.
-func build(apartments: Array[Dictionary]) -> Dictionary:
+## [param density] 0..1 thins the crowd on the lower world quality levels.
+func build(apartments: Array[Dictionary], density: float = 1.0) -> Dictionary:
 	var counts := {"walkers": 0, "tenants": 0, "by_zone": {}}
 	var seed_value := 5200
 	for zone: StringName in [&"city", &"suburb", &"forest", &"beach"]:
@@ -37,7 +38,7 @@ func build(apartments: Array[Dictionary]) -> Dictionary:
 		var per_route: Array = WALKERS[zone]
 		var made := 0
 		for index: int in range(mini(routes.size(), per_route.size())):
-			var count: int = per_route[index]
+			var count: int = maxi(1, roundi(float(per_route[index]) * clampf(density, 0.1, 1.0)))
 			for slot: int in range(count):
 				seed_value += 7
 				var points := _shifted_route(routes[index], float(slot) / float(count))
@@ -49,15 +50,16 @@ func build(apartments: Array[Dictionary]) -> Dictionary:
 				made += 1
 		counts["walkers"] = int(counts["walkers"]) + made
 		counts["by_zone"][zone] = made
-	counts["tenants"] = _tenants(apartments)
+	counts["tenants"] = _tenants(apartments, density)
 	return counts
 
 
-func _tenants(apartments: Array[Dictionary]) -> int:
+func _tenants(apartments: Array[Dictionary], density: float) -> int:
 	var made := 0
 	var seed_value := 8100
 	var index := 3
-	while index < apartments.size() and made < max_tenants:
+	var cap := maxi(1, roundi(float(max_tenants) * clampf(density, 0.1, 1.0)))
+	while index < apartments.size() and made < cap:
 		var flat: Dictionary = apartments[index]
 		var living: Vector3 = flat["living"]
 		var yaw: float = flat["yaw"]

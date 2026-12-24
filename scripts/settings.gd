@@ -23,6 +23,8 @@ var sfx_volume: float = 0.8
 var camera_sensitivity: float = 1.0
 ## Ground shader quality: 0 LOW, 1 MEDIUM, 2 HIGH (see [GroundQuality]).
 var ground_quality: int = GroundQuality.default_level()
+## World quality: 0 LOW, 1 MEDIUM, 2 HIGH (see [WorldDetail]).
+var world_quality: int = WorldDetail.default_level()
 
 
 func _ready() -> void:
@@ -47,6 +49,9 @@ func load_settings() -> void:
 		ground_quality = GroundQuality.clamp_level(
 			int(config.get_value(SECTION_VIDEO, "ground_quality", ground_quality))
 		)
+		world_quality = WorldDetail.clamp_level(
+			int(config.get_value(SECTION_VIDEO, "world_quality", world_quality))
+		)
 	_apply_audio()
 
 
@@ -57,6 +62,7 @@ func save_settings() -> void:
 	config.set_value(SECTION_AUDIO, "sfx", sfx_volume)
 	config.set_value(SECTION_CAMERA, "sensitivity", camera_sensitivity)
 	config.set_value(SECTION_VIDEO, "ground_quality", ground_quality)
+	config.set_value(SECTION_VIDEO, "world_quality", world_quality)
 	var error := config.save(config_path)
 	if error != OK:
 		push_error("Settings: could not write %s (error %d)" % [config_path, error])
@@ -86,6 +92,11 @@ func set_camera_sensitivity(value: float) -> void:
 
 func set_ground_quality(value: int) -> void:
 	ground_quality = GroundQuality.clamp_level(value)
+	save_settings()
+
+
+func set_world_quality(value: int) -> void:
+	world_quality = WorldDetail.clamp_level(value)
 	save_settings()
 
 
