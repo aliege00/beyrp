@@ -95,6 +95,7 @@ func create_world() -> bool:
 		_show_message(TEXT_NO_SLOT)
 		return false
 	values["created_at"] = int(Time.get_unix_time_from_system())
+	values["character_profile"] = ProfileStore.for_save()
 	if not SaveManager.save_slot(SaveManager.pending_slot, values):
 		_show_message(TEXT_WRITE_FAILED)
 		return false

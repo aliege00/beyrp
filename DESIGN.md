@@ -281,11 +281,18 @@ child. It stays only as a fallback for a checkout without the GLB.
 - Mobile: one material per body part, no SSS, no shadows in the menu. Hair is a
   solid mesh, so alpha-clip is not needed yet; if hair cards replace it, one
   alpha-clip material with `alpha_scissor_threshold` is the plan.
-- Open: shared texture atlas for NPCs (today each NPC has its own 512 skin,
-  eye, brow, lash and hair textures), and more clothes. The first clothing pass
-  is done: `scripts/npc/npc_outfit.gd` adds a top, a bottom, sleeves and a hat
-  as cylinders that follow the bones. The bodies have no animation clips, so
-  `scripts/npc/npc_character.gd` makes the walk from the leg and arm bones.
+- Done since: the modular wardrobe. Four MPFB bodies, 18 real garments from
+  the CC0 MakeHuman packs, a tintable fabric library, a catalog with colour and
+  pattern variants, a live customization screen and the character profile
+  (`docs/characters/WARDROBE.md`). A garment hides the skin under it with the
+  body region shader, and the crowd uses one cloth material and one fabric
+  atlas. The old cylinder clothing in `scripts/npc/npc_outfit.gd` is gone.
+- Open: shared skin and face atlas for the crowd (each person still has its own
+  body, eye, brow, lash and hair textures), and merged crowd meshes. The crowd
+  now costs 10 skinned meshes per person, so the cold LOW world build reached
+  5.5 s on this VM, 0.5 s over the 5 s goal. The measured numbers are in
+  `docs/world/STATS.md`; merging a person's garments into one skinned mesh is
+  the next optimisation.
 
 ## 9. Findings from the reference repos (design input)
 

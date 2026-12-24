@@ -95,7 +95,7 @@ func _spawn(
 	npc.name = "Npc_%s_%d" % [zone, seed_value]
 	npc.cull_distance = cull
 	add_child(npc)
-	npc.setup(seed_value % NpcCharacter.MODELS.size(), zone, points, seed_value)
+	npc.setup(seed_value % NpcCharacter.MODEL_COUNT, zone, points, seed_value)
 	npc.add_to_group("npc")
 	characters.append(npc)
 	return npc

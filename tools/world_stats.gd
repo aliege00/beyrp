@@ -79,6 +79,7 @@ func _measure(level: int) -> Dictionary:
 		"totals": totals,
 		"materials": all_materials.size(),
 		"npc": npc,
+		"npc_count": world.stats.get("npcs", {}),
 		"views": views,
 		"shadows": shadows,
 		"nodes": _count_nodes(world),
@@ -346,10 +347,21 @@ func _write(reports: Array[Dictionary]) -> void:
 			]
 		)
 		var npc: Dictionary = report["npc"]
+		var counts: Dictionary = report.get("npc_count", {})
+		var people := int(counts.get("walkers", 0)) + int(counts.get("tenants", 0))
 		text += (
-			"NPC crowd: %d meshes, %d triangles, %d surfaces.\n\n"
-			% [npc["meshes"], npc["triangles"], npc["surfaces"]]
+			"NPC crowd: %d people, %d meshes, %d triangles, %d surfaces.\n\n"
+			% [people, npc["meshes"], npc["triangles"], npc["surfaces"]]
 		)
+		if people > 0:
+			text += (
+				"Per person: %.0f meshes, %.0f triangles, %.1f draw calls.\n\n"
+				% [
+					float(npc["meshes"]) / float(people),
+					float(npc["triangles"]) / float(people),
+					float(npc["surfaces"]) / float(people),
+				]
+			)
 		text += "| Camera place | Meshes in view | Triangles in view | Draw calls |\n"
 		text += "|---|---:|---:|---:|\n"
 		for view: Dictionary in report["views"]:

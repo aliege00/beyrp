@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
-[ext_resource type="PackedScene" path="res://assets/characters/hero/hero_game.glb" id="2_hero"]
+[ext_resource type="PackedScene" path="res://scenes/modular_character.tscn" id="2_hero"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_player"]
 radius = 0.35

@@ -2,19 +2,19 @@ class_name MenuCharacter
 extends Node3D
 ## The character that poses on the main menu.
 ##
-## The real model is `res://assets/characters/hero/hero_high.glb`, built from
-## MPFB by `tools/blender/build_character.py`. The pose is a real clip from the
-## Quaternius Universal Animation Library, retargeted onto the MPFB skeleton by
-## `tools/retarget_animations.tscn`: the idle loop at 80% speed, so the weight
-## shift reads as calm, plus a very slow sway of the whole body. No bone is
-## posed by hand here.
+## The body, hair and clothes come from the modular wardrobe
+## (`assets/characters/wardrobe/`), built by `tools/blender/build_wardrobe.py`
+## from MPFB2 and the CC0 MakeHuman asset packs. The look is the profile the
+## player saved in the customization screen, so the menu shows the same clothes
+## as the game. The pose is a real clip from the Quaternius Universal Animation
+## Library, retargeted onto the MPFB skeleton: the idle loop at 80% speed, so
+## the weight shift reads as calm, plus a very slow sway of the whole body.
 ##
-## The eyes close with the `Blink` shape key that the builder writes into the
-## GLB. Scratching plays the library's `Interact` clip, because the free
-## Standard set has no scratch clip. When the file is missing, the old
-## primitive placeholder is built instead, so the menu never breaks.
+## The eyes close with the `Blink` shape key that the body builder writes into
+## the GLB. Scratching plays the library's `Interact` clip, because the free
+## Standard set has no scratch clip.
 
-const HERO_MODEL_PATH: String = "res://assets/characters/hero/hero_high.glb"
+const HERO_MODEL_PATH: String = "res://assets/characters/wardrobe/body_male_athletic_high.glb"
 const BLINK_SHAPE: String = "Blink"
 
 const BLINK_SECONDS: float = 0.16
@@ -28,12 +28,13 @@ const IDLE_SPEED: float = 0.8
 const SWAY_DEGREES: float = 1.6
 const SWAY_SECONDS: float = 11.0
 
+var character: ModularCharacter
 var _root: Node3D
 var _animator: CharacterAnimator
 var _skeleton: Skeleton3D
+var _blink_mesh: MeshInstance3D
+var _blink_index: int = -1
 var _eyes: Array[MeshInstance3D] = []
-var _blink_meshes: Array[MeshInstance3D] = []
-var _blink_indices: Array[int] = []
 var _blink_weight: float = 0.0
 var _time: float = 0.0
 var _blink_left: float = 0.0
@@ -51,11 +52,13 @@ func _ready() -> void:
 	_blink_timer = randf_range(BLINK_MIN_SECONDS, BLINK_MAX_SECONDS)
 	_scratch_timer = randf_range(SCRATCH_MIN_SECONDS, SCRATCH_MAX_SECONDS)
 	play_idle()
+	if not ProfileStore.changed.is_connected(_on_profile_changed):
+		ProfileStore.changed.connect(_on_profile_changed)
 
 
 ## True when the real model is in the scene and has the blink shape key.
 func has_blink_shape() -> bool:
-	return not _blink_indices.is_empty()
+	return _blink_index >= 0
 
 
 ## True when a retargeted clip is playing, so the tests can see the real pose.
@@ -127,19 +130,39 @@ func _on_gesture_finished(_clip: StringName) -> void:
 	play_idle()
 
 
-## Loads the GLB under a Rig node, so the sway turns the whole body.
-func _build_model() -> void:
-	if not ResourceLoader.exists(HERO_MODEL_PATH):
+## The profile changed in the customization screen: show the new look at once.
+func _on_profile_changed() -> void:
+	if _root == null:
 		return
+	for child: Node in _root.get_children():
+		child.queue_free()
+	character = ModularCharacter.new()
+	character.name = "Character"
+	_root.add_child(character)
+	if not character.build(ProfileStore.profile, true, false):
+		return
+	_skeleton = character.skeleton
+	_collect_blink(character.body_mesh)
+	if _animator != null:
+		_animator.skeleton = _skeleton
+		play_idle()
+
+
+## Loads the modular body under a Rig node, so the sway turns the whole body.
+func _build_model() -> void:
 	var scene := load(HERO_MODEL_PATH) as PackedScene
 	if scene == null:
 		return
 	_root = Node3D.new()
 	_root.name = "Rig"
 	add_child(_root)
-	_root.add_child(scene.instantiate())
-	_skeleton = _find_skeleton(_root)
-	_collect_blink(_root)
+	character = ModularCharacter.new()
+	character.name = "Character"
+	_root.add_child(character)
+	if not character.build(ProfileStore.profile, true, false):
+		return
+	_skeleton = character.skeleton
+	_collect_blink(character.body_mesh)
 	if _skeleton != null:
 		_animator = CharacterAnimator.new()
 		_animator.name = "Animator"
@@ -147,32 +170,19 @@ func _build_model() -> void:
 		_animator.setup(_skeleton, false)
 
 
-func _find_skeleton(node: Node) -> Skeleton3D:
-	if node is Skeleton3D:
-		return node as Skeleton3D
-	for child: Node in node.get_children():
-		var found := _find_skeleton(child)
-		if found != null:
-			return found
-	return null
-
-
-## Shape keys live on the skinned mesh, not on the skeleton.
-func _collect_blink(node: Node) -> void:
-	if node is MeshInstance3D:
-		_read_blink_shape(node as MeshInstance3D)
-	for child: Node in node.get_children():
-		_collect_blink(child)
-
-
-func _read_blink_shape(instance: MeshInstance3D) -> void:
+## Shape keys live on the body mesh, not on the skeleton.
+func _collect_blink(instance: MeshInstance3D) -> void:
+	_blink_mesh = null
+	_blink_index = -1
+	if instance == null:
+		return
 	var array_mesh := instance.mesh as ArrayMesh
 	if array_mesh == null:
 		return
 	for index: int in range(array_mesh.get_blend_shape_count()):
 		if array_mesh.get_blend_shape_name(index) == BLINK_SHAPE:
-			_blink_meshes.append(instance)
-			_blink_indices.append(index)
+			_blink_mesh = instance
+			_blink_index = index
 			return
 
 
@@ -180,9 +190,8 @@ func _read_blink_shape(instance: MeshInstance3D) -> void:
 func _animate_blink(delta: float) -> void:
 	var target := 1.0 if _blink_left > BLINK_SECONDS * 0.5 else 0.0
 	_blink_weight = move_toward(_blink_weight, target, delta * 12.0)
-	for slot: int in range(_blink_indices.size()):
-		_blink_meshes[slot].set_blend_shape_value(_blink_indices[slot], _blink_weight)
-	if not _blink_indices.is_empty():
+	if _blink_mesh != null and _blink_index >= 0:
+		_blink_mesh.set_blend_shape_value(_blink_index, _blink_weight)
 		return
 	for eye: MeshInstance3D in _eyes:
 		eye.scale.y = lerpf(1.0, 0.12, _blink_weight)

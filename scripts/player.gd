@@ -36,13 +36,14 @@ func _ready() -> void:
 
 
 ## Gives the body the real humanoid clips. The model is already turned around
-## in `scenes/player.tscn`: the hero mesh looks along +Z, the player turns
-## along -Z.
+## in `scenes/player.tscn`: the body looks along +Z, the player turns along -Z.
+## The visible player is the modular body and the clothes of the profile.
 func _build_animator() -> void:
-	var model := get_node_or_null("Model") as Node3D
+	var model := get_node_or_null("Model") as ModularCharacter
 	if model == null:
 		return
-	var skeleton := _find_skeleton(model)
+	model.build(ProfileStore.profile, false, false)
+	var skeleton := model.skeleton
 	if skeleton == null:
 		return
 	_animator = CharacterAnimator.new()

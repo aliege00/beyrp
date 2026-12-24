@@ -125,9 +125,11 @@ Did not see, and could not check here:
 - The brief is its own ring mesh (32 × 8 quads) shrink-wrapped onto the hips, so
   the hems are straight and closed. It has no leg openings: a boxer brief, not a
   tailored garment.
-- No clothes yet. `region_arms`, `region_torso` and `region_legs` vertex groups
-  exist only in the `.blend` (glTF has no free vertex groups), for a later
-  clothes pass.
+- The clothes pass is done: `docs/characters/WARDROBE.md` describes the four
+  modular bodies, 18 garments, the fabric library, the catalog and the
+  customization screen. The hero files in this folder stay as the first model;
+  the game now loads `assets/characters/wardrobe/body_*` and the catalog
+  garments, and the crowd uses them too.
 
 ## Licenses
 

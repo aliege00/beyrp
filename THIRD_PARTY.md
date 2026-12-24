@@ -111,6 +111,8 @@ linked code, and the base mesh and targets it builds them from are CC0 (below).
 | Source | License | Verified |
 |---|---|---|
 | MakeHuman system assets (`makehuman_system_assets_cc0.zip`, 280 MB) via `files.makehumancommunity.org/asset_packs/makehuman_system_assets/` | **CC0** (the file name says it and the pack page lists CC0) | pack page, 2026-12-22. Installed into MPFB's user data folder, **not committed**. |
+| MakeHuman asset packs `shirts01`, `pants01`, `skirts01`, `suits01`, `shoes01`, `underwear01` (`*_cc0.zip`) via `files2.makehumancommunity.org/asset_packs/` | **CC0** | pack pages and the `license` field of each pack's JSON, 2026-12-24. Installed into MPFB's user data folder, **not committed**. `shoes01` holds one CC-BY item (`culturalibre_heroine_boots_4`) which is **not used**. |
+| ambientCG `Fabric030`, `Fabric066`, `Fabric062`, `Fabric026`, `Leather011` (1K JPG zips) | **CC0 1.0** | ambientCG licence page, 2026-12-24. The zips stay in `assets/textures/fabric/raw/` (gitignored); `tools/build_fabric_textures.py` writes the 512² grey albedo, normal and ORM maps and a 1024 × 1536 atlas. Each fabric folder has a `source.json` with the URL and licence. |
 | `assets/characters/**` (hero, 8 NPCs, bone map) | Made here with MPFB from the CC0 base mesh and CC0 system assets | Renders and reports in `docs/renders/`, numbers in `docs/characters/README.md` |
 |---|---|---|
 | Kenney (City Kits, Car Kit, Blaster Kit) | CC0, no credit | kenney.nl support page: "all game assets on the asset pages are public domain licensed (CC0)" |

@@ -15,19 +15,21 @@ not measurable without a GPU.
 
 ## Quality LOW
 
-Build: **3.67 s**, 7219 nodes, 65 physics bodies.
+Build: **5.13 s**, 7286 nodes, 65 physics bodies.
 
 | Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |
 |---|---:|---:|---:|---:|---:|
-| Şehir | 549 | 369768 | 549 | 52 | 28.5 |
-| Müstakil | 589 | 146736 | 589 | 60 | 10.0 |
-| Orman | 697 | 341494 | 697 | 79 | 24.3 |
-| Plaj | 273 | 48421 | 273 | 47 | 2.7 |
+| Şehir | 561 | 451231 | 561 | 48 | 31.2 |
+| Müstakil | 596 | 264038 | 596 | 49 | 13.9 |
+| Orman | 709 | 534544 | 709 | 66 | 30.7 |
+| Plaj | 278 | 121070 | 278 | 39 | 5.1 |
 | Deniz | 47 | 5286 | 47 | 8 | 0.4 |
-| Dağ | 181 | 16949 | 181 | 27 | 0.8 |
-| **Total** | **2336** | **928654** | **2336** | **92** | **66.7** |
+| Dağ | 185 | 66818 | 185 | 25 | 2.4 |
+| **Total** | **2376** | **1442987** | **2376** | **118** | **83.9** |
 
-NPC crowd: 243 meshes, 162360 triangles, 243 surfaces.
+NPC crowd: 27 people, 283 meshes, 676693 triangles, 283 surfaces.
+
+Per person: 10 meshes, 25063 triangles, 10.5 draw calls.
 
 | Camera place | Meshes in view | Triangles in view | Draw calls |
 |---|---:|---:|---:|
@@ -43,23 +45,25 @@ Shadow pass, same places (the sun draws these again):
 | Orman | 46 | 13960 | 46 |
 | Plaj | 36 | 5740 | 36 |
 
-Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.57, müstakil evler 0.73, orman 0.60, plaj 0.13, park, dağ ve sokak 0.07, mesh birleştirme 0.39, NPC 0.15.
+Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.97, müstakil evler 0.87, orman 0.70, plaj 0.14, park, dağ ve sokak 0.08, mesh birleştirme 0.40, NPC 0.95.
 
 ## Quality MEDIUM
 
-Build: **2.80 s**, 7385 nodes, 65 physics bodies.
+Build: **3.56 s**, 7476 nodes, 65 physics bodies.
 
 | Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |
 |---|---:|---:|---:|---:|---:|
-| Şehir | 569 | 381885 | 569 | 64 | 28.9 |
-| Müstakil | 589 | 146740 | 589 | 55 | 10.1 |
-| Orman | 760 | 383568 | 760 | 79 | 25.6 |
-| Plaj | 278 | 54180 | 278 | 52 | 2.9 |
+| Şehir | 582 | 496745 | 582 | 53 | 32.8 |
+| Müstakil | 596 | 265779 | 596 | 49 | 13.9 |
+| Orman | 781 | 704771 | 781 | 82 | 36.5 |
+| Plaj | 289 | 153302 | 289 | 39 | 6.2 |
 | Deniz | 47 | 5286 | 47 | 8 | 0.4 |
-| Dağ | 193 | 23178 | 193 | 34 | 1.0 |
-| **Total** | **2436** | **994837** | **2436** | **92** | **68.9** |
+| Dağ | 194 | 71066 | 194 | 26 | 2.6 |
+| **Total** | **2489** | **1696949** | **2489** | **143** | **92.5** |
 
-NPC crowd: 343 meshes, 228543 triangles, 343 surfaces.
+NPC crowd: 38 people, 396 meshes, 930655 triangles, 396 surfaces.
+
+Per person: 10 meshes, 24491 triangles, 10.4 draw calls.
 
 | Camera place | Meshes in view | Triangles in view | Draw calls |
 |---|---:|---:|---:|
@@ -72,26 +76,28 @@ Shadow pass, same places (the sun draws these again):
 | Camera place | Shadow casters | Triangles | Draw calls |
 |---|---:|---:|---:|
 | Şehir merkezi | 69 | 62908 | 69 |
-| Orman | 83 | 28485 | 83 |
+| Orman | 84 | 46271 | 84 |
 | Plaj | 61 | 8638 | 61 |
 
-Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.27, müstakil evler 0.56, orman 0.46, plaj 0.10, park, dağ ve sokak 0.05, mesh birleştirme 0.24, NPC 0.11.
+Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.59, müstakil evler 0.68, orman 0.65, plaj 0.12, park, dağ ve sokak 0.06, mesh birleştirme 0.28, NPC 0.16.
 
 ## Quality HIGH
 
-Build: **2.80 s**, 7524 nodes, 65 physics bodies.
+Build: **3.69 s**, 7631 nodes, 65 physics bodies.
 
 | Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |
 |---|---:|---:|---:|---:|---:|
-| Şehir | 590 | 394043 | 590 | 64 | 29.3 |
-| Müstakil | 603 | 158565 | 603 | 65 | 10.5 |
-| Orman | 790 | 401766 | 790 | 79 | 26.2 |
-| Plaj | 294 | 66109 | 294 | 51 | 3.3 |
+| Şehir | 603 | 559128 | 603 | 58 | 34.7 |
+| Müstakil | 616 | 295943 | 616 | 56 | 15.1 |
+| Orman | 813 | 786849 | 813 | 90 | 39.1 |
+| Plaj | 308 | 170014 | 308 | 48 | 6.9 |
 | Deniz | 47 | 5286 | 47 | 8 | 0.4 |
-| Dağ | 197 | 23391 | 197 | 36 | 1.0 |
-| **Total** | **2521** | **1049160** | **2521** | **92** | **70.7** |
+| Dağ | 194 | 77387 | 194 | 29 | 2.8 |
+| **Total** | **2581** | **1894607** | **2581** | **163** | **99.1** |
 
-NPC crowd: 428 meshes, 282866 triangles, 428 surfaces.
+NPC crowd: 47 people, 488 meshes, 1128313 triangles, 488 surfaces.
+
+Per person: 10 meshes, 24007 triangles, 10.4 draw calls.
 
 | Camera place | Meshes in view | Triangles in view | Draw calls |
 |---|---:|---:|---:|
@@ -104,10 +110,10 @@ Shadow pass, same places (the sun draws these again):
 | Camera place | Shadow casters | Triangles | Draw calls |
 |---|---:|---:|---:|
 | Şehir merkezi | 91 | 75794 | 91 |
-| Orman | 115 | 43659 | 115 |
+| Orman | 118 | 93487 | 118 |
 | Plaj | 65 | 9552 | 65 |
 
-Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.30, müstakil evler 0.54, orman 0.47, plaj 0.09, park, dağ ve sokak 0.05, mesh birleştirme 0.20, NPC 0.13.
+Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.68, müstakil evler 0.67, orman 0.59, plaj 0.11, park, dağ ve sokak 0.07, mesh birleştirme 0.37, NPC 0.17.
 
 ## Phone budget (LOW)
 
@@ -119,7 +125,7 @@ Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.01, şehir 1.30, 
 
 | Level | Worst triangles | Worst draw calls | Build s | Result |
 |---|---:|---:|---:|---|
-| LOW | 39324 | 63 | 3.67 | within budget |
-| MEDIUM | 77616 | 100 | 2.80 | within budget |
-| HIGH | 90502 | 132 | 2.80 | within budget |
+| LOW | 39324 | 63 | 5.13 | over budget |
+| MEDIUM | 77616 | 101 | 3.56 | within budget |
+| HIGH | 95965 | 135 | 3.69 | within budget |
 

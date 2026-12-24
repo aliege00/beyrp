@@ -91,9 +91,11 @@ table for all three levels is in `docs/world/STATS.md`.
 
 ## NPCs
 
-The people on the map are real character models, not boxes:
-`assets/characters/npc_man_*` and `npc_woman_*` (MPFB2 bodies, 53-bone
-skeleton, 5.8k triangles at LOD0).
+The people on the map are modular MPFB2 characters, not boxes:
+`assets/characters/wardrobe/body_*` (four body types, 53-bone skeleton, about
+9.6k triangles with the face parts) and real clothes from
+`resources/wardrobe_catalog.tres`. The old `npc_man_*` files remain for the
+older screenshots but the crowd no longer loads them.
 
 - `scripts/npc/npc_population.gd` spawns the crowd: 31 walkers on routes and
   16 tenants in apartments.
@@ -101,12 +103,14 @@ skeleton, 5.8k triangles at LOD0).
   streets in the city, both verges of the suburb street, the forest trail, the
   promenade and two lines on the wet sand. Every point is on a walkable strip,
   because NPCs have no physics body.
-- `scripts/npc/npc_outfit.gd` dresses each person with a top and a bottom that
-  follow the bones: a jacket and trousers in the city, a tank and shorts in the
-  houses and the forest, and a bikini or shorts and a tank at the beach.
-- `scripts/npc/npc_character.gd` walks, pauses and looks around. The models
-  carry no animation clips, so the walk cycle is made from four bones per leg
-  and arm with a sine swing, and the arms are rotated down from the A-pose.
+- `scripts/npc/npc_outfit.gd` picks garment ids from the wardrobe catalog by
+  zone: suits and shirts in the city, casual tops and shorts in the houses,
+  shorts and light tops at the beach, trousers and tops in the forest. The seed
+  picks the body, skin tone, hair, clothes, colour and pattern.
+- `scripts/npc/npc_character.gd` walks, pauses and looks around with the same
+  retargeted Quaternius clips the player uses. The crowd uses the garment LOD1
+  meshes and the shared fabric atlas material: 10 skinned meshes and about 10.5
+  draw calls per person. The exact crowd numbers are in `docs/world/STATS.md`.
 
 Each person hides and stops moving when the player is more than 130 m away
 (45 m for tenants, who stay in their flat). That keeps the draw-call cost of a
@@ -184,10 +188,10 @@ and an oxygen rule are part of the character pass, not this one.
 - Draw calls and frame time were not measured on a device. The CPU-side
   estimate is in `docs/world/STATS.md`; `docs/world/CHECKS.md` holds the
   headless mesh, material, floor and spawn checks.
-- The NPC walk cycle and the clothing positions were checked by numbers only:
-  the pieces sit at the expected bone heights and the person moves at the set
-  speed. Whether the arms and legs swing the right way, and whether the
-  clothes look right, needs eyes on the screen.
+- The NPC walk cycle and the clothes were checked by numbers only: the crowd
+  builds, every garment is inside its triangle budget and every person has an
+  outfit. Whether the clothes fit and the walk reads right needs eyes on the
+  screen. See `docs/characters/WARDROBE.md`.
 - NPCs have no physics body and no collision with the player. The routes are
   laid on sidewalks and paths, so they should not walk into a wall.
 - The 766k-triangle total is above the per-frame design budget if the camera

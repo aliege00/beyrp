@@ -1,0 +1,270 @@
+# Wardrobe — modular bodies, clothes and the character profile
+
+This round adds the modular character: four adult bodies, separate clothing
+meshes on one skeleton, a tintable fabric library, a catalog with colour and
+pattern variants, a live customization screen, and real clothes on the crowd.
+No new world content.
+
+Everything is built from **MPFB2** and **CC0 MakeHuman asset packs**. No
+garment is modelled from primitives. The one exception is the male inner base:
+it is the same shrink-wrapped ring mesh the hero already used, kept because no
+male underwear asset exists in the CC0 packs.
+
+## What was built
+
+| Piece | Files | Where |
+|---|---|---|
+| Four bodies (male/female × athletic/normal), high and game | 8 GLB | `assets/characters/wardrobe/body_*` |
+| Second head shape per gender (B) | 2 GLB | `assets/characters/wardrobe/head_*_b.glb` |
+| Four hair styles per gender | 8 GLB | `assets/characters/wardrobe/hair_*` |
+| Clothes, LOD0 and LOD1 | 18 items, 28 GLB | `assets/characters/wardrobe/*.glb` |
+| Fabric texture library, 512² | 5 sets + 3 atlas maps | `assets/textures/fabric/` |
+| Wardrobe catalog | 1 resource | `resources/wardrobe_catalog.tres` |
+| Body mask, cloth tint and crowd atlas shaders | 3 shaders | `assets/shaders/` |
+| Profile store (autoload) | 1 script | `scripts/profile_store.gd` |
+| Modular assembly | 3 scripts | `scripts/wardrobe/` |
+| Customization screen | 1 screen | `scripts/menu/customize_screen.gd` |
+| Build scripts | 3 | `tools/blender/build_wardrobe.py`, `tools/build_fabric_textures.py`, `tools/build_wardrobe_catalog.gd` |
+| Definitions | 2 JSON | `characters/wardrobe/bodies.json`, `characters/wardrobe/garments.json` |
+| Test | 1 | `test/test_wardrobe.gd` |
+
+## Bodies
+
+Four MPFB bodies, one per body type. Each has the MPFB `game_engine` rig,
+53 bones, the same A-pose rest. All parts of all bodies use that one skeleton,
+so a garment fitted to the male normal body can be worn by the male athletic
+body: the skin follows the bones.
+
+| Body | Height | High tris | Game tris (body + eyes, brows, lashes) |
+|---|---:|---:|---:|
+| male_athletic | 1.782 m | 29 356 | 9 600 |
+| male_normal | 1.551 m | 29 356 | 9 600 |
+| female_normal | 1.623 m | 29 356 | 9 600 |
+| female_athletic | 1.684 m | 29 356 | 9 600 |
+
+The high mesh is the menu body; the game mesh decimates the body to 7 000
+triangles and keeps the eyes, brows and lashes. The body carries a `Region`
+vertex colour with five values: head, torso, arms, thighs, calves. The
+`body_mask.gdshader` discards a region when a garment covers it, so one body
+mesh hides the skin under a shirt without a second body or extra draw call.
+Bone names and the bone map are unchanged: the retargeted clips still play.
+
+## Clothes
+
+| Id | Name | Slot | Gender | Source asset | Tris | LOD1 | Budget |
+|---|---|---|---|---:|---:|---:|---:|
+| tee | T-shirt | top | both | toigo_basic_tucked_t-shirt | 2 500 | 1 375 | 2 500 |
+| polo | Polo | top | male | namuhekam_male_polo_shirt | 2 497 | 1 374 | 2 500 |
+| sweater | Sweater | top | male | toigo_fisherman_sweater | 2 500 | 1 375 | 2 500 |
+| blouse | T-shirt, women's fit | top | female | joepal_crude_t-shirt_female | 2 068 | 1 375 | 2 500 |
+| shorts | Shorts | bottom | both | cortu_jeans_shorts | 500 | 500 | 2 000 |
+| pants | Trousers | bottom | both | toigo_wool_pants | 1 999 | 1 100 | 2 000 |
+| cargo | Jeans | bottom | male | cortu_cargo_pants | 392 | 392 | 2 000 |
+| skirt | Skirt | bottom | female | toigo_tiered_mini_skirt | 1 999 | 1 099 | 2 000 |
+| skirt_long | Long skirt | bottom | female | toigo_long_full_skirt | 2 000 | 1 100 | 2 000 |
+| suit_tie | Suit, tie | outfit | male | toigo_male_suit_tie_and_jacket | 4 999 | 2 749 | 5 000 |
+| suit_open | Suit, no tie | outfit | male | toigo_male_suit_3 | 4 999 | 2 749 | 5 000 |
+| suit_female | Women's suit | outfit | female | toigo_female_suit_2 | 5 000 | 2 750 | 5 000 |
+| shoes_classic | Classic shoes | feet | both | shoes01 | 1 000 | 550 | 1 000 |
+| shoes_sport | Sport shoes | feet | both | shoes02 | 999 | 550 | 1 000 |
+| flats | Ballet flats | feet | female | toigo_ballet_flats | 1 000 | 549 | 1 000 |
+| brief | Male inner base | underwear | male | own mesh (shrink-wrapped ring) | 1 000 | 550 | 1 000 |
+| panties | Women's briefs | underwear | female | wolgade_female_panties_01 | 999 | 550 | 1 000 |
+| bra | Bra | underwear | female | wolgade_female_top_01 | 1 000 | 550 | 1 000 |
+
+Every garment is inside its budget, and LOD1 is 55 % of LOD0. The unisex
+pieces build one mesh per body (`tee_male.glb`, `tee_female.glb`), so the fit
+follows the chest and hips of each sex. Items that exist for one sex only keep
+one file.
+
+The cut is real geometry. A shirt's sleeves end where the asset ends; shorts
+are the CC0 shorts asset, not a cut-down tube. `shorten()` exists in the
+builder for a future asset that needs a cut, but no garment uses it today.
+
+## Texture library
+
+Five ambientCG CC0 sets: cotton (Fabric030), denim (Fabric066), wool
+(Fabric062), sports knit (Fabric026) and leather (Leather011). Each is
+512 × 512: a **grey albedo**, a normal map and one ORM map (AO in R, roughness
+in G, metal in B). `tools/build_fabric_textures.py` makes the grey albedo from
+the colour map, so the shader tint alone gives the colour.
+
+The cloth shader draws the patterns itself, at no extra texture cost:
+
+| Pattern | Look |
+|---|---|
+| plain | grey fabric and tint |
+| stripes | broad stripes |
+| checks | two stripe directions |
+| pinstripe | thin lines |
+| wash | uneven denim tone |
+| print | own abstract print: rings and a soft wave. No brand, logo, person or copied image. |
+
+Variant counts: T-shirt 12 colours × 4 patterns, shorts 6, trousers 6, suit 6,
+shoes 5, underwear 6. The colours and pattern names are in
+`tools/build_wardrobe_catalog.gd`; one command rewrites the catalog.
+
+The crowd uses one material: `cloth_atlas.gdshader` samples a 1024 × 1536
+atlas (five tiles of 512², albedo + normal + ORM) and takes tile, tint and
+pattern from instance uniforms. A street of people shares one cloth material.
+
+## Customization screen
+
+`scenes/menu/customize.tscn` is no longer a "soon" label. It has a live 3D
+preview on a `SubViewport` and cycles for:
+
+- gender (male/female), body (athletic/normal), skin tone (6), hair style (4),
+  hair colour (6), head shape (A/B);
+- each clothing slot (underwear, top, bottom, outfit, feet) with the piece,
+  the colour and the pattern;
+- drag on the preview to turn the character.
+
+Every click calls `ProfileStore.apply()`, which repairs the values, writes
+`user://character_profile.json` and emits `changed`. The main menu character
+listens to that signal and rebuilds, so it shows the new look the next time it
+is on screen. A world created afterwards copies the profile into the slot
+record as `character_profile` next to the SaveManager `version` field. A save
+without a profile (or with a damaged one) falls back to the live profile or the
+defaults; nothing crashes.
+
+A character never appears in skin only: the profile validator always puts on
+an inner base, and a top and a bottom (or an outfit) when the slot is empty.
+
+## NPCs
+
+`NpcOutfit` no longer builds cylinders and cones. It picks ids from the
+catalog by zone: city suits and shirts, casual tops and shorts in the houses,
+shorts and light tops at the beach, trousers and tops in the forest. A seed
+picks the body, skin tone, hair, clothes, colour and pattern.
+
+`NpcCharacter` builds a `ModularCharacter` with the shared crowd material and
+keeps the Quaternius walk and sit clips, the speed-matched walk and the 4 Hz
+pose update above 45 m. The old `_dress` and `_update_clothing` box code is
+gone. Crowd counts and draw calls are measured in `docs/world/STATS.md`
+(47 people: 31 walkers + 16 tenants).
+
+## How to rebuild
+
+```bash
+cd ~/tools/blender-5.3.1-linux-x64   # MPFB2 and the CC0 packs installed
+blender -b --python tools/blender/build_wardrobe.py -- all
+python3 tools/build_fabric_textures.py          # add --fetch for the zips
+godot --headless --path . --editor --quit       # import the new GLBs
+godot --headless --path . tools/build_wardrobe_catalog.tscn
+tools/check.sh
+```
+
+The asset packs are installed into MPFB's user data folder, not committed:
+`makehuman_system_assets_cc0.zip`, `shirts01_cc0.zip`, `pants01_cc0.zip`,
+`skirts01_cc0.zip`, `suits01_cc0.zip`, `shoes01_cc0.zip`,
+`underwear01_cc0.zip`. The 1K ambientCG zips stay in
+`assets/textures/fabric/raw/`, which is gitignored.
+
+## Licenses
+
+| Source | License | Used for | Credit needed |
+|---|---|---|---|
+| MakeHuman system assets | CC0 | bodies, skins, eyes, hair, brows, lashes, six shoe assets | no |
+| shirts01 | CC0 | T-shirt, polo, sweater, blouse | no |
+| pants01 | CC0 | shorts, trousers, jeans | no |
+| skirts01 | CC0 | skirts | no |
+| suits01 | CC0 | three suits | no |
+| shoes01 | CC0 (one CC-BY item **not used**) | classic and sport shoes, flats | no |
+| underwear01 | CC0 | women's briefs and bra | no |
+| ambientCG Fabric030/066/062/026, Leather011 | CC0 1.0 | fabric albedo, normal, ORM | no |
+| Male brief mesh | own work | male inner base | no |
+
+No CC-BY asset is in the game, so the in-game credit list does not grow. The
+full versions and source pages are in `THIRD_PARTY.md`.
+
+## Renders
+
+Six looks are rendered from the exported game GLBs with
+`tools/blender/render_wardrobe.py`, three views each (front, three-quarter,
+side), 700 px, 12 Cycles CPU samples:
+
+| Folder | Files | What it shows |
+|---|---|---|
+| `docs/renders/wardrobe/body_male/` | 3 | the male athletic game body in A-pose |
+| `docs/renders/wardrobe/body_female/` | 3 | the female normal game body |
+| `docs/renders/wardrobe/dressed_male/` | 3 | male normal body + T-shirt + trousers + sport shoes |
+| `docs/renders/wardrobe/dressed_athletic/` | 3 | male athletic body + T-shirt + shorts + sport shoes |
+| `docs/renders/wardrobe/dressed_female/` | 3 | female normal body + women's T-shirt + skirt + flats |
+| `docs/renders/wardrobe/dressed_suit/` | 3 | male normal body + tie suit + classic shoes |
+
+The render replaces the materials with two clays (warm skin, light grey
+cloth), because the body's `Region` vertex colour is meant for the game shader
+and makes a plain glTF import look almost black. The renders judge the fit,
+the hems and the silhouette, not the final tint.
+
+## What I saw, and what I did not see
+
+Saw, in the renders:
+
+- the bodies are complete at rest: separate fingers and toes, no helper
+  geometry, no second LOD in the file;
+- the T-shirt sits on the chest, the sleeve ends on the upper arm, and the
+trousers reach the ankle; the shorts end on the thigh;
+- the tiered skirt sits on the hips with three clean layers;
+- the suit is one piece from collar to ankle, with the jacket over the chest;
+- the shoes are coarse: at 1 000 triangles the toe box is a lump. The foot
+  outline is still there, but this needs a better shoe asset or a bigger
+  budget;
+- the first render of the woman looked like a bra, because
+  `toigo_bodice-style_top` is a cropped bodice. It was replaced by a real
+  women's T-shirt (`joepal_crude_t-shirt_female`) and the renders were made
+  again;
+- a `dressed_athletic` render mixes the taller athletic body with garments
+  fitted to the normal body. At rest the two bind poses differ, so the shirt
+  looks short. In the game the garment follows the body's own skeleton, which
+  stretches it with the taller bones; that case is not visible in these
+  stills;
+- the Blender glTF importer adds a hidden `Icosphere` as a bone display shape.
+  It is not in the GLB (checked in the file's JSON: one mesh only), but it did
+  stretch the first render framing until the render script hid it.
+
+Saw, in the numbers:
+
+- 18 garments, every row inside its budget (table above);
+- four bodies at 53 bones, game body 9 600 triangles with its face parts;
+- five fabric sets at 512² with albedo, normal and ORM, and a 1024 × 1536
+  atlas;
+- the catalog with 12 t-shirt colours and 4 patterns, 6 colours for the
+  bottoms and the suits, 5 for the shoes;
+- `test/test_wardrobe.gd` builds a body, counts the attached pieces, checks the
+  covered torso bit, and builds a body from a profile full of bad ids.
+
+Did not see, and cannot check in this VM:
+
+- **no GPU and no display** here. No Godot frame was drawn. The body, the
+  clothes, the seams, the head B neck seam, the hair, the tint colours, the
+  patterns, the customization screen and the crowd were not looked at;
+- whether the shader compiles on the phone's Mobile renderer;
+- whether the garment fit reads well on every body type, especially the
+  athletic chest and hips;
+- whether the atlas UV gives the right fabric scale on each garment;
+- whether the crowd's one material really lowers draw calls on the phone.
+
+Please look at these on the phone:
+
+1. Customization screen: each slot, colour and pattern changes the preview;
+   drag turns the body; the six skin tones and four hair styles look natural.
+2. Body B head: neck seam under the chin and behind the ears.
+3. T-shirt, suit and skirt on both body types: shoulders, underarms, hems and
+   the crotch.
+4. The crowd: at least one person per zone with the right kind of clothes, no
+   bare body, no clothes floating off the hips.
+5. F3 monitor: draw calls near the city crowd; compare with the old 243–428
+   NPC surfaces in `docs/world/STATS.md`.
+
+## Still open
+
+- The male inner base is one ring mesh; it has no fly and no leg openings.
+- The hair is a solid MPFB mesh, not alpha cards, and its material is flat
+  tinted: no strand texture.
+- Shoes are fitted to the bare foot; a few assets may clip at the heel on the
+  widest body.
+- The head B mesh reuses the skin texture of the body, so the neck seam relies
+  on the shader and the collar of the clothes.
+- Female suits reuse the MPFB suit mesh with its own skirt/trouser shape; no
+  separate jacket slot.

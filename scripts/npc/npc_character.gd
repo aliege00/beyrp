@@ -1,8 +1,8 @@
 class_name NpcCharacter
 extends Node3D
-## One person on the map: a real character model from `assets/characters`, a
-## set of clothing pieces, a route to follow and the same retargeted humanoid
-## clips the player uses.
+## One person on the map: a modular body from `assets/characters/wardrobe`, the
+## clothes the catalog picks for the zone, a route to follow and the same
+## retargeted humanoid clips the player uses.
 ##
 ## The walk, idle and sit clips come from the Quaternius library through
 ## [CharacterAnimator]. The walk clip plays faster or slower to match the
@@ -15,23 +15,12 @@ extends Node3D
 
 enum Mode { WALK, PAUSE, SIT }
 
-const MODEL_DIR: String = "res://assets/characters/"
-## LOD0 game model per person. The first four are men, the last four women.
-const MODELS: Array[String] = [
-	"npc_man_28",
-	"npc_man_34",
-	"npc_man_45",
-	"npc_man_60",
-	"npc_woman_24",
-	"npc_woman_32",
-	"npc_woman_40",
-	"npc_woman_55",
-]
-const FEMALE_FROM: int = 4
 ## Above this distance the pose is advanced at [constant FAR_HZ] instead of
 ## every frame.
 const FAR_DISTANCE: float = 45.0
 const FAR_HZ: float = 4.0
+const FEMALE_FROM: int = 4
+const MODEL_COUNT: int = 8
 
 var walk_speed: float = 1.2
 var zone: StringName = &"city"
@@ -39,10 +28,9 @@ var mode: int = Mode.WALK
 var route: PackedVector3Array = PackedVector3Array()
 var cull_distance: float = 130.0
 var sit_yaw: float = 0.0
+var character: ModularCharacter
 
 var _skeleton: Skeleton3D
-var _bones: Dictionary = {}
-var _parts: Array[Dictionary] = []
 var _animator: CharacterAnimator
 var _target: int = 1
 var _direction: int = 1
@@ -58,29 +46,22 @@ func setup(
 ) -> void:
 	zone = look_zone
 	walk_speed = 1.05 + fmod(float(seed_value) * 0.37, 0.45)
-	var body := MODELS[clampi(model_index, 0, MODELS.size() - 1)]
-	var packed := load("%s%s/%s_game.glb" % [MODEL_DIR, body, body]) as PackedScene
-	if packed == null:
-		push_warning("NpcCharacter: missing model %s" % body)
+	var female := model_index >= FEMALE_FROM
+	var profile := NpcOutfit.pick(zone, seed_value, female)
+	character = ModularCharacter.new()
+	character.name = "Character"
+	add_child(character)
+	if not character.build(profile, false, true, true):
+		push_warning("NpcCharacter: could not build the modular body")
 		return
-	var model := packed.instantiate()
-	model.name = "Body"
-	add_child(model)
-	_skeleton = _find_skeleton(model)
-	if _skeleton == null:
-		push_warning("NpcCharacter: model %s has no skeleton" % body)
-		return
-	_cache_bones()
-	var outfit := NpcOutfit.pick(zone, seed_value, model_index >= FEMALE_FROM)
-	_dress(outfit)
+	_skeleton = character.skeleton
 	if points.size() >= 2:
 		route = points
 		position = route[0]
 		_target = 1
 		_face_towards(route[_target])
 		_waits_left = 1 + seed_value % 2
-	_start_animation()
-	_update_clothing()
+		_start_animation()
 
 
 ## Stands still and looks around. [param yaw] is the facing angle.
@@ -123,7 +104,6 @@ func _process(delta: float) -> void:
 				_play(&"walk")
 		Mode.SIT:
 			pass
-	_update_clothing()
 
 
 func _walk(delta: float) -> void:
@@ -170,41 +150,6 @@ func _player_node() -> Node3D:
 	return _player
 
 
-func _cache_bones() -> void:
-	for name: String in [
-		"pelvis",
-		"spine_01",
-		"spine_02",
-		"spine_03",
-		"neck_01",
-		"head",
-		"upperarm_l",
-		"lowerarm_l",
-		"upperarm_r",
-		"lowerarm_r",
-		"thigh_l",
-		"calf_l",
-		"thigh_r",
-		"calf_r",
-	]:
-		var index := _skeleton.find_bone(name)
-		if index < 0:
-			continue
-		_bones[name] = index
-
-
-func _dress(outfit: NpcOutfit) -> void:
-	for part: Dictionary in outfit.parts():
-		var instance := MeshInstance3D.new()
-		instance.name = "Cloth_%s" % part["kind"]
-		instance.mesh = part["mesh"] as Mesh
-		instance.material_override = part["material"] as Material
-		instance.scale = part["scale"]
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		add_child(instance)
-		_parts.append({"node": instance, "kind": part["kind"]})
-
-
 func _start_animation() -> void:
 	_animator = CharacterAnimator.new()
 	_animator.name = "Animator"
@@ -242,63 +187,3 @@ func _update_animation_rate(delta: float, distance: float) -> void:
 		return
 	_animator.player.advance(_far_time)
 	_far_time = 0.0
-
-
-## Follows the bones with the clothing pieces. Each piece is a child of this
-## node, so the transform is built in local space.
-func _update_clothing() -> void:
-	if _skeleton == null:
-		return
-	var to_local := global_transform.affine_inverse() * _skeleton.global_transform
-	for part: Dictionary in _parts:
-		var node := part["node"] as MeshInstance3D
-		var kind: StringName = part["kind"]
-		match kind:
-			&"spine":
-				node.transform = Transform3D(Basis(), _bone_local("spine_02", to_local))
-			&"pelvis":
-				node.transform = Transform3D(Basis(), _bone_local("pelvis", to_local))
-			&"head":
-				node.transform = Transform3D(
-					Basis(), _bone_local("head", to_local) + Vector3(0.0, 0.12, 0.0)
-				)
-			&"arm_l":
-				node.transform = _limb_transform("upperarm_l", "lowerarm_l", 0.5, to_local)
-			&"arm_r":
-				node.transform = _limb_transform("upperarm_r", "lowerarm_r", 0.5, to_local)
-			&"leg_l":
-				node.transform = _limb_transform("thigh_l", "calf_l", 0.5, to_local)
-			&"leg_r":
-				node.transform = _limb_transform("thigh_r", "calf_r", 0.5, to_local)
-
-
-func _bone_local(bone: String, to_local: Transform3D) -> Vector3:
-	if not _bones.has(bone):
-		return Vector3.ZERO
-	var pose := _skeleton.get_bone_global_pose(_bones[bone]).origin
-	return to_local * pose
-
-
-## A limb piece sits halfway between two bones and points along them.
-func _limb_transform(
-	from_bone: String, to_bone: String, along: float, to_local: Transform3D
-) -> Transform3D:
-	if not _bones.has(from_bone) or not _bones.has(to_bone):
-		return Transform3D()
-	var start := to_local * _skeleton.get_bone_global_pose(_bones[from_bone]).origin
-	var end := to_local * _skeleton.get_bone_global_pose(_bones[to_bone]).origin
-	var delta := end - start
-	if delta.length_squared() < 0.0001:
-		return Transform3D(Basis(), start)
-	var point := start + delta * along
-	return Transform3D(Basis(Quaternion(Vector3.UP, delta.normalized())), point)
-
-
-func _find_skeleton(node: Node) -> Skeleton3D:
-	if node is Skeleton3D:
-		return node as Skeleton3D
-	for child: Node in node.get_children():
-		var found := _find_skeleton(child)
-		if found != null:
-			return found
-	return null
