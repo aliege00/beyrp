@@ -1,0 +1,466 @@
+{
+  "bodies": {
+    "male_athletic": {
+      "gender": "male",
+      "high_triangles": 29356,
+      "game_triangles": 9600,
+      "bones": 53,
+      "height_m": 1.782,
+      "regions": "head/torso/arms/thighs/calves",
+      "files": [
+        "body_male_athletic_high.glb",
+        "body_male_athletic_game.glb"
+      ]
+    },
+    "male_normal": {
+      "gender": "male",
+      "high_triangles": 29356,
+      "game_triangles": 9600,
+      "bones": 53,
+      "height_m": 1.551,
+      "regions": "head/torso/arms/thighs/calves",
+      "files": [
+        "body_male_normal_high.glb",
+        "body_male_normal_game.glb"
+      ]
+    },
+    "female_normal": {
+      "gender": "female",
+      "high_triangles": 29356,
+      "game_triangles": 9600,
+      "bones": 53,
+      "height_m": 1.623,
+      "regions": "head/torso/arms/thighs/calves",
+      "files": [
+        "body_female_normal_high.glb",
+        "body_female_normal_game.glb"
+      ]
+    },
+    "female_athletic": {
+      "gender": "female",
+      "high_triangles": 29356,
+      "game_triangles": 9600,
+      "bones": 53,
+      "height_m": 1.684,
+      "regions": "head/torso/arms/thighs/calves",
+      "files": [
+        "body_female_athletic_high.glb",
+        "body_female_athletic_game.glb"
+      ]
+    }
+  },
+  "heads": {
+    "male_b": {
+      "triangles": 8996
+    },
+    "female_b": {
+      "triangles": 8956
+    }
+  },
+  "hair": {
+    "male_short01": {
+      "triangles": 3678,
+      "file": "hair_male_short01.glb"
+    },
+    "male_bob01": {
+      "triangles": 8474,
+      "file": "hair_male_bob01.glb"
+    },
+    "male_ponytail01": {
+      "triangles": 5352,
+      "file": "hair_male_ponytail01.glb"
+    },
+    "male_afro01": {
+      "triangles": 2192,
+      "file": "hair_male_afro01.glb"
+    },
+    "female_short01": {
+      "triangles": 3678,
+      "file": "hair_female_short01.glb"
+    },
+    "female_bob01": {
+      "triangles": 8474,
+      "file": "hair_female_bob01.glb"
+    },
+    "female_ponytail01": {
+      "triangles": 5352,
+      "file": "hair_female_ponytail01.glb"
+    },
+    "female_afro01": {
+      "triangles": 2192,
+      "file": "hair_female_afro01.glb"
+    }
+  },
+  "garments": {
+    "tee": {
+      "name": "Ti\u015f\u00f6rt",
+      "gender": "unisex",
+      "slot": "top",
+      "source": "toigo_basic_tucked_t-shirt",
+      "license": "CC0",
+      "covers": [
+        "torso"
+      ],
+      "fabric": "cotton",
+      "budget": 2500,
+      "triangles": 2500,
+      "lod1_triangles": 1375,
+      "files": {
+        "male": "tee_male.glb",
+        "female": "tee_female.glb"
+      },
+      "lod1_files": {
+        "male": "tee_male_lod1.glb",
+        "female": "tee_female_lod1.glb"
+      }
+    },
+    "polo": {
+      "name": "Polo yaka",
+      "gender": "male",
+      "slot": "top",
+      "source": "namuhekam_male_polo_shirt",
+      "license": "CC0",
+      "covers": [
+        "torso"
+      ],
+      "fabric": "cotton",
+      "budget": 2500,
+      "triangles": 2497,
+      "lod1_triangles": 1374,
+      "files": {
+        "male": "polo.glb"
+      },
+      "lod1_files": {
+        "male": "polo_lod1.glb"
+      }
+    },
+    "sweater": {
+      "name": "Kazak",
+      "gender": "male",
+      "slot": "top",
+      "source": "toigo_fisherman_sweater",
+      "license": "CC0",
+      "covers": [
+        "torso",
+        "arms"
+      ],
+      "fabric": "wool",
+      "budget": 2500,
+      "triangles": 2500,
+      "lod1_triangles": 1375,
+      "files": {
+        "male": "sweater.glb"
+      },
+      "lod1_files": {
+        "male": "sweater_lod1.glb"
+      }
+    },
+    "shorts": {
+      "name": "\u015eort",
+      "gender": "unisex",
+      "slot": "bottom",
+      "source": "cortu_jeans_shorts",
+      "license": "CC0",
+      "covers": [
+        "thighs"
+      ],
+      "fabric": "denim",
+      "budget": 2000,
+      "triangles": 500,
+      "lod1_triangles": 500,
+      "files": {
+        "male": "shorts_male.glb",
+        "female": "shorts_female.glb"
+      },
+      "lod1_files": {
+        "male": "shorts_male_lod1.glb",
+        "female": "shorts_female_lod1.glb"
+      }
+    },
+    "pants": {
+      "name": "Pantolon",
+      "gender": "unisex",
+      "slot": "bottom",
+      "source": "toigo_wool_pants",
+      "license": "CC0",
+      "covers": [
+        "thighs",
+        "calves"
+      ],
+      "fabric": "wool",
+      "budget": 2000,
+      "triangles": 1999,
+      "lod1_triangles": 1100,
+      "files": {
+        "male": "pants_male.glb",
+        "female": "pants_female.glb"
+      },
+      "lod1_files": {
+        "male": "pants_male_lod1.glb",
+        "female": "pants_female_lod1.glb"
+      }
+    },
+    "cargo": {
+      "name": "Kot pantolon",
+      "gender": "male",
+      "slot": "bottom",
+      "source": "cortu_cargo_pants",
+      "license": "CC0",
+      "covers": [
+        "thighs",
+        "calves"
+      ],
+      "fabric": "denim",
+      "budget": 2000,
+      "triangles": 392,
+      "lod1_triangles": 392,
+      "files": {
+        "male": "cargo.glb"
+      },
+      "lod1_files": {
+        "male": "cargo_lod1.glb"
+      }
+    },
+    "suit_tie": {
+      "name": "Tak\u0131m elbise (kravatl\u0131)",
+      "gender": "male",
+      "slot": "outfit",
+      "source": "toigo_male_suit_tie_and_jacket",
+      "license": "CC0",
+      "covers": [
+        "torso",
+        "arms",
+        "thighs",
+        "calves"
+      ],
+      "fabric": "wool",
+      "budget": 5000,
+      "triangles": 4999,
+      "lod1_triangles": 2749,
+      "files": {
+        "male": "suit_tie.glb"
+      },
+      "lod1_files": {
+        "male": "suit_tie_lod1.glb"
+      }
+    },
+    "suit_open": {
+      "name": "Tak\u0131m elbise (kravats\u0131z)",
+      "gender": "male",
+      "slot": "outfit",
+      "source": "toigo_male_suit_3",
+      "license": "CC0",
+      "covers": [
+        "torso",
+        "arms",
+        "thighs",
+        "calves"
+      ],
+      "fabric": "wool",
+      "budget": 5000,
+      "triangles": 4999,
+      "lod1_triangles": 2749,
+      "files": {
+        "male": "suit_open.glb"
+      },
+      "lod1_files": {
+        "male": "suit_open_lod1.glb"
+      }
+    },
+    "shoes_classic": {
+      "name": "Klasik ayakkab\u0131",
+      "gender": "unisex",
+      "slot": "feet",
+      "source": "shoes01",
+      "license": "CC0",
+      "covers": [],
+      "fabric": "leather",
+      "budget": 1000,
+      "triangles": 1000,
+      "lod1_triangles": 550,
+      "files": {
+        "male": "shoes_classic_male.glb",
+        "female": "shoes_classic_female.glb"
+      },
+      "lod1_files": {
+        "male": "shoes_classic_male_lod1.glb",
+        "female": "shoes_classic_female_lod1.glb"
+      }
+    },
+    "shoes_sport": {
+      "name": "Spor ayakkab\u0131",
+      "gender": "unisex",
+      "slot": "feet",
+      "source": "shoes02",
+      "license": "CC0",
+      "covers": [],
+      "fabric": "sports",
+      "budget": 1000,
+      "triangles": 999,
+      "lod1_triangles": 550,
+      "files": {
+        "male": "shoes_sport_male.glb",
+        "female": "shoes_sport_female.glb"
+      },
+      "lod1_files": {
+        "male": "shoes_sport_male_lod1.glb",
+        "female": "shoes_sport_female_lod1.glb"
+      }
+    },
+    "brief": {
+      "name": "Erkek i\u00e7 \u00e7ama\u015f\u0131r\u0131",
+      "gender": "male",
+      "slot": "underwear",
+      "source": "brief",
+      "license": "own work",
+      "covers": [],
+      "fabric": "cotton",
+      "budget": 1000,
+      "triangles": 1000,
+      "lod1_triangles": 550,
+      "files": {
+        "male": "brief.glb"
+      },
+      "lod1_files": {
+        "male": "brief_lod1.glb"
+      }
+    },
+    "blouse": {
+      "name": "Bluz",
+      "gender": "female",
+      "slot": "top",
+      "source": "toigo_bodice-style_top",
+      "license": "CC0",
+      "covers": [
+        "torso"
+      ],
+      "fabric": "cotton",
+      "budget": 2500,
+      "triangles": 2068,
+      "lod1_triangles": 1375,
+      "files": {
+        "female": "blouse.glb"
+      },
+      "lod1_files": {
+        "female": "blouse_lod1.glb"
+      }
+    },
+    "skirt": {
+      "name": "Etek",
+      "gender": "female",
+      "slot": "bottom",
+      "source": "toigo_tiered_mini_skirt",
+      "license": "CC0",
+      "covers": [
+        "thighs"
+      ],
+      "fabric": "cotton",
+      "budget": 2000,
+      "triangles": 1999,
+      "lod1_triangles": 1099,
+      "files": {
+        "female": "skirt.glb"
+      },
+      "lod1_files": {
+        "female": "skirt_lod1.glb"
+      }
+    },
+    "skirt_long": {
+      "name": "Uzun etek",
+      "gender": "female",
+      "slot": "bottom",
+      "source": "toigo_long_full_skirt",
+      "license": "CC0",
+      "covers": [
+        "thighs"
+      ],
+      "fabric": "wool",
+      "budget": 2000,
+      "triangles": 2000,
+      "lod1_triangles": 1100,
+      "files": {
+        "female": "skirt_long.glb"
+      },
+      "lod1_files": {
+        "female": "skirt_long_lod1.glb"
+      }
+    },
+    "suit_female": {
+      "name": "Kad\u0131n tak\u0131m",
+      "gender": "female",
+      "slot": "outfit",
+      "source": "toigo_female_suit_2",
+      "license": "CC0",
+      "covers": [
+        "torso",
+        "arms",
+        "thighs",
+        "calves"
+      ],
+      "fabric": "wool",
+      "budget": 5000,
+      "triangles": 5000,
+      "lod1_triangles": 2750,
+      "files": {
+        "female": "suit_female.glb"
+      },
+      "lod1_files": {
+        "female": "suit_female_lod1.glb"
+      }
+    },
+    "flats": {
+      "name": "Balerin ayakkab\u0131",
+      "gender": "female",
+      "slot": "feet",
+      "source": "toigo_ballet_flats",
+      "license": "CC0",
+      "covers": [],
+      "fabric": "leather",
+      "budget": 1000,
+      "triangles": 1000,
+      "lod1_triangles": 549,
+      "files": {
+        "female": "flats.glb"
+      },
+      "lod1_files": {
+        "female": "flats_lod1.glb"
+      }
+    },
+    "panties": {
+      "name": "Kad\u0131n k\u00fclot",
+      "gender": "female",
+      "slot": "underwear",
+      "source": "wolgade_female_panties_01",
+      "license": "CC0",
+      "covers": [],
+      "fabric": "cotton",
+      "budget": 1000,
+      "triangles": 999,
+      "lod1_triangles": 550,
+      "files": {
+        "female": "panties.glb"
+      },
+      "lod1_files": {
+        "female": "panties_lod1.glb"
+      }
+    },
+    "bra": {
+      "name": "B\u00fcstiyer",
+      "gender": "female",
+      "slot": "underwear",
+      "source": "wolgade_female_top_01",
+      "license": "CC0",
+      "covers": [],
+      "fabric": "cotton",
+      "budget": 1000,
+      "triangles": 1000,
+      "lod1_triangles": 550,
+      "files": {
+        "female": "bra.glb"
+      },
+      "lod1_files": {
+        "female": "bra_lod1.glb"
+      }
+    }
+  }
+}

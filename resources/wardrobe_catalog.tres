@@ -1,0 +1,249 @@
+[gd_resource type="Resource" script_class="WardrobeCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/wardrobe/wardrobe_item.gd" id="1_xl8dt"]
+[ext_resource type="Script" path="res://scripts/wardrobe/wardrobe_catalog.gd" id="2_1iq0y"]
+
+[sub_resource type="Resource" id="Resource_xl8dt"]
+script = ExtResource("1_xl8dt")
+id = "tee"
+display_name = "Tişört"
+mesh_path = "res://assets/characters/wardrobe/tee_male.glb"
+mesh_path_female = "res://assets/characters/wardrobe/tee_female.glb"
+lod1_path = "res://assets/characters/wardrobe/tee_male_lod1.glb"
+covers = PackedStringArray("torso")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1, 0.42, 0.44, 0.47, 1, 0.74, 0.68, 0.56, 1, 0.26, 0.34, 0.48, 1, 0.7, 0.43, 0.47, 1, 0.32, 0.24, 0.2, 1, 0.5, 0.56, 0.6, 1)
+patterns = PackedStringArray("plain", "stripes", "checks", "print")
+triangles = 2500
+
+[sub_resource type="Resource" id="Resource_1iq0y"]
+script = ExtResource("1_xl8dt")
+id = "polo"
+display_name = "Polo yaka"
+gender = "male"
+mesh_path = "res://assets/characters/wardrobe/polo.glb"
+lod1_path = "res://assets/characters/wardrobe/polo_lod1.glb"
+covers = PackedStringArray("torso")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1, 0.42, 0.44, 0.47, 1, 0.74, 0.68, 0.56, 1, 0.26, 0.34, 0.48, 1, 0.7, 0.43, 0.47, 1, 0.32, 0.24, 0.2, 1, 0.5, 0.56, 0.6, 1)
+patterns = PackedStringArray("plain", "stripes", "checks", "print")
+triangles = 2497
+
+[sub_resource type="Resource" id="Resource_0qyed"]
+script = ExtResource("1_xl8dt")
+id = "sweater"
+display_name = "Kazak"
+gender = "male"
+mesh_path = "res://assets/characters/wardrobe/sweater.glb"
+lod1_path = "res://assets/characters/wardrobe/sweater_lod1.glb"
+fabric = "wool"
+covers = PackedStringArray("torso", "arms")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1, 0.42, 0.44, 0.47, 1, 0.74, 0.68, 0.56, 1, 0.26, 0.34, 0.48, 1, 0.7, 0.43, 0.47, 1, 0.32, 0.24, 0.2, 1, 0.5, 0.56, 0.6, 1)
+patterns = PackedStringArray("plain", "stripes", "checks", "print")
+triangles = 2500
+
+[sub_resource type="Resource" id="Resource_qmtkc"]
+script = ExtResource("1_xl8dt")
+id = "shorts"
+display_name = "Şort"
+slot = "bottom"
+mesh_path = "res://assets/characters/wardrobe/shorts_male.glb"
+mesh_path_female = "res://assets/characters/wardrobe/shorts_female.glb"
+lod1_path = "res://assets/characters/wardrobe/shorts_male_lod1.glb"
+fabric = "denim"
+covers = PackedStringArray("thighs")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
+triangles = 500
+
+[sub_resource type="Resource" id="Resource_w7b4o"]
+script = ExtResource("1_xl8dt")
+id = "pants"
+display_name = "Pantolon"
+slot = "bottom"
+mesh_path = "res://assets/characters/wardrobe/pants_male.glb"
+mesh_path_female = "res://assets/characters/wardrobe/pants_female.glb"
+lod1_path = "res://assets/characters/wardrobe/pants_male_lod1.glb"
+fabric = "wool"
+covers = PackedStringArray("thighs", "calves")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
+triangles = 1999
+
+[sub_resource type="Resource" id="Resource_trvqc"]
+script = ExtResource("1_xl8dt")
+id = "cargo"
+display_name = "Kot pantolon"
+slot = "bottom"
+gender = "male"
+mesh_path = "res://assets/characters/wardrobe/cargo.glb"
+lod1_path = "res://assets/characters/wardrobe/cargo_lod1.glb"
+fabric = "denim"
+covers = PackedStringArray("thighs", "calves")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
+triangles = 392
+
+[sub_resource type="Resource" id="Resource_tmh28"]
+script = ExtResource("1_xl8dt")
+id = "suit_tie"
+display_name = "Takım elbise (kravatlı)"
+slot = "outfit"
+gender = "male"
+mesh_path = "res://assets/characters/wardrobe/suit_tie.glb"
+lod1_path = "res://assets/characters/wardrobe/suit_tie_lod1.glb"
+fabric = "wool"
+covers = PackedStringArray("torso", "arms", "thighs", "calves")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain", "pinstripe", "checks")
+triangles = 4999
+
+[sub_resource type="Resource" id="Resource_fdtjl"]
+script = ExtResource("1_xl8dt")
+id = "suit_open"
+display_name = "Takım elbise (kravatsız)"
+slot = "outfit"
+gender = "male"
+mesh_path = "res://assets/characters/wardrobe/suit_open.glb"
+lod1_path = "res://assets/characters/wardrobe/suit_open_lod1.glb"
+fabric = "wool"
+covers = PackedStringArray("torso", "arms", "thighs", "calves")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain", "pinstripe", "checks")
+triangles = 4999
+
+[sub_resource type="Resource" id="Resource_nwkuy"]
+script = ExtResource("1_xl8dt")
+id = "shoes_classic"
+display_name = "Klasik ayakkabı"
+slot = "feet"
+mesh_path = "res://assets/characters/wardrobe/shoes_classic_male.glb"
+mesh_path_female = "res://assets/characters/wardrobe/shoes_classic_female.glb"
+lod1_path = "res://assets/characters/wardrobe/shoes_classic_male_lod1.glb"
+fabric = "leather"
+covers = PackedStringArray()
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1)
+patterns = PackedStringArray("plain", "wash")
+triangles = 1000
+
+[sub_resource type="Resource" id="Resource_w58e1"]
+script = ExtResource("1_xl8dt")
+id = "shoes_sport"
+display_name = "Spor ayakkabı"
+slot = "feet"
+mesh_path = "res://assets/characters/wardrobe/shoes_sport_male.glb"
+mesh_path_female = "res://assets/characters/wardrobe/shoes_sport_female.glb"
+lod1_path = "res://assets/characters/wardrobe/shoes_sport_male_lod1.glb"
+fabric = "sports"
+covers = PackedStringArray()
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1)
+patterns = PackedStringArray("plain", "wash")
+triangles = 999
+
+[sub_resource type="Resource" id="Resource_rq5ae"]
+script = ExtResource("1_xl8dt")
+id = "brief"
+display_name = "Erkek iç çamaşırı"
+slot = "underwear"
+gender = "male"
+mesh_path = "res://assets/characters/wardrobe/brief.glb"
+lod1_path = "res://assets/characters/wardrobe/brief_lod1.glb"
+covers = PackedStringArray()
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain")
+triangles = 1000
+
+[sub_resource type="Resource" id="Resource_yojy4"]
+script = ExtResource("1_xl8dt")
+id = "blouse"
+display_name = "Bluz"
+gender = "female"
+mesh_path = "res://assets/characters/wardrobe/blouse.glb"
+lod1_path = "res://assets/characters/wardrobe/blouse_lod1.glb"
+covers = PackedStringArray("torso")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1, 0.42, 0.44, 0.47, 1, 0.74, 0.68, 0.56, 1, 0.26, 0.34, 0.48, 1, 0.7, 0.43, 0.47, 1, 0.32, 0.24, 0.2, 1, 0.5, 0.56, 0.6, 1)
+patterns = PackedStringArray("plain", "stripes", "checks", "print")
+triangles = 2068
+
+[sub_resource type="Resource" id="Resource_mm6ha"]
+script = ExtResource("1_xl8dt")
+id = "skirt"
+display_name = "Etek"
+slot = "bottom"
+gender = "female"
+mesh_path = "res://assets/characters/wardrobe/skirt.glb"
+lod1_path = "res://assets/characters/wardrobe/skirt_lod1.glb"
+covers = PackedStringArray("thighs")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
+triangles = 1999
+
+[sub_resource type="Resource" id="Resource_ky7e7"]
+script = ExtResource("1_xl8dt")
+id = "skirt_long"
+display_name = "Uzun etek"
+slot = "bottom"
+gender = "female"
+mesh_path = "res://assets/characters/wardrobe/skirt_long.glb"
+lod1_path = "res://assets/characters/wardrobe/skirt_long_lod1.glb"
+fabric = "wool"
+covers = PackedStringArray("thighs")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
+triangles = 2000
+
+[sub_resource type="Resource" id="Resource_wnuqp"]
+script = ExtResource("1_xl8dt")
+id = "suit_female"
+display_name = "Kadın takım"
+slot = "outfit"
+gender = "female"
+mesh_path = "res://assets/characters/wardrobe/suit_female.glb"
+lod1_path = "res://assets/characters/wardrobe/suit_female_lod1.glb"
+fabric = "wool"
+covers = PackedStringArray("torso", "arms", "thighs", "calves")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain", "pinstripe", "checks")
+triangles = 5000
+
+[sub_resource type="Resource" id="Resource_2mjjd"]
+script = ExtResource("1_xl8dt")
+id = "flats"
+display_name = "Balerin ayakkabı"
+slot = "feet"
+gender = "female"
+mesh_path = "res://assets/characters/wardrobe/flats.glb"
+lod1_path = "res://assets/characters/wardrobe/flats_lod1.glb"
+fabric = "leather"
+covers = PackedStringArray()
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1)
+patterns = PackedStringArray("plain", "wash")
+triangles = 1000
+
+[sub_resource type="Resource" id="Resource_j55q1"]
+script = ExtResource("1_xl8dt")
+id = "panties"
+display_name = "Kadın külot"
+slot = "underwear"
+gender = "female"
+mesh_path = "res://assets/characters/wardrobe/panties.glb"
+lod1_path = "res://assets/characters/wardrobe/panties_lod1.glb"
+covers = PackedStringArray()
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain")
+triangles = 999
+
+[sub_resource type="Resource" id="Resource_enfio"]
+script = ExtResource("1_xl8dt")
+id = "bra"
+display_name = "Büstiyer"
+slot = "underwear"
+gender = "female"
+mesh_path = "res://assets/characters/wardrobe/bra.glb"
+lod1_path = "res://assets/characters/wardrobe/bra_lod1.glb"
+covers = PackedStringArray()
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
+patterns = PackedStringArray("plain")
+triangles = 1000
+
+[resource]
+script = ExtResource("2_1iq0y")
+items = Array[ExtResource("1_xl8dt")]([SubResource("Resource_xl8dt"), SubResource("Resource_1iq0y"), SubResource("Resource_0qyed"), SubResource("Resource_qmtkc"), SubResource("Resource_w7b4o"), SubResource("Resource_trvqc"), SubResource("Resource_tmh28"), SubResource("Resource_fdtjl"), SubResource("Resource_nwkuy"), SubResource("Resource_w58e1"), SubResource("Resource_rq5ae"), SubResource("Resource_yojy4"), SubResource("Resource_mm6ha"), SubResource("Resource_ky7e7"), SubResource("Resource_wnuqp"), SubResource("Resource_2mjjd"), SubResource("Resource_j55q1"), SubResource("Resource_enfio")])

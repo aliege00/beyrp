@@ -1,0 +1,57 @@
+// One cloth material for every colour and pattern of a fabric.
+//
+// `albedo_texture` is a grey fabric so the tint alone picks the colour.
+// `pattern` draws the design into the shader, so one small texture set and one
+// material cover stripes, checks, pinstripes, a washed denim tone and an
+// abstract print. No extra texture is loaded for a variant.
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley;
+
+uniform sampler2D albedo_texture : source_color, filter_linear_mipmap;
+uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap;
+uniform sampler2D orm_texture : filter_linear_mipmap;
+uniform vec4 tint : source_color = vec4(0.8, 0.8, 0.8, 1.0);
+// 0 plain, 1 stripes, 2 checks, 3 pinstripe, 4 denim wash, 5 abstract print.
+uniform int pattern = 0;
+uniform float pattern_scale = 18.0;
+uniform vec4 pattern_color : source_color = vec4(0.9, 0.9, 0.9, 1.0);
+uniform float pattern_strength : hint_range(0.0, 1.0) = 0.55;
+uniform float cloth_roughness : hint_range(0.0, 1.0) = 0.92;
+
+float stripe(float value, float width) {
+	float wave = fract(value);
+	return smoothstep(0.5 - width, 0.5, wave) - smoothstep(0.5, 0.5 + width, wave);
+}
+
+void fragment() {
+	vec3 base = texture(albedo_texture, UV).rgb * tint.rgb;
+	vec2 uv = UV * pattern_scale;
+	float mask = 0.0;
+	if (pattern == 1) {
+		mask = stripe(uv.y, 0.24);
+	} else if (pattern == 2) {
+		float a = stripe(uv.x, 0.22);
+		float b = stripe(uv.y, 0.22);
+		mask = max(a, b) * 0.75 + min(a, b) * 0.25;
+	} else if (pattern == 3) {
+		mask = stripe(uv.x * 2.0, 0.06);
+	} else if (pattern == 4) {
+		float wash = sin(uv.x * 0.9 + sin(uv.y * 1.7)) * 0.5 + 0.5;
+		mask = wash * 0.4;
+	} else if (pattern == 5) {
+		// Own abstract print: rings and a soft wave, no letter or logo.
+		vec2 cell = fract(uv * 0.35) - 0.5;
+		float ring = smoothstep(0.21, 0.18, length(cell));
+		float wave = smoothstep(0.46, 0.5, fract(uv.y * 0.12 + sin(uv.x * 0.6) * 0.2));
+		mask = clamp(ring * 0.8 + wave * 0.25, 0.0, 1.0);
+	}
+	vec3 pattern_rgb = pattern_color.rgb * (0.55 + 0.45 * texture(albedo_texture, UV).rgb);
+	ALBEDO = mix(base, pattern_rgb, clamp(mask, 0.0, 1.0) * pattern_strength);
+	NORMAL_MAP = texture(normal_texture, UV).rgb;
+	NORMAL_MAP_DEPTH = 0.8;
+	vec3 orm = texture(orm_texture, UV).rgb;
+	AO = orm.r;
+	ROUGHNESS = mix(cloth_roughness, orm.g, 0.5);
+	METALLIC = 0.0;
+	SPECULAR = 0.1;
+}

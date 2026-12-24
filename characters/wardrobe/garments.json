@@ -1,0 +1,237 @@
+[
+  {
+    "id": "tee",
+    "display": "Tişört",
+    "asset": "toigo_basic_tucked_t-shirt",
+    "slot": "top",
+    "gender": "unisex",
+    "budget": 2500,
+    "covers": [
+      "torso"
+    ],
+    "fabric": "cotton",
+    "license": "CC0"
+  },
+  {
+    "id": "polo",
+    "display": "Polo yaka",
+    "asset": "namuhekam_male_polo_shirt",
+    "slot": "top",
+    "gender": "male",
+    "budget": 2500,
+    "covers": [
+      "torso"
+    ],
+    "fabric": "cotton",
+    "license": "CC0"
+  },
+  {
+    "id": "sweater",
+    "display": "Kazak",
+    "asset": "toigo_fisherman_sweater",
+    "slot": "top",
+    "gender": "male",
+    "budget": 2500,
+    "covers": [
+      "torso",
+      "arms"
+    ],
+    "fabric": "wool",
+    "license": "CC0"
+  },
+  {
+    "id": "blouse",
+    "display": "Tişört (kadın)",
+    "asset": "joepal_crude_t-shirt_female",
+    "slot": "top",
+    "gender": "female",
+    "budget": 2500,
+    "covers": [
+      "torso"
+    ],
+    "fabric": "cotton",
+    "license": "CC0"
+  },
+  {
+    "id": "shorts",
+    "display": "Şort",
+    "asset": "cortu_jeans_shorts",
+    "slot": "bottom",
+    "gender": "unisex",
+    "budget": 2000,
+    "covers": [
+      "thighs"
+    ],
+    "fabric": "denim",
+    "license": "CC0"
+  },
+  {
+    "id": "pants",
+    "display": "Pantolon",
+    "asset": "toigo_wool_pants",
+    "slot": "bottom",
+    "gender": "unisex",
+    "budget": 2000,
+    "covers": [
+      "thighs",
+      "calves"
+    ],
+    "fabric": "wool",
+    "license": "CC0"
+  },
+  {
+    "id": "cargo",
+    "display": "Kot pantolon",
+    "asset": "cortu_cargo_pants",
+    "slot": "bottom",
+    "gender": "male",
+    "budget": 2000,
+    "covers": [
+      "thighs",
+      "calves"
+    ],
+    "fabric": "denim",
+    "license": "CC0"
+  },
+  {
+    "id": "skirt",
+    "display": "Etek",
+    "asset": "toigo_tiered_mini_skirt",
+    "slot": "bottom",
+    "gender": "female",
+    "budget": 2000,
+    "covers": [
+      "thighs"
+    ],
+    "fabric": "cotton",
+    "license": "CC0"
+  },
+  {
+    "id": "skirt_long",
+    "display": "Uzun etek",
+    "asset": "toigo_long_full_skirt",
+    "slot": "bottom",
+    "gender": "female",
+    "budget": 2000,
+    "covers": [
+      "thighs"
+    ],
+    "fabric": "wool",
+    "license": "CC0"
+  },
+  {
+    "id": "suit_tie",
+    "display": "Takım elbise (kravatlı)",
+    "asset": "toigo_male_suit_tie_and_jacket",
+    "slot": "outfit",
+    "gender": "male",
+    "budget": 5000,
+    "covers": [
+      "torso",
+      "arms",
+      "thighs",
+      "calves"
+    ],
+    "fabric": "wool",
+    "license": "CC0"
+  },
+  {
+    "id": "suit_open",
+    "display": "Takım elbise (kravatsız)",
+    "asset": "toigo_male_suit_3",
+    "slot": "outfit",
+    "gender": "male",
+    "budget": 5000,
+    "covers": [
+      "torso",
+      "arms",
+      "thighs",
+      "calves"
+    ],
+    "fabric": "wool",
+    "license": "CC0"
+  },
+  {
+    "id": "suit_female",
+    "display": "Kadın takım",
+    "asset": "toigo_female_suit_2",
+    "slot": "outfit",
+    "gender": "female",
+    "budget": 5000,
+    "covers": [
+      "torso",
+      "arms",
+      "thighs",
+      "calves"
+    ],
+    "fabric": "wool",
+    "license": "CC0"
+  },
+  {
+    "id": "shoes_classic",
+    "display": "Klasik ayakkabı",
+    "asset": "shoes01",
+    "slot": "feet",
+    "gender": "unisex",
+    "budget": 1000,
+    "covers": [],
+    "fabric": "leather",
+    "license": "CC0"
+  },
+  {
+    "id": "shoes_sport",
+    "display": "Spor ayakkabı",
+    "asset": "shoes02",
+    "slot": "feet",
+    "gender": "unisex",
+    "budget": 1000,
+    "covers": [],
+    "fabric": "sports",
+    "license": "CC0"
+  },
+  {
+    "id": "flats",
+    "display": "Balerin ayakkabı",
+    "asset": "toigo_ballet_flats",
+    "slot": "feet",
+    "gender": "female",
+    "budget": 1000,
+    "covers": [],
+    "fabric": "leather",
+    "license": "CC0"
+  },
+  {
+    "id": "brief",
+    "display": "Erkek iç çamaşırı",
+    "asset": "brief",
+    "brief": true,
+    "slot": "underwear",
+    "gender": "male",
+    "budget": 1000,
+    "covers": [],
+    "fabric": "cotton",
+    "license": "own work"
+  },
+  {
+    "id": "panties",
+    "display": "Kadın külot",
+    "asset": "wolgade_female_panties_01",
+    "slot": "underwear",
+    "gender": "female",
+    "budget": 1000,
+    "covers": [],
+    "fabric": "cotton",
+    "license": "CC0"
+  },
+  {
+    "id": "bra",
+    "display": "Büstiyer",
+    "asset": "wolgade_female_top_01",
+    "slot": "underwear",
+    "gender": "female",
+    "budget": 1000,
+    "covers": [],
+    "fabric": "cotton",
+    "license": "CC0"
+  }
+]
