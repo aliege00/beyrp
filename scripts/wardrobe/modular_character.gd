@@ -31,6 +31,11 @@ const ALL_REGIONS: int = 31
 ## Loaded GLB scenes, shared by every body. A crowd of 47 would otherwise ask
 ## the loader for the same dozen files 47 times.
 static var _scenes: Dictionary = {}
+## One skin material per skin texture. The tint and the mask are instance
+## uniforms, so people with different skin tones still share one material.
+static var _body_materials: Dictionary = {}
+## One hair material per colour index, shared by every person with that hair.
+static var _hair_materials: Dictionary = {}
 
 ## The one skeleton every mesh follows.
 var skeleton: Skeleton3D
@@ -44,6 +49,9 @@ var covered_mask: int = 0
 var crowd: bool = false
 var low_detail: bool = false
 var _body_material: ShaderMaterial
+var _body_texture: Texture2D
+## Every mesh of the body GLB: the skin plus the eyes, brows and lashes.
+var _body_parts: Array[MeshInstance3D] = []
 
 
 ## Builds the whole look. [param high] picks the menu mesh, [param is_crowd]
@@ -73,7 +81,10 @@ func build(
 		return false
 	body_mesh = _find_body_mesh(scene)
 	if body_mesh != null:
+		# Read the skin texture before the override hides the GLB material.
+		_body_texture = _skin_texture_of(body_mesh)
 		_apply_body_material(safe)
+	_body_parts = _mesh_parts(scene)
 	_attach_head(safe, gender)
 	_attach_hair(safe, gender)
 	if not _attach_outfit(safe):
@@ -89,9 +100,16 @@ func clear() -> void:
 		remove_child(child)
 		child.queue_free()
 	pieces.clear()
+	body_parts_clear()
 	body_mesh = null
+	_body_texture = null
 	skeleton = null
 	covered_mask = 0
+
+
+## Empties the body mesh list. Kept as a call so [method clear] stays short.
+func body_parts_clear() -> void:
+	_body_parts.clear()
 
 
 ## All garment mesh nodes, for the tests and for the stats.
@@ -217,18 +235,38 @@ func attach(path: String, piece_name: String) -> MeshInstance3D:
 
 
 func _apply_body_material(profile: Dictionary) -> void:
-	var source := body_mesh.get_active_material(0) as StandardMaterial3D
-	var texture: Texture2D = null
-	if source != null:
-		texture = source.albedo_texture
-	_body_material = ClothMaterial.body_material().duplicate() as ShaderMaterial
-	_body_material.set_shader_parameter("albedo_texture", texture)
+	_body_material = shared_body_material(_body_texture)
+	body_mesh.material_override = _body_material
+	_apply_skin(body_mesh, profile, ALL_REGIONS)
+
+
+## One skin material per skin texture, shared by every body that uses it. The
+## tint and the visible mask are instance uniforms, so the renderer batches
+## people with different skin tones.
+static func shared_body_material(texture: Texture2D) -> ShaderMaterial:
+	var key := "" if texture == null else texture.resource_path
+	if _body_materials.has(key):
+		return _body_materials[key] as ShaderMaterial
+	var material := ClothMaterial.body_material().duplicate() as ShaderMaterial
+	material.set_shader_parameter("albedo_texture", texture)
+	_body_materials[key] = material
+	return material
+
+
+## Sets the per-person tint and visible regions on one skin mesh.
+func _apply_skin(node: MeshInstance3D, profile: Dictionary, mask: int) -> void:
 	var tint_index := clampi(
 		int(profile.get("skin_tone", 0)), 0, ProfileStore.SKIN_TINTS.size() - 1
 	)
-	body_mesh.material_override = _body_material
-	body_mesh.set_instance_shader_parameter("skin_tint", ProfileStore.SKIN_TINTS[tint_index])
-	body_mesh.set_instance_shader_parameter("visible_mask", ALL_REGIONS)
+	node.set_instance_shader_parameter("skin_tint", ProfileStore.SKIN_TINTS[tint_index])
+	node.set_instance_shader_parameter("visible_mask", mask)
+
+
+## The albedo texture of the GLB material of [param node]. Read it before a
+## material override is set: after that the GLB material is no longer active.
+func _skin_texture_of(node: MeshInstance3D) -> Texture2D:
+	var source := node.get_active_material(0) as StandardMaterial3D
+	return source.albedo_texture if source != null else null
 
 
 func _attach_head(profile: Dictionary, gender: String) -> void:
@@ -237,20 +275,21 @@ func _attach_head(profile: Dictionary, gender: String) -> void:
 	var node := attach("%shead_%s_b.glb" % [BODY_DIR, gender], "head")
 	if node == null:
 		return
-	var source := (
-		body_mesh.get_active_material(0) as StandardMaterial3D if body_mesh != null else null
-	)
-	var material := ClothMaterial.body_material().duplicate() as ShaderMaterial
-	if source != null:
-		material.set_shader_parameter("albedo_texture", source.albedo_texture)
-	node.material_override = material
-	var tint_index := clampi(
-		int(profile.get("skin_tone", 0)), 0, ProfileStore.SKIN_TINTS.size() - 1
-	)
-	node.set_instance_shader_parameter("skin_tint", ProfileStore.SKIN_TINTS[tint_index])
-	node.set_instance_shader_parameter("visible_mask", ALL_REGIONS)
+	# The B head has its own face and its own diffuse map in the same atlas
+	# layout. It must sample that map, not the body skin of the first head.
+	node.material_override = shared_body_material(_skin_texture_of(node))
+	_apply_skin(node, profile, ALL_REGIONS)
 	covered_mask |= 1 << 0
 	pieces.append({"node": node, "slot": "head", "item": null})
+	_hide_body_face()
+
+
+## The body GLB carries the eyes, brows and lashes as their own meshes. The B
+## head brings its own face, so those must not stay on top of it.
+func _hide_body_face() -> void:
+	for part: MeshInstance3D in _body_parts:
+		if part != body_mesh:
+			part.visible = false
 
 
 func _attach_hair(profile: Dictionary, gender: String) -> void:
@@ -263,13 +302,21 @@ func _attach_hair(profile: Dictionary, gender: String) -> void:
 	var colour_index := clampi(
 		int(profile.get("hair_colour", 0)), 0, ProfileStore.HAIR_COLOURS.size() - 1
 	)
+	node.material_override = shared_hair_material(colour_index)
+	pieces.append({"node": node, "slot": "hair", "item": null})
+
+
+## One hair material per colour, shared by every person with that hair.
+static func shared_hair_material(colour_index: int) -> StandardMaterial3D:
+	if _hair_materials.has(colour_index):
+		return _hair_materials[colour_index] as StandardMaterial3D
 	var material := StandardMaterial3D.new()
 	material.albedo_color = ProfileStore.HAIR_COLOURS[colour_index]
 	material.roughness = 0.9
 	material.metallic = 0.0
 	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	node.material_override = material
-	pieces.append({"node": node, "slot": "hair", "item": null})
+	_hair_materials[colour_index] = material
+	return material
 
 
 func _update_body_mask() -> void:
@@ -314,6 +361,20 @@ func _find_body_mesh(node: Node) -> MeshInstance3D:
 		if found != null:
 			return found
 	return fallback
+
+
+## Every rendered mesh of the body GLB, in tree order.
+func _mesh_parts(node: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	_push_meshes(node, out)
+	return out
+
+
+func _push_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		out.append(node as MeshInstance3D)
+	for child: Node in node.get_children():
+		_push_meshes(child, out)
 
 
 func _find_mesh(node: Node) -> MeshInstance3D:

@@ -14,9 +14,9 @@ uniform float skin_roughness : hint_range(0.0, 1.0) = 0.62;
 // Bits of the regions that stay visible. 31 = everything.
 instance uniform int visible_mask = 31;
 // Fresnel rim light and a soft procedural skin break-up.
-uniform float rim_strength : hint_range(0.0, 1.0) = 0.16;
+uniform float rim_strength : hint_range(0.0, 1.0) = 0.07;
 uniform vec3 rim_colour : source_color = vec3(0.95, 0.85, 0.78);
-uniform float grain_strength : hint_range(0.0, 0.2) = 0.035;
+uniform float grain_strength : hint_range(0.0, 0.2) = 0.02;
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);

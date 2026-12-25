@@ -18,8 +18,8 @@ uniform sampler2D atlas_orm : filter_linear_mipmap;
 uniform vec2 atlas_size = vec2(1024.0, 1536.0);
 uniform vec2 tile_size = vec2(512.0, 512.0);
 uniform int atlas_columns = 2;
-uniform float grain_strength : hint_range(0.0, 0.3) = 0.07;
-uniform float rim_strength : hint_range(0.0, 1.0) = 0.22;
+uniform float grain_strength : hint_range(0.0, 0.3) = 0.04;
+uniform float rim_strength : hint_range(0.0, 1.0) = 0.08;
 uniform vec3 rim_colour : source_color = vec3(0.72, 0.82, 0.95);
 
 float hash12(vec2 p) {

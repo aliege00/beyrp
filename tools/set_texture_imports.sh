@@ -42,4 +42,18 @@ for f in assets/textures/world/*.import; do
     "$f"
 done
 
-echo "set_texture_imports.sh: patched $(ls assets/textures/*/*.import assets/textures/world/*.import | wc -l) files"
+# Character cloth: mipmaps on, because a garment is small on a phone screen
+# and shimmers without them. The maps stay lossless; they are small.
+for f in assets/textures/fabric/*/*.import assets/textures/fabric/atlas_*.import; do
+  case "$f" in
+  */normal.png.import | */atlas_normal.png.import) normal=1 ;;
+  *) normal=0 ;;
+  esac
+  sed -i \
+    -e "s|^compress/normal_map=.*|compress/normal_map=$normal|" \
+    -e 's|^mipmaps/generate=.*|mipmaps/generate=true|' \
+    -e 's|^detect_3d/compress_to=.*|detect_3d/compress_to=0|' \
+    "$f"
+done
+
+echo "set_texture_imports.sh: patched $(ls assets/textures/*/*.import assets/textures/world/*.import assets/textures/fabric/*/*.import assets/textures/fabric/atlas_*.import | wc -l) files"

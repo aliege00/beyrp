@@ -23,7 +23,7 @@ import sys
 import zipfile
 import urllib.request
 
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageEnhance, ImageOps
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "assets", "textures", "fabric")
@@ -31,6 +31,9 @@ RAW = os.path.join(OUT, "raw")
 SIZE = 512
 ATLAS_COLUMNS = 2
 ATLAS_ROWS = 3
+# Every fabric albedo lands inside this band, so the tint is the colour.
+TARGET_LOW = 0.62
+TARGET_HIGH = 0.98
 
 FABRICS = [
     ("cotton", "Fabric030", "Fabric 030", "cotton weave"),
@@ -74,11 +77,21 @@ def extract(asset, token, destination):
 
 
 def grey(image):
-    """A grey albedo, so one texture set can take any colour."""
-    grey_image = image.convert("L").convert("RGB")
+    """A bright grey albedo, so one texture set can take any colour.
+
+    The CC0 colour maps differ a lot in brightness: leather is about eight
+    times darker than wool. A tinted albedo must not carry that difference, or
+    the same red reads as near black on leather and pale pink on wool. The
+    weave is kept and squeezed into one bright band, so the tint alone decides
+    the colour.
+    """
+    grey_image = image.convert("L")
     grey_image = ImageEnhance.Contrast(grey_image).enhance(1.15)
-    grey_image = ImageEnhance.Brightness(grey_image).enhance(0.92)
-    return grey_image
+    grey_image = ImageOps.autocontrast(grey_image, cutoff=1)
+    low = int(TARGET_LOW * 255)
+    high = int(TARGET_HIGH * 255)
+    grey_image = grey_image.point(lambda value: low + (high - low) * value // 255)
+    return grey_image.convert("RGB")
 
 
 def build_orm(asset, folder):

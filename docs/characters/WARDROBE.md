@@ -87,7 +87,12 @@ Five ambientCG CC0 sets: cotton (Fabric030), denim (Fabric066), wool
 (Fabric062), sports knit (Fabric026) and leather (Leather011). Each is
 512 × 512: a **grey albedo**, a normal map and one ORM map (AO in R, roughness
 in G, metal in B). `tools/build_fabric_textures.py` makes the grey albedo from
-the colour map, so the shader tint alone gives the colour.
+the colour map, so the shader tint alone gives the colour. The grey albedo is
+normalised into a bright band (mean about 0.78–0.84 for every fabric). Without
+that step the same red reads near black on leather and pale pink on wool,
+because the CC0 colour maps differ eightfold in brightness. The albedo carries
+the weave; the tint carries the colour. Mipmaps are on for the fabric and the
+atlas maps, because a garment is small on a phone and would shimmer otherwise.
 
 The cloth shader draws the patterns itself, at no extra texture cost:
 
@@ -274,7 +279,9 @@ Please look at these on the phone:
   tinted: no strand texture.
 - Shoes are fitted to the bare foot; a few assets may clip at the heel on the
   widest body.
-- The head B mesh reuses the skin texture of the body, so the neck seam relies
-  on the shader and the collar of the clothes.
+- The head B mesh has its own diffuse map and samples it; the neck seam still
+  relies on the shader and the collar of the clothes. The body file also holds
+the eyes, brows and lashes as separate meshes, so a build with head B hides
+them or the two faces would overlap.
 - Female suits reuse the MPFB suit mesh with its own skirt/trouser shape; no
   separate jacket slot.

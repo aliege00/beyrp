@@ -143,6 +143,123 @@ func test_a_crowd_person_wears_one_cloth_surface() -> void:
 	assert_eq(listed.size(), 1, "the merged node is listed as a garment")
 
 
+func test_the_second_head_brings_its_own_skin_texture() -> void:
+	var profile := ProfileStore.defaults()
+	profile["head"] = 1
+	profile = ProfileStore.validated(profile)
+	var character := ModularCharacter.new()
+	add_child_autofree(character)
+	assert_true(character.build(profile, false, false), "the second head builds")
+	var head: MeshInstance3D = null
+	for piece: Dictionary in character.pieces:
+		if str(piece.get("slot", "")) == "head":
+			head = piece["node"] as MeshInstance3D
+	assert_not_null(head, "the second head is on the body")
+	if head == null:
+		return
+	var material := head.material_override as ShaderMaterial
+	assert_not_null(material, "the head uses the skin shader")
+	if material == null:
+		return
+	var texture := material.get_shader_parameter("albedo_texture") as Texture2D
+	assert_not_null(texture, "the head samples a skin texture, not a bare colour")
+	if texture != null:
+		assert_string_contains(texture.resource_path, "head_", "it is the head's own diffuse map")
+	assert_not_null(head.get_instance_shader_parameter("skin_tint"), "the head takes the skin tone")
+
+
+func test_the_second_head_hides_the_face_of_the_first() -> void:
+	var second := ProfileStore.defaults()
+	second["head"] = 1
+	second = ProfileStore.validated(second)
+	var character := ModularCharacter.new()
+	add_child_autofree(character)
+	assert_true(character.build(second, false, false), "the second head builds")
+	var body := character.get_node_or_null("Body")
+	assert_not_null(body, "the body scene is a child")
+	if body == null:
+		return
+	var face_parts := 0
+	for part: MeshInstance3D in _meshes_under(body):
+		if part == character.body_mesh:
+			assert_true(part.visible, "the body skin stays for the arms and legs")
+			continue
+		face_parts += 1
+		assert_false(part.visible, part.name + " is hidden under the second head")
+	assert_gte(face_parts, 2, "the eyes and the brows are on the body file")
+
+
+func _meshes_under(node: Node, out: Array[MeshInstance3D] = []) -> Array[MeshInstance3D]:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		out.append(node as MeshInstance3D)
+	for child: Node in node.get_children():
+		_meshes_under(child, out)
+	return out
+
+
+func test_two_people_with_different_skin_share_one_material() -> void:
+	var first := ProfileStore.defaults()
+	first["skin_tone"] = 1
+	first = ProfileStore.validated(first)
+	var second := ProfileStore.defaults()
+	second["skin_tone"] = 5
+	second = ProfileStore.validated(second)
+	var a := ModularCharacter.new()
+	add_child_autofree(a)
+	var b := ModularCharacter.new()
+	add_child_autofree(b)
+	assert_true(a.build(first, false, false), "the first body builds")
+	assert_true(b.build(second, false, false), "the second body builds")
+	assert_eq(
+		a.body_mesh.material_override,
+		b.body_mesh.material_override,
+		"the two bodies share one skin material, so they batch"
+	)
+	assert_ne(
+		a.body_mesh.get_instance_shader_parameter("skin_tint"),
+		b.body_mesh.get_instance_shader_parameter("skin_tint"),
+		"the skin tone is per instance"
+	)
+	var a_hair := _piece(a, "hair")
+	var b_hair := _piece(b, "hair")
+	if a_hair != null and b_hair != null:
+		assert_eq(
+			a_hair.material_override,
+			b_hair.material_override,
+			"the same hair colour shares one material"
+		)
+
+
+func _piece(character: ModularCharacter, slot: String) -> MeshInstance3D:
+	for piece: Dictionary in character.pieces:
+		if str(piece.get("slot", "")) == slot:
+			return piece["node"] as MeshInstance3D
+	return null
+
+
+func test_every_fabric_albedo_is_bright_enough_to_take_a_tint() -> void:
+	for fabric: String in ClothMaterial.FABRICS:
+		var path := "%s/%s/albedo.png" % [ClothMaterial.TEXTURE_DIR, fabric]
+		var texture := load(path) as Texture2D
+		assert_not_null(texture, fabric + " albedo loads")
+		if texture == null:
+			continue
+		var image := texture.get_image()
+		image.convert(Image.FORMAT_L8)
+		var total := 0.0
+		var count := 0
+		for y: int in range(0, image.get_height(), 16):
+			for x: int in range(0, image.get_width(), 16):
+				total += image.get_pixel(x, y).r
+				count += 1
+		var mean := total / maxf(float(count), 1.0)
+		assert_gte(
+			mean,
+			0.6,
+			"%s albedo is bright (%.2f), so the tint is the garment colour" % [fabric, mean]
+		)
+
+
 func test_the_profile_saves_and_loads() -> void:
 	var wanted := ProfileStore.defaults()
 	wanted["gender"] = "female"

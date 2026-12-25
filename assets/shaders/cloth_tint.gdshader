@@ -19,9 +19,9 @@ uniform float pattern_strength : hint_range(0.0, 1.0) = 0.55;
 uniform float cloth_roughness : hint_range(0.0, 1.0) = 0.92;
 // Procedural fibre grain: a little value noise on the albedo, so a flat tint
 // still has weave under it. No extra texture.
-uniform float grain_strength : hint_range(0.0, 0.3) = 0.07;
+uniform float grain_strength : hint_range(0.0, 0.3) = 0.04;
 // Fresnel rim light: the edge of a figure catches the sky.
-uniform float rim_strength : hint_range(0.0, 1.0) = 0.22;
+uniform float rim_strength : hint_range(0.0, 1.0) = 0.08;
 uniform vec3 rim_colour : source_color = vec3(0.72, 0.82, 0.95);
 
 float hash12(vec2 p) {
