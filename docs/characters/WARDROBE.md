@@ -53,7 +53,10 @@ Bone names and the bone map are unchanged: the retargeted clips still play.
 
 | Id | Name | Slot | Gender | Source asset | Tris | LOD1 | Budget |
 |---|---|---|---|---:|---:|---:|---:|
-| tee | T-shirt | top | both | toigo_basic_tucked_t-shirt | 2 500 | 1 375 | 2 500 |
+| tee | T-shirt | top | both | toigo_basic_tucked_t-shirt | 2 500 | 1 374 | 2 500 |
+| tee_loose | T-shirt, loose cut | top | both | elvs_crude_t-shirt_male | 2 068 | 1 374 | 2 500 |
+| tank | Tank top | top | female | toigo_keyhole_tank_top | 1 352 | 1 100 | 2 000 |
+| camisole | Camisole | top | female | toigo_camisole_top | 2 000 | 1 099 | 2 000 |
 | polo | Polo | top | male | namuhekam_male_polo_shirt | 2 497 | 1 374 | 2 500 |
 | sweater | Sweater | top | male | toigo_fisherman_sweater | 2 500 | 1 375 | 2 500 |
 | blouse | T-shirt, women's fit | top | female | joepal_crude_t-shirt_female | 2 068 | 1 375 | 2 500 |
@@ -72,10 +75,21 @@ Bone names and the bone map are unchanged: the retargeted clips still play.
 | panties | Women's briefs | underwear | female | wolgade_female_panties_01 | 999 | 550 | 1 000 |
 | bra | Bra | underwear | female | wolgade_female_top_01 | 1 000 | 550 | 1 000 |
 
+There are 21 items and 24 GLB per gender set, all inside their budgets. The
+three new tops in this round are a loose men's T-shirt that both bodies can
+wear and two women's tops with bare shoulders (a tank top and a camisole); the
+customization screen lists them in the top slot without any scene edit.
+
 Every garment is inside its budget, and LOD1 is 55 % of LOD0. The unisex
 pieces build one mesh per body (`tee_male.glb`, `tee_female.glb`), so the fit
 follows the chest and hips of each sex. Items that exist for one sex only keep
 one file.
+
+Every garment is fitted on the **tall body** of its gender (`build_garment`
+reads `<gender>_athletic`), then worn on either body through the shared
+skeleton. The earlier build fitted cloth to the small body and wore it on the
+tall one; the cloth then sat inside the arm and the skin drew over the sleeve.
+The render tool counts that defect: see "Colour renders" below.
 
 The cut is real geometry. A shirt's sleeves end where the asset ends; shorts
 are the CC0 shorts asset, not a cut-down tube. `shorten()` exists in the
@@ -213,8 +227,9 @@ the hems and the silhouette, not the final tint.
 
 ### Colour renders with the game materials
 
-`tools/blender/render_wardrobe_game.py` renders the same GLBs with the files
-the game samples, so a person can check the colour without opening Godot:
+`tools/blender/render_wardrobe_game.py` renders the exported GLBs with the
+files the game samples, so a person can check the colour and the fit without
+opening Godot:
 
 - skin = `body_male_athletic_high_young_lightskinned_male_diffuse.png` times
   `ProfileStore.SKIN_TINTS[1]` (the default `skin_tone`),
@@ -223,37 +238,108 @@ the game samples, so a person can check the colour without opening Godot:
   `cloth_tint.gdshader`,
 - hair = one flat colour, like `ModularCharacter.shared_hair_material`.
 
-The body faces of the covered regions are deleted first, so the skin does not
-draw through a shirt; `body_mask.gdshader` does the same thing at run time with
-the `Region` vertex colour. Views are front, three-quarter, side, back and one
-face close-up for the default look, and front plus three-quarter for the dark
-sweater/denim look.
-
 ```bash
 blender -b --python tools/blender/render_wardrobe_game.py -- \
-    docs/renders/wardrobe/game 800 24 default,jacket
+    docs/renders/wardrobe/game/after 800 24 default,jacket
 ```
+
+#### The fit the player sees
+
+A garment GLB carries the rig of the body it was fitted to. The game keeps the
+body GLB, throws the other rigs away and points every mesh at the one body
+skeleton. Godot then draws each vertex as
+`body_bone_rest * own_bind_inverse * vertex`. An earlier version of this tool
+only swapped the Blender armature modifier, which keeps a garment at its own
+rest pose. That is why two "defects" appeared in the old renders and not in the
+game:
+
+1. the hair looked like it sat on the neck: it was still at the normal-body
+   height while the body was the taller athletic one,
+2. the body shader hid the torso, but the shirt was still at the normal-body
+   height, so a jagged band of shoulder showed above it.
+
+The tool now computes the same sum the renderer does and writes it into the
+mesh (`reskin`). `tools/character_probe.gd` does the same sum inside Godot and
+prints the numbers, so the claim can be checked without a GPU:
+
+```bash
+godot --headless --path . -s tools/character_probe.gd
+```
+
+It prints, per body, the head bone height, the top of the visible torso skin
+and the top of the T-shirt. The mask edge must stay below the collar:
+
+| Body | head bone | torso skin top | T-shirt top | gap |
+|---|---:|---:|---:|---:|
+| male_athletic | 1.639 m | 1.496 m | 1.535 m | 39 mm |
+| male_normal | 1.414 m | 1.298 m | 1.339 m | 41 mm |
+| female_normal | 1.476 m | 1.361 m | 1.387 m | 26 mm |
+| female_athletic | 1.533 m | 1.413 m | 1.440 m | 27 mm |
+
+The shoulder cap is now part of the torso region and no longer part of the arm
+region (`shoulder = 0.79 * height`, `neck = 0.84 * height` in
+`add_region_colors`), so a shirt that hides the torso hides the whole shoulder.
+
+#### How much cloth is inside the body
+
+`buried_share` in the render tool counts garment vertices that sit inside the
+body surface. A sleeve smaller than the arm, or a hem under the skin, shows as
+a high number:
+
+| Look | Before (cloth fitted to the small body) | After (cloth fitted to the tall body) |
+|---|---:|---:|
+| default: T-shirt, trousers, sport shoes | **40.7 %** | **0.4 %** |
+| jacket: sweater, jeans, sport shoes | **33.0 %** | **0.6 %** |
+
+Both folders are kept:
 
 | Folder | What it shows |
 |---|---|
-| `docs/renders/wardrobe/game/default/` | white T-shirt (cotton), trousers (wool), sport shoes (sports) |
-| `docs/renders/wardrobe/game/jacket/` | dark sweater (wool), cargo trousers (denim), dark sport shoes |
+| `docs/renders/wardrobe/game/before/` | the old tool and the old bake: hair at the neck, jagged shoulder, cloth inside the arm |
+| `docs/renders/wardrobe/game/after/default/` | white T-shirt (cotton), trousers (wool), sport shoes |
+| `docs/renders/wardrobe/game/after/jacket/` | dark sweater (wool), jeans (denim), dark sport shoes |
+| `docs/renders/wardrobe/game/after/tee_loose/` | the new loose T-shirt in red, denim trousers, sport shoes |
+| `docs/renders/wardrobe/game/after/tank/` | the new women's tank top in navy, long skirt (wool), flats, on the female athletic body |
 
-The renders show two defects that no headless test can see:
+The last two folders are the first look at the new tops. They also show two
+defects that are not fixed yet:
 
-1. The hair sits around the neck, not on the head. `hair_male_short01.glb` is
-   bound to `male_normal_rig`, whose `head` bone is at z = 1.414 m; the
-   athletic body's `head` bone is at z = 1.639 m. The game points the mesh at
-   the body skeleton, so the hair keeps the normal-body height.
-2. The torso region top edge (z = 1.46 m) is above the T-shirt shoulder seam,
-   so the hidden torso leaves a jagged gap at both shoulders.
+- the inside of an open collar draws dark, because the cloth shader culls back
+  faces;
+- the loose T-shirt hem meets the trouser waist, and a few shirt triangles poke
+  through the waistband. A tucked tee does not show this; a loose tee needs a
+  small gap or a higher trouser waist in the asset.
 
-Both need a fix in `tools/blender/build_wardrobe.py` and a new bake, not a
-shader value.
+A short skirt also leaves a gap on the thigh: `body_mask.gdshader` hides the
+whole thigh region, and the tiered mini skirt stops above the knee, so the skin
+below the hem is gone too. The long skirt in the tank render covers the region.
+The fix is a finer region split (a "thigh" and a "leg" band) plus new covers
+values in `characters/wardrobe/garments.json`.
+
+The old tool had `front` and `back` swapped (the body faces -Y). The new folder
+uses the correct names; the old `front.png` is the back view. Compare
+`before/default/front.png` with `after/default/back.png` and
+`before/default/back.png` with `after/default/front.png`. The
+`three-quarter` view is also a different side (145° before, 35° after, a front
+three-quarter).
+
+One defect is still in the close-up `after/default/face.png`: the inside of the
+shirt collar draws dark at the neck, because the cloth shader culls back faces
+and the collar is an open shell. It needs a two-sided collar or an inner band
+in the asset; it is not a shader value.
 
 ## What I saw, and what I did not see
 
-Saw, in the renders:
+Saw, in the new game-material renders (`game/after`):
+
+- the hair sits on the head of the tall athletic body, not on the neck;
+- the T-shirt has a real sleeve, sits on the shoulder and leaves no jagged
+  skin above the collar;
+- the sweater in the dark look reaches the wrists and the waist;
+- the trousers reach the ankle and the sport shoes are on the feet;
+- the shirt collar shows the dark inside of the shell in the face close-up.
+
+Saw, in the first (clay) renders:
 
 - the bodies are complete at rest: separate fingers and toes, no helper
   geometry, no second LOD in the file;
@@ -315,6 +401,10 @@ Please look at these on the phone:
 ## Still open
 
 - The male inner base is one ring mesh; it has no fly and no leg openings.
+- The cloth shader culls back faces, so the inside of an open collar draws dark
+  up close; it needs a two-sided collar in the asset.
+- The three new tops (`tee_loose`, `tank`, `camisole`) are baked and in the
+  catalog, but no render shows them yet; they need one render pass each.
 - The hair is a solid MPFB mesh, not alpha cards, and its material is flat
   tinted: no strand texture.
 - Shoes are fitted to the bare foot; a few assets may clip at the heel on the

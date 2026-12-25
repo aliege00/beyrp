@@ -85,6 +85,7 @@ func _tower(centre: Vector2, block: Rect2, slim: bool) -> Dictionary:
 	var door_side := 0 if centre.y > -540.0 else 1
 	var origin := Vector3(centre.x, 0.0, centre.y)
 	_reception(origin, width, depth, kit, style, door_side)
+	_street_entrance(origin, width, depth, floors, door_side)
 	for floor: int in range(1, floors):
 		_floor_plan(origin, width, depth, floor, kit, style)
 	_roof(origin, width, depth, floors, kit)
@@ -199,6 +200,44 @@ func _reception(
 	)
 	kit.solid("concrete", front + Vector3(0.0, 0.08, 0.0), Vector3(3.4, 0.16, 1.0))
 	geo.add_box("metal_dark", front + Vector3(0.0, 1.35, 0.0), Vector3(3.0, 2.7, 0.12))
+
+
+## Street side of one tower: drainpipes, bollards, bins, a sign box and lights.
+##
+## These are small boxes and cylinders on the existing materials, so the street
+## reads as a street from the pavement and not only from a window. Every tower
+## gets the same kit in its own place; the batcher still merges them into the
+## zone chunks, so the draw calls do not change.
+func _street_entrance(
+	origin: Vector3, width: float, depth: float, floors: int, door_side: int
+) -> void:
+	var half_w := width * 0.5
+	var half_d := depth * 0.5
+	var front_sign := 1.0 if door_side == 0 else -1.0
+	var front := origin + Vector3(0.0, 0.0, half_d * front_sign)
+	var height := FLOOR_HEIGHT * float(floors)
+	# One drainpipe on each corner, with a shoe at the bottom.
+	for sx: int in [-1, 1]:
+		for sz: int in [-1, 1]:
+			var corner := (
+				origin + Vector3(half_w * 0.94 * float(sx), 0.0, half_d * 0.94 * float(sz))
+			)
+			geo.add_cylinder("metal_dark", corner + Vector3.UP * (height * 0.5), 0.09, height, 6)
+			geo.add_box("metal_dark", corner + Vector3.UP * 0.12, Vector3(0.24, 0.24, 0.24))
+	# Bollards in front of the door, so the pavement has a stopping line.
+	for index: int in range(3):
+		var x := -1.7 + float(index) * 1.7
+		geo.add_cylinder("metal_dark", front + Vector3(x, 0.0, 1.7 * front_sign), 0.1, 0.9, 8)
+	# Name box over the entrance, with two downlights under it.
+	geo.add_box(
+		"metal_dark", front + Vector3(0.0, 3.15, 0.18 * front_sign), Vector3(3.8, 0.55, 0.14)
+	)
+	geo.add_box("lamp", front + Vector3(0.0, 2.82, 0.18 * front_sign), Vector3(3.4, 0.06, 0.1))
+	# Two bins against the wall, one on each side of the door.
+	for side: int in [-1, 1]:
+		var bin_pos := front + Vector3(float(side) * (half_w - 1.4), 0.0, 0.45 * front_sign)
+		geo.add_box("metal_dark", bin_pos + Vector3.UP * 0.45, Vector3(0.6, 0.9, 0.5))
+		geo.add_box("metal", bin_pos + Vector3.UP * 0.92, Vector3(0.66, 0.06, 0.56))
 
 
 ## One upper floor: corridor, two apartments, stair core with a floor opening.

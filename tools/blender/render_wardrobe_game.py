@@ -31,15 +31,21 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BODY_DIR = os.path.join(REPO, "assets", "characters", "wardrobe")
 FABRIC_DIR = os.path.join(REPO, "assets", "textures", "fabric")
 
 BODY = "body_male_athletic_high.glb"
+BODY_NAME = "male_athletic"
 BODY_SKIN = "body_male_athletic_high_young_lightskinned_male_diffuse.png"
 HAIR = "hair_male_short01.glb"
+FEMALE_BODY = "body_female_athletic_high.glb"
+FEMALE_BODY_NAME = "female_athletic"
+FEMALE_BODY_SKIN = "body_female_athletic_high_young_lightskinned_female_diffuse.png"
+FEMALE_HAIR = "hair_female_short01.glb"
 
 SKIN_TINT = (0.98, 0.90, 0.82, 1.0)
 HAIR_COLOUR = (0.19, 0.12, 0.08, 1.0)
@@ -69,13 +75,37 @@ LOOKS = {
         "covers": ["torso", "arms", "thighs", "calves"],
         "views": ["front", "three_quarter"],
     },
+    "tee_loose": {
+        "pieces": [
+            ("tee_loose_male.glb", "cotton", (0.55, 0.12, 0.12, 1.0)),
+            ("pants_male.glb", "denim", WHITE),
+            ("shoes_sport_male.glb", "sports", DARK),
+        ],
+        "covers": ["torso", "thighs", "calves"],
+        "views": ["front", "three_quarter", "side"],
+    },
+    "tank": {
+        "body": FEMALE_BODY,
+        "body_name": FEMALE_BODY_NAME,
+        "body_skin": FEMALE_BODY_SKIN,
+        "hair": FEMALE_HAIR,
+        "pieces": [
+            ("tank.glb", "cotton", (0.16, 0.22, 0.36, 1.0)),
+            ("skirt_long.glb", "wool", WHITE),
+            ("flats.glb", "leather", DARK),
+        ],
+        "covers": ["torso", "thighs"],
+        "views": ["front", "three_quarter", "side"],
+    },
 }
 
+# The MPFB body faces -Y, so the camera at 0 degrees (on the -Y side) sees the
+# face. The first renders had front and back swapped; these values are the fix.
 FULL_VIEWS = {
-    "front": 180.0,
-    "three_quarter": 145.0,
+    "front": 0.0,
+    "three_quarter": 35.0,
     "side": 88.0,
-    "back": 0.0,
+    "back": 180.0,
 }
 
 
@@ -240,45 +270,126 @@ def is_skin(obj):
     return False
 
 
-def bind_to(armature, objects):
-    """Moves a skinned piece onto the body armature, as the game does.
+def reskin(armature, objects):
+    """Moves a skinned piece from its own rig onto the body rig, as the game does.
 
-    Every wardrobe GLB carries its own MPFB armature. The game throws those
-    away and points every mesh at the one body skeleton. The hair mesh is
-    stored in bind pose at the neck, so it only sits on the head through that
-    shared skeleton; without this step it renders around the neck.
+    Every wardrobe GLB carries the MPFB armature of the body it was fitted to.
+    The game keeps the body GLB and throws the other rigs away, so the renderer
+    evaluates `body_bone_rest * own_bone_bind_inverse` on each vertex. Swapping
+    a Blender armature modifier does not do that: the modifier only moves a
+    vertex away from its own rest pose, so a garment fitted to the normal body
+    would stay at the normal-body height. This function computes the same sum
+    the game does and writes the result into the mesh, so the render shows the
+    fit the player sees.
     """
     meshes = [obj for obj in objects if obj.type == "MESH"]
     armatures = [obj for obj in objects if obj.type == "ARMATURE"]
     for obj in meshes:
-        matrix = obj.matrix_world.copy()
-        obj.parent = None
-        obj.matrix_world = matrix
+        source = None
         for modifier in obj.modifiers:
+            if modifier.type == "ARMATURE" and modifier.object is not None:
+                source = modifier.object
+        weights = _vertex_weights(obj)
+        if source is None or not weights:
+            continue
+        deform = _deform_matrices(source, armature)
+        matrix = obj.matrix_world.copy()
+        points = []
+        for vertex in obj.data.vertices:
+            rest = matrix @ vertex.co
+            total = Vector((0.0, 0.0, 0.0))
+            for name, weight in weights.get(vertex.index, []):
+                total += (deform[name] @ rest) * weight
+            points.append(total)
+        for vertex, point in zip(obj.data.vertices, points):
+            vertex.co = point
+        obj.matrix_world = Matrix.Identity(4)
+        for modifier in list(obj.modifiers):
             if modifier.type == "ARMATURE":
-                modifier.object = armature
+                obj.modifiers.remove(modifier)
+        obj.parent = None
     for rig in armatures:
         bpy.data.objects.remove(rig, do_unlink=True)
     return meshes
 
 
+def _vertex_weights(obj):
+    names = [group.name for group in obj.vertex_groups]
+    out = {}
+    for vertex in obj.data.vertices:
+        pairs = [
+            (names[entry.group], entry.weight)
+            for entry in vertex.groups
+            if entry.weight > 0.0 and entry.group < len(names)
+        ]
+        if pairs:
+            out[vertex.index] = pairs
+    return out
+
+
+def _deform_matrices(source, target):
+    """World-space matrix per bone name: target rest times source bind inverse."""
+    out = {}
+    for bone in source.data.bones:
+        other = target.data.bones.get(bone.name)
+        if other is None:
+            continue
+        out[bone.name] = (
+            target.matrix_world @ other.matrix_local @ bone.matrix_local.inverted()
+        ) @ source.matrix_world.inverted()
+    return out
+
+
+def buried_share(pieces, body):
+    """Share of garment vertices that sit inside the body surface.
+
+    A buried vertex means the skin draws over the cloth: a sleeve that is
+    smaller than the arm, or a shirt hem under the hips. The game cannot show
+    it in a test, so the render counts it.
+    """
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    tree = BVHTree.FromObject(body, depsgraph)
+    total = 0
+    buried = 0
+    for obj in pieces:
+        if obj.type != "MESH" or obj.data is None:
+            continue
+        for vertex in obj.data.vertices:
+            point = obj.matrix_world @ vertex.co
+            location, normal, _index, _dist = tree.find_nearest(point)
+            if location is None:
+                continue
+            total += 1
+            if (point - location).dot(normal) < -0.003:
+                buried += 1
+    return 0.0 if total == 0 else float(buried) / float(total)
+
+
 def build_look(look):
     reset()
-    body_objects = import_glb(BODY)
+    body_objects = import_glb(look.get("body", BODY))
     armature = next((obj for obj in body_objects if obj.type == "ARMATURE"), None)
     skin = [obj for obj in body_objects if is_skin(obj)]
     skin_material = tinted_material(
-        "skin", os.path.join(BODY_DIR, BODY_SKIN), SKIN_TINT, 0.62
+        "skin", os.path.join(BODY_DIR, look.get("body_skin", BODY_SKIN)), SKIN_TINT, 0.62
     )
     assign(skin, skin_material)
+    pieces = []
+    for name, fabric, tint in look["pieces"]:
+        worn = import_glb(name)
+        if armature is not None:
+            worn = reskin(armature, worn)
+        assign(worn, fabric_material(fabric, tint))
+        pieces.extend(obj for obj in worn if obj.type == "MESH")
+    body = bpy.context.scene.objects.get(look.get("body_name", BODY_NAME))
+    if body is not None:
+        print("BURIED %.3f" % buried_share(pieces, body))
     for obj in skin:
         hide_regions(obj, look.get("covers", []))
-    hair_objects = import_glb(HAIR)
+    hair_objects = import_glb(look.get("hair", HAIR))
     if armature is not None:
-        hair_objects = bind_to(armature, hair_objects)
+        hair_objects = reskin(armature, hair_objects)
     assign(hair_objects, hair_material())
-    for name, fabric, tint in look["pieces"]:
-        assign(import_glb(name), fabric_material(fabric, tint))
 
 
 def bounds():

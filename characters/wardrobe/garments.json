@@ -13,6 +13,45 @@
     "license": "CC0"
   },
   {
+    "id": "tee_loose",
+    "display": "Tişört (bol kesim)",
+    "asset": "elvs_crude_t-shirt_male",
+    "slot": "top",
+    "gender": "unisex",
+    "budget": 2500,
+    "covers": [
+      "torso"
+    ],
+    "fabric": "cotton",
+    "license": "CC0"
+  },
+  {
+    "id": "tank",
+    "display": "Askılı atlet",
+    "asset": "toigo_keyhole_tank_top",
+    "slot": "top",
+    "gender": "female",
+    "budget": 2000,
+    "covers": [
+      "torso"
+    ],
+    "fabric": "cotton",
+    "license": "CC0"
+  },
+  {
+    "id": "camisole",
+    "display": "Askılı bluz",
+    "asset": "toigo_camisole_top",
+    "slot": "top",
+    "gender": "female",
+    "budget": 2000,
+    "covers": [
+      "torso"
+    ],
+    "fabric": "cotton",
+    "license": "CC0"
+  },
+  {
     "id": "polo",
     "display": "Polo yaka",
     "asset": "namuhekam_male_polo_shirt",

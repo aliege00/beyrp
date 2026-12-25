@@ -1,7 +1,7 @@
 # THIRD_PARTY.md — licenses, versions, last commits
 
 Rule: no LICENSE file → no code copy. All versions below are pinned. Last
-commit dates were read from the GitHub API on 2026-12-20.
+commit dates were read from the GitHub API on 2026-12-25.
 
 ## Tools (not shipped with the game)
 
@@ -25,6 +25,16 @@ commit dates were read from the GitHub API on 2026-12-20.
 | Scony/godot-gdscript-toolkit (gdtoolkit) | `4.8.0` (pipx) | MIT | GDScript 4.x | 2026-12-13 | **Installed**, `gdlint` + `gdformat` + pre-commit hook |
 | TheDuckCow/godot-road-generator | `0.9.3` (tag) | MIT (`addons/road-generator/LICENSE`) | 4.4+ (runs on 4.7.2) | 2026-10-13 | **Trial branch only** (`trial/road-generator`), not merged |
 | MarcoFazioRandom/Virtual-Joystick-Godot | commit `b90891e` (2025-01-19) | MIT | Godot 4.x (written for 4.1–4.3) | 2025-01-19 | **Not installed — conflicts with Godot 4.7** |
+| TokisanGames/Terrain3D | `v1.1.0-stable` (release zip `Terrain3D_v1.1.0-stable.zip`) | MIT (`addons/terrain_3d/LICENSE.txt`) | `compatibility_minimum = 4.5`; loads on 4.7.2 | 2026-10-30 (release), 2026-12-14 (repo) | **Installed, not used by a scene yet.** Classes `Terrain3D` and `Terrain3DData` resolve in a headless run. Ships editor and template binaries for every platform, 59 MB. |
+| limbonaut/limboai | `v1.8.1`, `limboai+v1.8.1.gdextension-4.6.zip` | MIT (`addons/limboai/LICENSE.md`) | `compatibility_minimum = 4.2`; the release has 4.7.2 editor and Android libraries; loads on 4.7.2 | 2026-12-12 (release), 2026-12-21 (repo) | **Installed, not used by a scene yet.** Classes `LimboHSM` and `BTPlayer` resolve in a headless run. 88 MB of platform binaries. |
+
+### Repositories read but not installed
+
+| Repo | License | Why it is not in the project |
+|---|---|---|
+| 2Retr0/GodotOceanWaves | MIT | **C# project.** It needs the .NET build of Godot, and `AGENTS.md` forbids the .NET build. It is also a demo scene, not an add-on. Its FFT ocean shader can be ported to GDScript and a compute shader later; nothing was copied. |
+| RodZill4/material-maker | MIT | A **standalone tool** (its own Godot app) for painting textures, not a Godot add-on. It does not go into `addons/`. Install it on a desktop to paint textures; the game only needs the exported PNGs. |
+| ACE-Music/ACE-Step-1.5 (and ace-step/ACE-Step) | MIT (v1.5), Apache-2.0 (v1) | A **Python music model**, not a Godot add-on. It needs Python, PyTorch and a GPU with about 4 GB of VRAM. This VM has no GPU, so it cannot run here. It makes music files for the game, which is a separate step. |
 
 ### Why the virtual joystick add-on is not installed
 

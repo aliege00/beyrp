@@ -17,6 +17,18 @@ triangles = 2500
 
 [sub_resource type="Resource" id="Resource_1iq0y"]
 script = ExtResource("1_xl8dt")
+id = "tee_loose"
+display_name = "Tişört (bol kesim)"
+mesh_path = "res://assets/characters/wardrobe/tee_loose_male.glb"
+mesh_path_female = "res://assets/characters/wardrobe/tee_loose_female.glb"
+lod1_path = "res://assets/characters/wardrobe/tee_loose_male_lod1.glb"
+covers = PackedStringArray("torso")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1, 0.42, 0.44, 0.47, 1, 0.74, 0.68, 0.56, 1, 0.26, 0.34, 0.48, 1, 0.7, 0.43, 0.47, 1, 0.32, 0.24, 0.2, 1, 0.5, 0.56, 0.6, 1)
+patterns = PackedStringArray("plain", "stripes", "checks", "print")
+triangles = 2068
+
+[sub_resource type="Resource" id="Resource_0qyed"]
+script = ExtResource("1_xl8dt")
 id = "polo"
 display_name = "Polo yaka"
 gender = "male"
@@ -27,7 +39,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "stripes", "checks", "print")
 triangles = 2497
 
-[sub_resource type="Resource" id="Resource_0qyed"]
+[sub_resource type="Resource" id="Resource_qmtkc"]
 script = ExtResource("1_xl8dt")
 id = "sweater"
 display_name = "Kazak"
@@ -40,7 +52,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "stripes", "checks", "print")
 triangles = 2500
 
-[sub_resource type="Resource" id="Resource_qmtkc"]
+[sub_resource type="Resource" id="Resource_w7b4o"]
 script = ExtResource("1_xl8dt")
 id = "shorts"
 display_name = "Şort"
@@ -54,7 +66,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
 triangles = 500
 
-[sub_resource type="Resource" id="Resource_w7b4o"]
+[sub_resource type="Resource" id="Resource_trvqc"]
 script = ExtResource("1_xl8dt")
 id = "pants"
 display_name = "Pantolon"
@@ -66,9 +78,9 @@ fabric = "wool"
 covers = PackedStringArray("thighs", "calves")
 colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
 patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
-triangles = 1999
+triangles = 2000
 
-[sub_resource type="Resource" id="Resource_trvqc"]
+[sub_resource type="Resource" id="Resource_tmh28"]
 script = ExtResource("1_xl8dt")
 id = "cargo"
 display_name = "Kot pantolon"
@@ -82,7 +94,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
 triangles = 392
 
-[sub_resource type="Resource" id="Resource_tmh28"]
+[sub_resource type="Resource" id="Resource_fdtjl"]
 script = ExtResource("1_xl8dt")
 id = "suit_tie"
 display_name = "Takım elbise (kravatlı)"
@@ -96,7 +108,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "pinstripe", "checks")
 triangles = 4999
 
-[sub_resource type="Resource" id="Resource_fdtjl"]
+[sub_resource type="Resource" id="Resource_nwkuy"]
 script = ExtResource("1_xl8dt")
 id = "suit_open"
 display_name = "Takım elbise (kravatsız)"
@@ -108,9 +120,9 @@ fabric = "wool"
 covers = PackedStringArray("torso", "arms", "thighs", "calves")
 colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
 patterns = PackedStringArray("plain", "pinstripe", "checks")
-triangles = 4999
+triangles = 5000
 
-[sub_resource type="Resource" id="Resource_nwkuy"]
+[sub_resource type="Resource" id="Resource_w58e1"]
 script = ExtResource("1_xl8dt")
 id = "shoes_classic"
 display_name = "Klasik ayakkabı"
@@ -124,7 +136,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "wash")
 triangles = 1000
 
-[sub_resource type="Resource" id="Resource_w58e1"]
+[sub_resource type="Resource" id="Resource_rq5ae"]
 script = ExtResource("1_xl8dt")
 id = "shoes_sport"
 display_name = "Spor ayakkabı"
@@ -138,7 +150,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "wash")
 triangles = 999
 
-[sub_resource type="Resource" id="Resource_rq5ae"]
+[sub_resource type="Resource" id="Resource_yojy4"]
 script = ExtResource("1_xl8dt")
 id = "brief"
 display_name = "Erkek iç çamaşırı"
@@ -151,10 +163,34 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain")
 triangles = 1000
 
-[sub_resource type="Resource" id="Resource_yojy4"]
+[sub_resource type="Resource" id="Resource_mm6ha"]
+script = ExtResource("1_xl8dt")
+id = "tank"
+display_name = "Askılı atlet"
+gender = "female"
+mesh_path = "res://assets/characters/wardrobe/tank.glb"
+lod1_path = "res://assets/characters/wardrobe/tank_lod1.glb"
+covers = PackedStringArray("torso")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1, 0.42, 0.44, 0.47, 1, 0.74, 0.68, 0.56, 1, 0.26, 0.34, 0.48, 1, 0.7, 0.43, 0.47, 1, 0.32, 0.24, 0.2, 1, 0.5, 0.56, 0.6, 1)
+patterns = PackedStringArray("plain", "stripes", "checks", "print")
+triangles = 1352
+
+[sub_resource type="Resource" id="Resource_ky7e7"]
+script = ExtResource("1_xl8dt")
+id = "camisole"
+display_name = "Askılı bluz"
+gender = "female"
+mesh_path = "res://assets/characters/wardrobe/camisole.glb"
+lod1_path = "res://assets/characters/wardrobe/camisole_lod1.glb"
+covers = PackedStringArray("torso")
+colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1, 0.42, 0.44, 0.47, 1, 0.74, 0.68, 0.56, 1, 0.26, 0.34, 0.48, 1, 0.7, 0.43, 0.47, 1, 0.32, 0.24, 0.2, 1, 0.5, 0.56, 0.6, 1)
+patterns = PackedStringArray("plain", "stripes", "checks", "print")
+triangles = 2000
+
+[sub_resource type="Resource" id="Resource_wnuqp"]
 script = ExtResource("1_xl8dt")
 id = "blouse"
-display_name = "Bluz"
+display_name = "Tişört (kadın)"
 gender = "female"
 mesh_path = "res://assets/characters/wardrobe/blouse.glb"
 lod1_path = "res://assets/characters/wardrobe/blouse_lod1.glb"
@@ -163,7 +199,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "stripes", "checks", "print")
 triangles = 2068
 
-[sub_resource type="Resource" id="Resource_mm6ha"]
+[sub_resource type="Resource" id="Resource_2mjjd"]
 script = ExtResource("1_xl8dt")
 id = "skirt"
 display_name = "Etek"
@@ -174,9 +210,9 @@ lod1_path = "res://assets/characters/wardrobe/skirt_lod1.glb"
 covers = PackedStringArray("thighs")
 colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1, 0.62, 0.5, 0.2, 1)
 patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
-triangles = 1999
+triangles = 2000
 
-[sub_resource type="Resource" id="Resource_ky7e7"]
+[sub_resource type="Resource" id="Resource_j55q1"]
 script = ExtResource("1_xl8dt")
 id = "skirt_long"
 display_name = "Uzun etek"
@@ -190,7 +226,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "stripes", "pinstripe", "wash")
 triangles = 2000
 
-[sub_resource type="Resource" id="Resource_wnuqp"]
+[sub_resource type="Resource" id="Resource_enfio"]
 script = ExtResource("1_xl8dt")
 id = "suit_female"
 display_name = "Kadın takım"
@@ -204,7 +240,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain", "pinstripe", "checks")
 triangles = 5000
 
-[sub_resource type="Resource" id="Resource_2mjjd"]
+[sub_resource type="Resource" id="Resource_g1c2d"]
 script = ExtResource("1_xl8dt")
 id = "flats"
 display_name = "Balerin ayakkabı"
@@ -216,9 +252,9 @@ fabric = "leather"
 covers = PackedStringArray()
 colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 0.36, 1, 0.55, 0.12, 0.12, 1, 0.12, 0.38, 0.3, 1)
 patterns = PackedStringArray("plain", "wash")
-triangles = 1000
+triangles = 999
 
-[sub_resource type="Resource" id="Resource_j55q1"]
+[sub_resource type="Resource" id="Resource_yjruv"]
 script = ExtResource("1_xl8dt")
 id = "panties"
 display_name = "Kadın külot"
@@ -231,7 +267,7 @@ colours = PackedColorArray(0.86, 0.86, 0.84, 1, 0.09, 0.1, 0.12, 1, 0.16, 0.22, 
 patterns = PackedStringArray("plain")
 triangles = 999
 
-[sub_resource type="Resource" id="Resource_enfio"]
+[sub_resource type="Resource" id="Resource_5f0ym"]
 script = ExtResource("1_xl8dt")
 id = "bra"
 display_name = "Büstiyer"
@@ -246,4 +282,4 @@ triangles = 1000
 
 [resource]
 script = ExtResource("2_1iq0y")
-items = Array[ExtResource("1_xl8dt")]([SubResource("Resource_xl8dt"), SubResource("Resource_1iq0y"), SubResource("Resource_0qyed"), SubResource("Resource_qmtkc"), SubResource("Resource_w7b4o"), SubResource("Resource_trvqc"), SubResource("Resource_tmh28"), SubResource("Resource_fdtjl"), SubResource("Resource_nwkuy"), SubResource("Resource_w58e1"), SubResource("Resource_rq5ae"), SubResource("Resource_yojy4"), SubResource("Resource_mm6ha"), SubResource("Resource_ky7e7"), SubResource("Resource_wnuqp"), SubResource("Resource_2mjjd"), SubResource("Resource_j55q1"), SubResource("Resource_enfio")])
+items = Array[ExtResource("1_xl8dt")]([SubResource("Resource_xl8dt"), SubResource("Resource_1iq0y"), SubResource("Resource_0qyed"), SubResource("Resource_qmtkc"), SubResource("Resource_w7b4o"), SubResource("Resource_trvqc"), SubResource("Resource_tmh28"), SubResource("Resource_fdtjl"), SubResource("Resource_nwkuy"), SubResource("Resource_w58e1"), SubResource("Resource_rq5ae"), SubResource("Resource_yojy4"), SubResource("Resource_mm6ha"), SubResource("Resource_ky7e7"), SubResource("Resource_wnuqp"), SubResource("Resource_2mjjd"), SubResource("Resource_j55q1"), SubResource("Resource_enfio"), SubResource("Resource_g1c2d"), SubResource("Resource_yjruv"), SubResource("Resource_5f0ym")])

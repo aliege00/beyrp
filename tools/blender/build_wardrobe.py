@@ -55,9 +55,13 @@ def log(message):
 
 
 def parse_args():
+    """`all`, `bodies`, `garments`, or `garments:tee,tank` for a few items."""
     argv = sys.argv
     argv = argv[argv.index("--") + 1 :] if "--" in argv else []
-    return argv[0] if argv else "all"
+    what = argv[0] if argv else "all"
+    step, _colon, wanted = what.partition(":")
+    only = {name for name in wanted.split(",") if name} if wanted else None
+    return step, only
 
 
 def load(name):
@@ -252,13 +256,18 @@ def add_region_colors(body):
     lower_leg = low.z + height * 0.22
     pelvis = low.z + height * 0.47
     chest = low.z + height * 0.55
-    neck = low.z + height * 0.82
+    # The shoulder cap belongs to the torso, not the arm. With the old test the
+    # arm region took the whole deltoid, so a shirt that hides only the torso
+    # left a bare, jagged shoulder above its seam: the skin was still visible
+    # inside the sleeve top. `shoulder` is the line where the sleeve ends.
+    shoulder = low.z + height * 0.79
+    neck = low.z + height * 0.84
     counts = [0, 0, 0, 0, 0]
     for index, vertex in enumerate(body.data.vertices):
         point = body.matrix_world @ vertex.co
         if point.z >= neck:
             region = 0
-        elif abs(point.x) > 0.16 and point.z > chest:
+        elif abs(point.x) > 0.16 and chest < point.z < shoulder:
             region = 2
         elif point.z >= pelvis:
             region = 1
@@ -475,7 +484,11 @@ def build_hair(definition):
 
 
 def build_garment(gender, spec):
-    body_definition = load("bodies.json")[gender + "_normal"]
+    # Fit every garment on the tall body of its gender. The game then puts it
+    # on either body through the shared skeleton, which grows or shrinks it with
+    # the bones; a cloth fitted to the small body and worn on the tall one ends
+    # up narrower than the arm, so the skin draws over the sleeve.
+    body_definition = load("bodies.json")[gender + "_athletic"]
     body, rig = build_body(body_definition, with_rig=True, cleanup=False)
     if spec.get("brief"):
         garment = add_briefs(body, spec)
@@ -657,7 +670,7 @@ def add_briefs(body, spec):
 
 
 def main():
-    what = parse_args()
+    what, only = parse_args()
     os.makedirs(os.path.join(OUT_DIR, "raw"), exist_ok=True)
     with open(os.path.join(OUT_DIR, "raw", ".gdignore"), "w", encoding="utf-8"):
         pass
@@ -683,10 +696,16 @@ def main():
             source = dict(bodies[gender + "_normal"])
             source["gender_name"] = gender
             build_hair(source)
+    if what == "garments":
+        # A garments-only run rewrites the garment rows, so a renamed or
+        # refitted item cannot keep an old name or triangle count.
+        REPORT["garments"] = {}
     if what in ("garments", "all"):
         for gender in ("male", "female"):
             for spec in garments:
                 if spec["gender"] not in (gender, "unisex"):
+                    continue
+                if only is not None and spec["id"] not in only:
                     continue
                 build_garment(gender, spec)
     with open(os.path.join(OUT_DIR, "report.json"), "w", encoding="utf-8") as handle:

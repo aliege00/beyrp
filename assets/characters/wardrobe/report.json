@@ -114,6 +114,28 @@
         "female": "tee_female_lod1.glb"
       }
     },
+    "tee_loose": {
+      "name": "Ti\u015f\u00f6rt (bol kesim)",
+      "gender": "unisex",
+      "slot": "top",
+      "source": "elvs_crude_t-shirt_male",
+      "license": "CC0",
+      "covers": [
+        "torso"
+      ],
+      "fabric": "cotton",
+      "budget": 2500,
+      "triangles": 2068,
+      "lod1_triangles": 1375,
+      "files": {
+        "male": "tee_loose_male.glb",
+        "female": "tee_loose_female.glb"
+      },
+      "lod1_files": {
+        "male": "tee_loose_male_lod1.glb",
+        "female": "tee_loose_female_lod1.glb"
+      }
+    },
     "polo": {
       "name": "Polo yaka",
       "gender": "male",
@@ -189,7 +211,7 @@
       ],
       "fabric": "wool",
       "budget": 2000,
-      "triangles": 1999,
+      "triangles": 2000,
       "lod1_triangles": 1100,
       "files": {
         "male": "pants_male.glb",
@@ -236,7 +258,7 @@
       "fabric": "wool",
       "budget": 5000,
       "triangles": 4999,
-      "lod1_triangles": 2749,
+      "lod1_triangles": 2750,
       "files": {
         "male": "suit_tie.glb"
       },
@@ -258,8 +280,8 @@
       ],
       "fabric": "wool",
       "budget": 5000,
-      "triangles": 4999,
-      "lod1_triangles": 2749,
+      "triangles": 5000,
+      "lod1_triangles": 2750,
       "files": {
         "male": "suit_open.glb"
       },
@@ -277,7 +299,7 @@
       "fabric": "leather",
       "budget": 1000,
       "triangles": 1000,
-      "lod1_triangles": 550,
+      "lod1_triangles": 549,
       "files": {
         "male": "shoes_classic_male.glb",
         "female": "shoes_classic_female.glb"
@@ -297,7 +319,7 @@
       "fabric": "sports",
       "budget": 1000,
       "triangles": 999,
-      "lod1_triangles": 550,
+      "lod1_triangles": 549,
       "files": {
         "male": "shoes_sport_male.glb",
         "female": "shoes_sport_female.glb"
@@ -325,11 +347,51 @@
         "male": "brief_lod1.glb"
       }
     },
-    "blouse": {
-      "name": "Bluz",
+    "tank": {
+      "name": "Ask\u0131l\u0131 atlet",
       "gender": "female",
       "slot": "top",
-      "source": "toigo_bodice-style_top",
+      "source": "toigo_keyhole_tank_top",
+      "license": "CC0",
+      "covers": [
+        "torso"
+      ],
+      "fabric": "cotton",
+      "budget": 2000,
+      "triangles": 1352,
+      "lod1_triangles": 1100,
+      "files": {
+        "female": "tank.glb"
+      },
+      "lod1_files": {
+        "female": "tank_lod1.glb"
+      }
+    },
+    "camisole": {
+      "name": "Ask\u0131l\u0131 bluz",
+      "gender": "female",
+      "slot": "top",
+      "source": "toigo_camisole_top",
+      "license": "CC0",
+      "covers": [
+        "torso"
+      ],
+      "fabric": "cotton",
+      "budget": 2000,
+      "triangles": 2000,
+      "lod1_triangles": 1099,
+      "files": {
+        "female": "camisole.glb"
+      },
+      "lod1_files": {
+        "female": "camisole_lod1.glb"
+      }
+    },
+    "blouse": {
+      "name": "Ti\u015f\u00f6rt (kad\u0131n)",
+      "gender": "female",
+      "slot": "top",
+      "source": "joepal_crude_t-shirt_female",
       "license": "CC0",
       "covers": [
         "torso"
@@ -337,7 +399,7 @@
       "fabric": "cotton",
       "budget": 2500,
       "triangles": 2068,
-      "lod1_triangles": 1375,
+      "lod1_triangles": 1374,
       "files": {
         "female": "blouse.glb"
       },
@@ -356,8 +418,8 @@
       ],
       "fabric": "cotton",
       "budget": 2000,
-      "triangles": 1999,
-      "lod1_triangles": 1099,
+      "triangles": 2000,
+      "lod1_triangles": 1100,
       "files": {
         "female": "skirt.glb"
       },
@@ -417,7 +479,7 @@
       "covers": [],
       "fabric": "leather",
       "budget": 1000,
-      "triangles": 1000,
+      "triangles": 999,
       "lod1_triangles": 549,
       "files": {
         "female": "flats.glb"
@@ -436,7 +498,7 @@
       "fabric": "cotton",
       "budget": 1000,
       "triangles": 999,
-      "lod1_triangles": 550,
+      "lod1_triangles": 549,
       "files": {
         "female": "panties.glb"
       },
@@ -454,7 +516,7 @@
       "fabric": "cotton",
       "budget": 1000,
       "triangles": 1000,
-      "lod1_triangles": 550,
+      "lod1_triangles": 549,
       "files": {
         "female": "bra.glb"
       },

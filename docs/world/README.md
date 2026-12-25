@@ -5,7 +5,7 @@ north to south, and mountains close the land sides.
 
 | Band (Z) | Place | What is there |
 |---|---|---|
-| −720 … −360 | **City** | 17 towers and apartment blocks, 119 floors, 204 apartments, shops, a park with a fountain and a playground, a bus stop, street lamps, crossings, a café terrace, billboards |
+| −720 … −360 | **City** | 17 towers and apartment blocks, 119 floors, 204 apartments, shops, a park with a fountain and a playground, a bus stop, street lamps, crossings, a café terrace, billboards; every tower also has drainpipes, bollards, bins and a lit sign box at the entrance |
 | −360 … −110 | **Detached houses** | 26 houses with a full floor plan, gardens, fences, garages, patios, sheds, mailboxes, basketball hoops |
 | −110 … 420 | **Forest** | 330 trees, 1 952 tall-grass tufts, ferns, mushrooms, 89 rocks, logs, a pond with a jetty and a boat, a lookout deck, a camp clearing, a gravel trail |
 | 420 … 600 | **Beach** | Wooden promenade, 5 drink kiosks, 3 public toilets, 4 showers, 3 changing cabins, a tiki bar, a pier over the sea, 26 parasols and sun beds, 2 lifeguard towers, 2 volleyball courts, 25 palms, 14 flags |
