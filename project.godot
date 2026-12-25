@@ -22,6 +22,7 @@ Settings="*res://scripts/settings.gd"
 SaveManager="*res://scripts/save_manager.gd"
 ProfileStore="*res://scripts/profile_store.gd"
 SceneTransition="*res://scripts/scene_transition.gd"
+Diagnostics="*res://scripts/diagnostics.gd"
 
 [display]
 

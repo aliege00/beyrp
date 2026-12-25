@@ -12,6 +12,9 @@ var _value_labels: Array[Label] = []
 var _titles: Array[String] = []
 var _quality_button: OptionButton
 var _world_button: OptionButton
+var _report_button: Button
+var _report_panel: Control
+var _report_text: RichTextLabel
 
 
 func _ready() -> void:
@@ -35,7 +38,16 @@ func build() -> void:
 		Settings.camera_sensitivity
 	)
 	_add_quality(column)
-	column.add_child(center(make_back_button()))
+	_report_button = make_button("HATA RAPORU", Vector2(260.0, 60.0))
+	_report_button.name = "ErrorReport"
+	_report_button.pressed.connect(show_error_report)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 14)
+	actions.add_child(_report_button)
+	actions.add_child(make_back_button())
+	column.add_child(actions)
+	_build_report_panel()
 
 
 ## Every slider of the screen, in the order they are drawn.
@@ -51,6 +63,66 @@ func quality_button() -> OptionButton:
 ## The world quality picker: LOW, MEDIUM, HIGH.
 func world_button() -> OptionButton:
 	return _world_button
+
+
+## The button that opens the error report.
+func error_button() -> Button:
+	return _report_button
+
+
+## The text of the open error report, with the log path and the last lines.
+func error_text() -> String:
+	return _report_text.text if _report_text != null else ""
+
+
+## Opens the overlay and fills it with the path and the last 50 log lines.
+func show_error_report() -> void:
+	if _report_panel == null:
+		return
+	var lines := Diagnostics.last_lines(Diagnostics.REPORT_LINES)
+	if lines.is_empty():
+		lines = "(log henüz boş)"
+	_report_text.text = (
+		"Günlük: %s\nEkran görüntüleri: %s\n\n%s"
+		% [Diagnostics.log_path(), Diagnostics.screenshot_dir(), lines]
+	)
+	_report_panel.visible = true
+	_report_panel.move_to_front()
+
+
+func hide_error_report() -> void:
+	if _report_panel != null:
+		_report_panel.visible = false
+
+
+func _build_report_panel() -> void:
+	_report_panel = ColorRect.new()
+	_report_panel.name = "ErrorReportPanel"
+	_report_panel.color = Color(0.0, 0.0, 0.0, 0.82)
+	_report_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_report_panel.visible = false
+	_report_panel.z_index = 50
+	add_child(_report_panel)
+	var frame := PanelContainer.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 24)
+	_report_panel.add_child(frame)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	frame.add_child(column)
+	var title := make_title("HATA RAPORU", 34)
+	column.add_child(title)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(scroll)
+	_report_text = RichTextLabel.new()
+	_report_text.name = "Log"
+	_report_text.fit_content = true
+	_report_text.custom_minimum_size = Vector2(0.0, 420.0)
+	_report_text.add_theme_font_size_override("normal_font_size", 16)
+	scroll.add_child(_report_text)
+	var close := make_button("KAPAT", Vector2(200.0, 60.0))
+	close.pressed.connect(hide_error_report)
+	column.add_child(center(close, 200.0))
 
 
 ## Both quality pickers in one row, so the screen still fits a 720p phone.

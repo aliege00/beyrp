@@ -50,6 +50,7 @@ var _water_material: ShaderMaterial
 
 
 func _ready() -> void:
+	add_to_group("world")
 	if not build_on_ready:
 		return
 	if use_baked and FileAccess.file_exists(BAKED_CORE):

@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/police_dispatch.gd" id="8_police"]
 [ext_resource type="Script" path="res://scripts/delivery_mission.gd" id="9_mission"]
 [ext_resource type="Resource" path="res://resources/camera_tuning.tres" id="10_camera_tuning"]
+[ext_resource type="Script" path="res://scripts/dev_menu.gd" id="11_dev"]
 
 [node name="Main" type="Node3D"]
 
@@ -44,3 +45,6 @@ drop_position = Vector3(-90, 0.2, -470)
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("6_debug")
+
+[node name="DevMenu" type="CanvasLayer" parent="."]
+script = ExtResource("11_dev")

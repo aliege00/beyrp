@@ -124,6 +124,7 @@ func _sun() -> void:
 	sun.shadow_normal_bias = 1.2
 	sun.directional_shadow_max_distance = 140.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.add_to_group("sun")
 	add_child(sun)
 
 
