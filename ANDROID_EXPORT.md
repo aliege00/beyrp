@@ -53,9 +53,14 @@ Bu iki yol kullanıcı ayarıdır, projeye yazılmaz.
 olmalı. Yaklaşık 1 GB. (Bu depoda template yok; `.gitignore` kapsamı dışında
 tutuluyor, indirmek senin adımın.)
 
-## 5. Export preset'i oluştur
+## 5. Export preset'i
 
-**Project → Export → Add… → Android.** Bu proje için:
+`export_presets.cfg` artık depoda ve hazır: presetin adı **Android**, paket adı
+`com.beyrp.game`, çıktı `build/beyrp-debug.apk`, Gradle kapalı, yalnız
+`arm64-v8a`. Keystore alanları **boş**; ne anahtar ne şifre depoya girer
+(`.gitignore`: `*.keystore`, `*.jks`).
+
+İstersen **Project → Export** ile değiştir. Bu proje için:
 
 - **Options → Gradle → Use Gradle Build**: **kapalı** (APK için gerekmez).
 - **Options → Keystore → Debug**: boş bırak. Godot, SDK'nın debug
@@ -79,8 +84,8 @@ tutuluyor, indirmek senin adımın.)
   yatay ve iki yöne döner. Preset'te ayrı bir yön ayarı varsa yatay bırak.
 - **Runnable** kutusunu işaretle (tek tıkla kurulum için).
 
-`export_presets.cfg` `.gitignore` içinde. Yani preset'i her makinede bir kez
-sen oluşturursun, depoya girmez.
+Preset depoda olduğu için her makinede yeniden oluşturman gerekmez. Yalnız
+keystore yolunu kendi makinende bir kez seç.
 
 ## 6. Telefonu hazırla
 
@@ -97,7 +102,25 @@ sen oluşturursun, depoya girmez.
    Listede `device` yazmalı. `unauthorized` yazarsa telefonu aç ve izni onayla.
    Linux'ta cihaz hiç görünmüyorsa udev kuralları eksiktir.
 
-## 7. APK'yı telefona at
+## 7. APK'yı üret ve telefona at
+
+Betik her şeyi sırayla yapar: araçları kontrol eder, eksikleri listeler, debug
+keystore'u üretir, dünyayı bake eder, `--export-debug` ile APK'yı yazar,
+`adb install -r` ile kurar ve filtreli `adb logcat` açar.
+
+```bash
+# Linux / macOS
+tools/export_android.sh --dry-run   # yalnız kontrol, hiçbir şey kurmaz
+GODOT=$HOME/tools/Godot_v4.7.2-stable_linux.x86_64 tools/export_android.sh
+
+# Windows PowerShell
+.\tools\export_android.ps1 -DryRun
+.\tools\export_android.ps1
+```
+
+`--dry-run` bu geliştirme ortamında çalıştırıldı: Godot, SDK, template ve JDK
+yoktu, betik hepsini **MISS** olarak listeledi ve **exit 0** verdi. Gerçek
+kurulum ve export burada denenmedi.
 
 **Tek tık:** Editörün sağ üstünde Android simgesi çıkar (preset Runnable ve
 cihaz bağlıysa). Bas: export eder, kurar, debug modda çalıştırır.
@@ -105,8 +128,8 @@ cihaz bağlıysa). Bas: export eder, kurar, debug modda çalıştırır.
 **Elle:**
 
 ```bash
-# Project → Export → Export Project… → build/beyrp.apk
-adb install -r build/beyrp.apk
+# Project → Export → Export Project… → build/beyrp-debug.apk
+adb install -r build/beyrp-debug.apk
 ```
 
 Kabloyu kullanmak istemezsen APK'yı telefona kopyala, dosya yöneticisinden aç.
@@ -116,6 +139,16 @@ Kabloyu kullanmak istemezsen APK'yı telefona kopyala, dosya yöneticisinden aç
 
 - **Üç parmakla ekrana dokun**: debug paneli açılır/kapanır (FPS, fizik ms,
   draw call, nesne, hız). Telefonda klavye olmadığı için F3 yerine bu var.
+- **Dört parmakla dokun**: ekran görüntüsü ve `.txt` raporu
+  `user://screenshots/` altına yazılır. F12 de aynısını yapar.
+- **F10** (USB klavye): geliştirici menüsü. Bölgeye ışınlan, kalite, NPC ve saat.
+- **Ayarlar → HATA RAPORU**: günlük yolu ve son 50 satır.
+- Log ve ekran görüntülerini çekmek için:
+
+  ```bash
+  adb pull /data/data/com.beyrp.game/files/screenshots
+  adb pull /data/data/com.beyrp.game/files/logs
+  ```
 - Hedef: 60 FPS, fizik ≤ 4 ms, draw call ≤ 350. Bunlar `DESIGN.md` içindeki
   bütçe.
 - Debug panelinde `Zemin` satırı görünmeli. Yeni bir telefonda **LOW** yazar
@@ -130,8 +163,9 @@ Kabloyu kullanmak istemezsen APK'yı telefona kopyala, dosya yöneticisinden aç
 
 ## 9. Bilinen eksikler
 
-- Export template'leri ve Android SDK bu ortamda kurulu değil.
-- `export_presets.cfg` depoda yok; adım 5'i sen yapacaksın.
+- Export template'leri ve Android SDK bu ortamda kurulu değil. Betik yalnız
+  `--dry-run` ile denendi; gerçek export, kurulum ve telefon testi yapılmadı.
+- Preset'in Godot 4.7.2 tarafından okunduğu doğrulandı; APK üretimi doğrulanmadı.
 - Release için imza anahtarı (keystore) yok; Google Play'e yüklemek için
   ayrıca `keytool` ile release keystore üretip **Export With Debug**'i
   kapatman gerekir.
