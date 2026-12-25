@@ -56,6 +56,20 @@ slower; this number is a floor, not a promise.
 Without baked files the game builds on the main thread as before and the
 loading screen does not appear. That keeps a fresh checkout playable.
 
+## Shader warm-up
+
+Godot 4.7 on Mobile can freeze the frame where a shader variant first appears.
+The city chunk brings the ground, water, skin, cloth and glass shaders at once.
+`scripts/world/material_warmup.gd` draws one 64 × 64 off-screen frame with one
+quad per material behind the loading screen, before the core scene is
+requested. The five materials are the same shader files the world and the crowd
+use; the quads exist only for that frame.
+
+The step waits for two `frame_post_draw` signals on a phone and returns `false`
+at once on a headless run, where there is no renderer. The stall itself was
+**not** measured: this VM has no GPU. Check on a phone that the first city frame
+does not hitch, and compare `adb logcat` before and after.
+
 ## Streaming and interiors
 
 While the player walks, every 1.5 s the loader compares chunk centres with the

@@ -28,6 +28,9 @@ const BUDGET_BUILD_SECONDS: float = 5.0
 ## LOW builds, because one cold run on a shared VM swings by half a second.
 const BUILD_TOLERANCE: float = 1.2
 const LOW_BUILD_RUNS: int = 3
+## Starting budget for the loaded world at LOW, textures and meshes together.
+## An upper bound: uncompressed 4 bytes per pixel, with mipmaps.
+const BUDGET_MEMORY_MB: int = 1024
 
 ## The three places the estimate puts the camera.
 const VIEWS: Array[Dictionary] = [
@@ -76,6 +79,7 @@ func _measure(level: int, runs: int = 1) -> Dictionary:
 		var npc := {"meshes": 0, "triangles": 0, "surfaces": 0}
 		var instances: Array[Dictionary] = []
 		_collect(world, zones, all_materials, totals, npc, instances)
+		totals["texture_bytes"] = _texture_bytes(all_materials)
 		var views: Array[Dictionary] = []
 		var shadows: Array[Dictionary] = []
 		for view: Dictionary in VIEWS:
@@ -89,6 +93,7 @@ func _measure(level: int, runs: int = 1) -> Dictionary:
 			"zones": zones,
 			"totals": totals,
 			"materials": all_materials.size(),
+			"texture_bytes": totals["texture_bytes"],
 			"npc": npc,
 			"npc_count": world.stats.get("npcs", {}),
 			"views": views,
@@ -140,7 +145,7 @@ func _collect(
 				if material == null:
 					material = mesh.surface_get_material(surface)
 				if material != null:
-					materials[material.get_instance_id()] = true
+					materials[material.get_instance_id()] = material
 					var zone_materials: Dictionary = row["materials"]
 					zone_materials[material.get_instance_id()] = true
 			var is_npc := _is_npc(instance)
@@ -273,6 +278,53 @@ func _bytes(mesh: Mesh) -> int:
 			total += vertices * 36 + maxi(indices, vertices / 3) * 4
 		return total
 	return 0
+
+
+## Upper bound of the texture memory of the unique materials: 4 bytes per
+## pixel and a third more for mipmaps. An ETC2/ASTC texture on the phone is
+## smaller, so this number is on the safe side. It is an estimate, not a GPU
+## reading.
+func _texture_bytes(materials: Dictionary) -> int:
+	var seen := {}
+	var total := 0
+	for material: Material in materials.values():
+		for texture: Texture2D in _material_textures(material):
+			if texture == null:
+				continue
+			var rid := texture.get_rid()
+			if seen.has(rid):
+				continue
+			seen[rid] = true
+			total += int(float(texture.get_width() * texture.get_height()) * 4.0 * 1.33)
+	return total
+
+
+func _material_textures(material: Material) -> Array[Texture2D]:
+	var textures: Array[Texture2D] = []
+	if material is BaseMaterial3D:
+		var base := material as BaseMaterial3D
+		for texture: Texture2D in [
+			base.albedo_texture,
+			base.normal_texture,
+			base.metallic_texture,
+			base.roughness_texture,
+			base.ao_texture,
+			base.emission_texture,
+			base.heightmap_texture,
+		]:
+			if texture != null:
+				textures.append(texture)
+	elif material is ShaderMaterial:
+		var shader_material := material as ShaderMaterial
+		if shader_material.shader == null:
+			return textures
+		for uniform: Dictionary in shader_material.shader.get_shader_uniform_list():
+			if int(uniform.get("type", 0)) != TYPE_OBJECT:
+				continue
+			var value: Variant = shader_material.get_shader_parameter(uniform["name"])
+			if value is Texture2D:
+				textures.append(value as Texture2D)
+	return textures
 
 
 func _zone_of(box: AABB) -> String:
@@ -418,6 +470,22 @@ func _write(reports: Array[Dictionary]) -> void:
 		% (BUDGET_BUILD_SECONDS * BUILD_TOLERANCE)
 	)
 	text += _budget_table(reports)
+	text += "## Memory estimate per quality\n\n"
+	text += "Upper bound: mesh buffers counted from the surfaces, textures as\n"
+	text += "4 bytes per pixel plus a third for mipmaps. A phone texture is ETC2/ASTC\n"
+	text += "compressed and smaller, so treat the total as a ceiling, not a reading.\n\n"
+	text += "| Level | Mesh MB | Texture MB | Total MB | LOW target 1 GB |\n"
+	text += "|---|---:|---:|---:|---|\n"
+	for report: Dictionary in reports:
+		var mesh_mb := float(report["totals"]["bytes"]) / 1_048_576.0
+		var texture_mb := float(report["texture_bytes"]) / 1_048_576.0
+		var total_mb := mesh_mb + texture_mb
+		var fits := "within" if total_mb <= float(BUDGET_MEMORY_MB) else "over"
+		text += (
+			"| %s | %.1f | %.1f | %.1f | %s |\n"
+			% [report["name"], mesh_mb, texture_mb, total_mb, fits]
+		)
+	text += "\n"
 	var file := FileAccess.open(STATS_PATH, FileAccess.WRITE)
 	if file == null:
 		push_error("world_stats: cannot write %s" % STATS_PATH)
@@ -466,6 +534,10 @@ func _check(reports: Array[Dictionary]) -> bool:
 		failed = _gate("triangles", worst_triangles, BUDGET_TRIANGLES) or failed
 		failed = _gate("draw calls", worst_draws, BUDGET_DRAW_CALLS) or failed
 		failed = _gate_seconds(report) or failed
+		var memory_mb := (
+			(float(report["totals"]["bytes"]) + float(report["texture_bytes"])) / 1_048_576.0
+		)
+		print("world_stats: memory estimate %.1f MB (target %d MB)" % [memory_mb, BUDGET_MEMORY_MB])
 	return failed
 
 

@@ -87,6 +87,9 @@ func _run() -> void:
 	world.environment_rig.name = "SkyRig"
 	world.add_child(world.environment_rig)
 	world.environment_rig.build(world.resolved_quality())
+	loading_screen.set_status("Materyaller ısınıyor")
+	loading_screen.set_progress(0.03)
+	await MaterialWarmup.warm(world)
 	loading_screen.set_progress(0.05)
 	var core_packed: PackedScene = await _load_scene(BAKED_CORE, 0.05, 0.45, "Şehir çekirdeği")
 	if core_packed == null:
