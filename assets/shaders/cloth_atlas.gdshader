@@ -17,8 +17,8 @@ instance uniform vec4 tint = vec4(0.8, 0.8, 0.8, 1.0);
 instance uniform int pattern = 0;
 instance uniform vec4 pattern_color : source_color = vec4(0.9, 0.9, 0.9, 1.0);
 // Procedural fibre grain and fresnel rim: shared by the whole crowd.
-uniform float grain_strength : hint_range(0.0, 0.3) = 0.04;
-uniform float rim_strength : hint_range(0.0, 1.0) = 0.08;
+uniform float grain_strength : hint_range(0.0, 0.3) = 0.07;
+uniform float rim_strength : hint_range(0.0, 1.0) = 0.22;
 uniform vec3 rim_colour : source_color = vec3(0.72, 0.82, 0.95);
 
 float hash12(vec2 p) {

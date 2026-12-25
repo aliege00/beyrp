@@ -12,12 +12,14 @@ func before_each() -> void:
 	_wipe()
 	SaveManager.ensure_dir()
 	SaveManager.pending_slot = 0
+	SaveManager.active_slot = -1
 
 
 func after_each() -> void:
 	_wipe()
 	SaveManager.save_dir = SaveManager.SAVE_DIR
 	SaveManager.pending_slot = -1
+	SaveManager.active_slot = -1
 
 
 func _wipe() -> void:
@@ -113,6 +115,8 @@ func test_creating_a_world_writes_the_slot() -> void:
 	assert_eq(saved.get("home"), OPTIONS.home_ids[0], "the home is in the save")
 	assert_eq(saved.get("car"), OPTIONS.car_ids[0], "the car is in the save")
 	assert_eq(screen.message.text, WorldCreationScreen.TEXT_SAVED, "the screen says it saved")
+	assert_true(SaveManager.enter_slot(0), "the new world can be entered")
+	assert_eq(SaveManager.active_slot, 0, "the new world is the running one")
 
 
 func test_an_empty_name_does_not_write_a_slot() -> void:

@@ -223,9 +223,15 @@ func _checked_weapons() -> Array[String]:
 	return chosen
 
 
+## A new world goes straight into the game: that is the whole point of creating
+## it. The saved record is the running one from here on.
 func _on_create_pressed() -> void:
-	if create_world():
-		go_to(SLOTS_SCENE)
+	if not create_world():
+		return
+	if not SaveManager.enter_slot(SaveManager.pending_slot):
+		_show_message(TEXT_WRITE_FAILED)
+		return
+	go_to(SceneTransition.GAME_SCENE)
 
 
 func _on_name_submitted(_text: String) -> void:

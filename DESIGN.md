@@ -218,8 +218,10 @@ optimisation pass, texture streaming, APK size pass, phone profiling.
 ## 7. Menus and the opening flow
 
 Scene order: `scenes/splash.tscn` → `scenes/menu/main_menu.tscn` → save slots
-→ world creation. `scenes/main.tscn` stays the playable block and opens with
-`--dev-start` or with F6 from the editor.
+→ world creation → `scenes/main.tscn`. A full slot loads that world and opens
+the playable block; a newly created world opens it at once.
+`SaveManager.enter_slot` marks the running world and `active_record()` returns
+its save. `--dev-start` and F6 still skip the menus.
 
 - Autoloads: `SceneTransition` (the only scene changer, glitch cover shader),
   `SaveManager` (`user://saves/slot_N.json`, versioned, temp file + rename),

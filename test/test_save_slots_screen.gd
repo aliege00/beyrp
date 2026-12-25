@@ -1,6 +1,6 @@
 extends GutTest
-## The slot screen shows a summary for a full slot, says that entering the game
-## comes later, asks before a delete, and survives a broken file.
+## The slot screen shows a summary for a full slot, loads that world for play,
+## asks before a delete, and survives a broken file.
 
 const SLOT_SCENE := preload("res://scenes/menu/save_slots.tscn")
 const TEST_DIR: String = "user://test_saves_screen"
@@ -8,6 +8,7 @@ const TEST_DIR: String = "user://test_saves_screen"
 
 func before_each() -> void:
 	SaveManager.save_dir = TEST_DIR
+	SaveManager.active_slot = -1
 	_wipe()
 	SaveManager.ensure_dir()
 
@@ -15,6 +16,7 @@ func before_each() -> void:
 func after_each() -> void:
 	_wipe()
 	SaveManager.save_dir = SaveManager.SAVE_DIR
+	SaveManager.active_slot = -1
 
 
 func _wipe() -> void:
@@ -32,7 +34,7 @@ func _screen() -> SaveSlotsScreen:
 	return screen
 
 
-func test_a_full_slot_shows_the_summary_and_the_later_message() -> void:
+func test_a_full_slot_shows_the_summary_and_opens_the_world() -> void:
 	SaveManager.save_slot(0, {"world_name": "Liman", "difficulty": "Zor"})
 	var screen := _screen()
 	await get_tree().process_frame
@@ -40,8 +42,17 @@ func test_a_full_slot_shows_the_summary_and_the_later_message() -> void:
 	assert_string_contains(screen.slot_buttons()[0].text, "Zor", "the difficulty is shown")
 	assert_true(screen.delete_buttons()[0].visible, "a full slot can be deleted")
 	assert_false(screen.delete_buttons()[1].visible, "an empty slot has no delete button")
-	screen._open_slot(0)
-	assert_eq(screen.message(), SaveSlotsScreen.TEXT_ENTER_LATER, "the later message shows")
+	assert_true(screen.enter_world(0), "the world opens for play")
+	assert_eq(SaveManager.active_slot, 0, "the opened slot is the running world")
+	assert_eq(SaveManager.active_record().get("world_name"), "Liman", "the record is loaded")
+
+
+func test_an_empty_slot_does_not_open_a_world() -> void:
+	var screen := _screen()
+	await get_tree().process_frame
+	assert_false(screen.enter_world(1), "there is nothing to open")
+	assert_eq(SaveManager.active_slot, -1, "no world became active")
+	assert_eq(screen.message(), SaveSlotsScreen.TEXT_ENTER_FAILED, "the screen says why")
 
 
 func test_delete_asks_first_then_removes() -> void:

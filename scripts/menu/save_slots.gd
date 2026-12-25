@@ -4,7 +4,7 @@ extends MenuScreen
 ##
 ## - Empty slot: opens world creation for that slot.
 ## - Full slot: shows the world name, difficulty and creation date. Pressing it
-##   says that entering the game comes in the next step. Delete asks first.
+##   loads that world and opens the game. Delete asks first.
 ## - Broken file: the slot says so and offers delete; nothing crashes.
 
 const MAIN_MENU_SCENE: String = "res://scenes/menu/main_menu.tscn"
@@ -13,8 +13,8 @@ const SLOT_BUTTON_SIZE := Vector2(620.0, 84.0)
 const DELETE_BUTTON_SIZE := Vector2(160.0, 84.0)
 const CONFIRM_HALF_SIZE := Vector2(250.0, 110.0)
 
-const TEXT_ENTER_LATER: String = "Oyuna giriş sonraki aşamada"
 const TEXT_CORRUPT_HINT: String = "Bu kayıt bozuk. Silip yeniden oluşturabilirsin."
+const TEXT_ENTER_FAILED: String = "Dünya açılamadı. Kaydı silip yeniden oluşturabilirsin."
 const TEXT_DELETED: String = "Slot silindi"
 
 var _slot_buttons: Array[Button] = []
@@ -158,12 +158,22 @@ func _build_confirm_panel() -> void:
 	row.add_child(cancel)
 
 
-func _open_slot(index: int) -> void:
+## Loads the saved world at [param index] as the running one. Returns true when
+## the game can open; the caller does the scene change.
+func enter_world(index: int) -> bool:
 	if SaveManager.is_corrupt(index):
 		_show_message(TEXT_CORRUPT_HINT)
-		return
+		return false
+	if not SaveManager.enter_slot(index):
+		_show_message(TEXT_ENTER_FAILED)
+		return false
+	return true
+
+
+func _open_slot(index: int) -> void:
 	if SaveManager.has_save(index):
-		_show_message(TEXT_ENTER_LATER)
+		if enter_world(index):
+			go_to(SceneTransition.GAME_SCENE)
 		return
 	SaveManager.pending_slot = index
 	go_to(WORLD_CREATION_SCENE)

@@ -211,6 +211,46 @@ cloth), because the body's `Region` vertex colour is meant for the game shader
 and makes a plain glTF import look almost black. The renders judge the fit,
 the hems and the silhouette, not the final tint.
 
+### Colour renders with the game materials
+
+`tools/blender/render_wardrobe_game.py` renders the same GLBs with the files
+the game samples, so a person can check the colour without opening Godot:
+
+- skin = `body_male_athletic_high_young_lightskinned_male_diffuse.png` times
+  `ProfileStore.SKIN_TINTS[1]` (the default `skin_tone`),
+- cloth = `assets/textures/fabric/<fabric>/albedo.png` times the catalogue
+  colour, plus that fabric's `normal.png`, the same rule as
+  `cloth_tint.gdshader`,
+- hair = one flat colour, like `ModularCharacter.shared_hair_material`.
+
+The body faces of the covered regions are deleted first, so the skin does not
+draw through a shirt; `body_mask.gdshader` does the same thing at run time with
+the `Region` vertex colour. Views are front, three-quarter, side, back and one
+face close-up for the default look, and front plus three-quarter for the dark
+sweater/denim look.
+
+```bash
+blender -b --python tools/blender/render_wardrobe_game.py -- \
+    docs/renders/wardrobe/game 800 24 default,jacket
+```
+
+| Folder | What it shows |
+|---|---|
+| `docs/renders/wardrobe/game/default/` | white T-shirt (cotton), trousers (wool), sport shoes (sports) |
+| `docs/renders/wardrobe/game/jacket/` | dark sweater (wool), cargo trousers (denim), dark sport shoes |
+
+The renders show two defects that no headless test can see:
+
+1. The hair sits around the neck, not on the head. `hair_male_short01.glb` is
+   bound to `male_normal_rig`, whose `head` bone is at z = 1.414 m; the
+   athletic body's `head` bone is at z = 1.639 m. The game points the mesh at
+   the body skeleton, so the hair keeps the normal-body height.
+2. The torso region top edge (z = 1.46 m) is above the T-shirt shoulder seam,
+   so the hidden torso leaves a jagged gap at both shoulders.
+
+Both need a fix in `tools/blender/build_wardrobe.py` and a new bake, not a
+shader value.
+
 ## What I saw, and what I did not see
 
 Saw, in the renders:

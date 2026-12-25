@@ -18,6 +18,8 @@ const STATE_CORRUPT: String = "corrupt"
 var save_dir: String = SAVE_DIR
 ## Slot the player picked on the slot screen, read by world creation. -1 = none.
 var pending_slot: int = -1
+## Slot the running world was loaded from. -1 = the game is not in a world.
+var active_slot: int = -1
 
 
 func _ready() -> void:
@@ -100,6 +102,24 @@ func load_slot(index: int) -> Dictionary:
 	if version <= 0 or version > SAVE_VERSION:
 		return {}
 	return record
+
+
+## Makes the saved world at [param index] the running one. Returns false for an
+## empty, broken or out of range slot, so a caller can show the reason.
+func enter_slot(index: int) -> bool:
+	var record := load_slot(index)
+	if record.is_empty():
+		return false
+	pending_slot = index
+	active_slot = index
+	return true
+
+
+## The record of the running world, or an empty dictionary outside a world.
+func active_record() -> Dictionary:
+	if not is_valid_slot(active_slot):
+		return {}
+	return load_slot(active_slot)
 
 
 ## True when a file exists for [param index] but cannot be read.
