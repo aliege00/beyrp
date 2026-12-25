@@ -121,6 +121,17 @@ func _build(key: String) -> StandardMaterial3D:
 		material.normal_enabled = true
 		material.normal_texture = normal
 		material.normal_scale = 1.0
+	# The natural sets ship one ORM map: R ambient occlusion, G roughness,
+	# B metal. One texture drives two channels, so roofs, roads, rocks and
+	# grass get both a roughness map and contact AO for one sample.
+	var orm := _load_orm(data)
+	if orm != null:
+		material.roughness_texture = orm
+		material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		material.ao_enabled = true
+		material.ao_texture = orm
+		material.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		material.ao_light_affect = 0.25
 	if bool(data.get("alpha", false)):
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		material.alpha_scissor_threshold = 0.42
@@ -142,6 +153,16 @@ func _load_albedo(data: Dictionary) -> Texture2D:
 			return null
 		return load(path) as Texture2D
 	return load("%s%s_albedo_1k.jpg" % [_dir(data), data["set"]]) as Texture2D
+
+
+func _load_orm(data: Dictionary) -> Texture2D:
+	if data.has("file"):
+		# The facade and prop sets have no ORM map.
+		return null
+	var path := "%s%s_orm_1k.jpg" % [_dir(data), data["set"]]
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 
 func _load_normal(data: Dictionary) -> Texture2D:

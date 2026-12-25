@@ -16,6 +16,27 @@ instance uniform int tile = 0;
 instance uniform vec4 tint = vec4(0.8, 0.8, 0.8, 1.0);
 instance uniform int pattern = 0;
 instance uniform vec4 pattern_color : source_color = vec4(0.9, 0.9, 0.9, 1.0);
+// Procedural fibre grain and fresnel rim: shared by the whole crowd.
+uniform float grain_strength : hint_range(0.0, 0.3) = 0.07;
+uniform float rim_strength : hint_range(0.0, 1.0) = 0.22;
+uniform vec3 rim_colour : source_color = vec3(0.72, 0.82, 0.95);
+
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = hash12(i);
+	float b = hash12(i + vec2(1.0, 0.0));
+	float c = hash12(i + vec2(0.0, 1.0));
+	float d = hash12(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
 
 vec2 tile_uv(vec2 uv) {
 	int column = tile % atlas_columns;
@@ -32,6 +53,8 @@ float stripe(float value, float width) {
 void fragment() {
 	vec2 uv = tile_uv(UV);
 	vec3 base = texture(atlas_albedo, uv).rgb * tint.rgb;
+	float grain = value_noise(UV * 160.0) * 0.6 + value_noise(UV * 47.0) * 0.4;
+	base *= 1.0 + (grain - 0.5) * grain_strength * 2.0;
 	vec2 scaled = UV * 18.0;
 	float mask = 0.0;
 	if (pattern == 1) {
@@ -48,7 +71,9 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 0.8;
 	vec3 orm = texture(atlas_orm, uv).rgb;
 	AO = orm.r;
-	ROUGHNESS = mix(0.92, orm.g, 0.5);
+	ROUGHNESS = mix(0.92, orm.g, 0.5) + (grain - 0.5) * 0.06;
 	METALLIC = 0.0;
 	SPECULAR = 0.1;
+	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);
+	ALBEDO += rim_colour * fresnel * rim_strength;
 }

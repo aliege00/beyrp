@@ -29,9 +29,11 @@ var geo: WorldGeo
 var nature: NatureKit
 var npcs: NpcPopulation
 var stats: Dictionary = {}
+var environment_rig: WorldEnvironmentRig
 
 var _front_body: StaticBody3D
 var _city: CityBuilder
+var _water_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -145,9 +147,8 @@ func _apply_quality() -> void:
 		instance.visibility_range_end = distance
 		instance.visibility_range_end_margin = 40.0
 		instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	var shadow := WorldDetail.shadow_distance(level)
-	for node: Node in find_children("Sun", "DirectionalLight3D", true, false):
-		(node as DirectionalLight3D).directional_shadow_max_distance = shadow
+	if environment_rig != null:
+		environment_rig.apply_quality(level)
 	print(
 		(
 			"World quality: %s, chunk draw distance %d m"
@@ -164,39 +165,13 @@ func _elapsed(started: int) -> float:
 	return float(Time.get_ticks_usec() - started) / 1_000_000.0
 
 
-## Sunrise light, a procedural sky and light fog that hides the far edge.
+## Sunrise light, a procedural cloud sky, height fog and the surface effects.
+## The light, the sky and the reflection live in [WorldEnvironmentRig].
 func _sky() -> void:
-	var light := DirectionalLight3D.new()
-	light.name = "Sun"
-	light.rotation_degrees = Vector3(-46.0, 38.0, 0.0)
-	light.light_energy = 1.15
-	light.light_color = Color(1.0, 0.95, 0.87)
-	light.shadow_enabled = true
-	light.directional_shadow_max_distance = 140.0
-	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	add_child(light)
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.29, 0.48, 0.72)
-	sky_material.sky_horizon_color = Color(0.76, 0.82, 0.86)
-	sky_material.ground_bottom_color = Color(0.2, 0.21, 0.18)
-	sky_material.ground_horizon_color = Color(0.66, 0.68, 0.62)
-	sky_material.sun_angle_max = 18.0
-	var sky := Sky.new()
-	sky.sky_material = sky_material
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 1.0
-	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.76, 0.81, 0.85)
-	environment.fog_density = 0.0009
-	environment.fog_sky_affect = 0.2
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var world_environment := WorldEnvironment.new()
-	world_environment.name = "WorldEnvironment"
-	world_environment.environment = environment
-	add_child(world_environment)
+	environment_rig = WorldEnvironmentRig.new()
+	environment_rig.name = "SkyRig"
+	add_child(environment_rig)
+	environment_rig.build(resolved_quality())
 
 
 ## The ground: one blended patch over the whole map, plus the collision box.
@@ -266,7 +241,10 @@ func _sea() -> void:
 	material.shader = WATER_SHADER
 	material.set_shader_parameter("shore_z", shore)
 	water.material_override = material
+	_water_material = material
 	add_child(water)
+	if environment_rig != null:
+		environment_rig.bind_water(material)
 	# Swim volume: the player floats when inside it.
 	var water_area := Area3D.new()
 	water_area.name = "SwimZone"

@@ -117,6 +117,7 @@ func _attach_outfit(profile: Dictionary) -> bool:
 	var outfit: Dictionary = profile.get("outfit", {})
 	var slots: Array[String] = ["underwear", "top", "bottom", "outfit", "feet"]
 	var worn := false
+	var crowd_parts: Array[Dictionary] = []
 	for slot: String in slots:
 		var entry: Dictionary = outfit.get(slot, {}) if outfit.get(slot) is Dictionary else {}
 		var id := str(entry.get("id", ""))
@@ -134,12 +135,60 @@ func _attach_outfit(profile: Dictionary) -> bool:
 			continue
 		var colour := item.colour(int(entry.get("colour", 0)))
 		var pattern := item.pattern(int(entry.get("pattern", 0)))
-		_apply_cloth_material(node, item, colour, pattern)
 		for cover: String in item.covers:
 			covered_mask |= int(REGION_BITS.get(cover, 0))
-		pieces.append({"node": node, "slot": slot, "item": item})
+		if crowd:
+			# Baked into one mesh after the loop. The crowd shader reads the
+			# tint and the tile from the vertex data, so the people can share
+			# one draw call.
+			(
+				crowd_parts
+				. append(
+					{
+						"node": node,
+						"colour": colour,
+						"tile": ClothMaterial.tile_for(item.fabric),
+						"pattern": mini(int(ClothMaterial.PATTERNS.get(pattern, 0)), 3),
+					}
+				)
+			)
+		else:
+			node.material_override = ClothMaterial.material(item.fabric, colour, pattern)
+			pieces.append({"node": node, "slot": slot, "item": item})
 		worn = true
+	if crowd and not crowd_parts.is_empty():
+		_finish_crowd(crowd_parts)
 	return worn
+
+
+## Merges the garments of a crowd person into one mesh. If the merge cannot
+## run, the separate pieces keep the shared atlas material instead, so the
+## person is never left half dressed or without a material.
+func _finish_crowd(parts: Array[Dictionary]) -> void:
+	var merged: MeshInstance3D = null
+	if parts.size() > 1:
+		merged = CrowdMerge.merge(parts)
+	if merged != null:
+		add_child(merged)
+		merged.skeleton = merged.get_path_to(skeleton)
+		for part: Dictionary in parts:
+			var node := part["node"] as MeshInstance3D
+			if node.get_parent() != null:
+				node.get_parent().remove_child(node)
+			node.queue_free()
+		pieces.append({"node": merged, "slot": "crowd", "item": null})
+		return
+	for part: Dictionary in parts:
+		var node := part["node"] as MeshInstance3D
+		node.material_override = ClothMaterial.atlas_material()
+		node.set_instance_shader_parameter("tile", int(part["tile"]))
+		node.set_instance_shader_parameter("tint", part["colour"])
+		node.set_instance_shader_parameter("pattern", int(part["pattern"]))
+		var colour: Color = part["colour"]
+		node.set_instance_shader_parameter(
+			"pattern_color", colour.lerp(Color.WHITE, 0.35).darkened(0.15)
+		)
+		pieces.append({"node": node, "slot": "crowd", "item": null})
 
 
 ## Loads one GLB, moves its mesh under this node and points it at the shared
@@ -221,22 +270,6 @@ func _attach_hair(profile: Dictionary, gender: String) -> void:
 	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	node.material_override = material
 	pieces.append({"node": node, "slot": "hair", "item": null})
-
-
-func _apply_cloth_material(
-	node: MeshInstance3D, item: WardrobeItem, colour: Color, pattern: String
-) -> void:
-	if crowd:
-		node.material_override = ClothMaterial.atlas_material()
-		node.set_instance_shader_parameter("tile", ClothMaterial.tile_for(item.fabric))
-		node.set_instance_shader_parameter("tint", colour)
-		var pattern_id: int = int(ClothMaterial.PATTERNS.get(pattern, 0))
-		node.set_instance_shader_parameter("pattern", pattern_id if pattern_id <= 4 else 0)
-		node.set_instance_shader_parameter(
-			"pattern_color", colour.lerp(Color(1.0, 1.0, 1.0), 0.35).darkened(0.15)
-		)
-		return
-	node.material_override = ClothMaterial.material(item.fabric, colour, pattern)
 
 
 func _update_body_mask() -> void:

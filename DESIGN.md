@@ -120,8 +120,10 @@ Rules that protect the budget:
 
 - City geometry from kit pieces + `MultiMesh` for repeats; merge static blocks
   with `MeshInstance3D` + shared materials, or a `GridMap` for the ground grid.
-- Renderer Mobile; MSAA 2x at most, no SSAO/SSR/GI, one directional light with a
-  120 m shadow distance.
+- Renderer Mobile; MSAA 2x at most, no SSR/GI, one directional light with a
+  soft shadow (70/110/140 m by quality). AO comes from the ORM texture maps;
+  SSAO is enabled only when the renderer is Forward+ or Compatibility, because
+  the Mobile renderer rejects it. See `docs/world/LOOK.md`.
 - Ground: two `GroundPatch` meshes (terrain, road overlay), one spatial shader,
   4 texture-array layers each. The arrays are imported WebP strips (albedo and
   ORM lossy, normal and height lossless) turned into VRAM-compressed
@@ -138,8 +140,9 @@ Rules that protect the budget:
   the whole map; the per-frame numbers are not measured yet. Trim city facades
   or add LOD if the phone sees too much.
 - NPCs: 31 walkers on routes plus 16 tenants in flats, `scripts/npc/`. They
-  have no physics body, hide beyond 130 m (45 m for tenants) and cost one
-  character mesh plus two to four clothing meshes each.
+  have no physics body, hide beyond 130 m (45 m for tenants) and cost 6
+  skinned meshes and 6.4–6.5 draw calls each: the five garments are merged into
+  one surface with the tint baked into the vertex colour.
 - Traffic and pedestrians: `CharacterBody3D` math, not `VehicleBody3D`, when
   there are more than 6 of them on screen.
 - LOD and cull distance for props before Phase 3; measure on the phone, not on
@@ -228,9 +231,10 @@ Scene order: `scenes/splash.tscn` → `scenes/menu/main_menu.tscn` → save slot
   shafts, 24 dust particles, two shadowless spot lights, one character) with a
   `CanvasLayer` UI on top. Display font: Rubik Glitch (SIL OFL 1.1), one path
   constant in `scripts/ui/menu_fonts.gd`.
-- Renderer budget: Mobile, no volumetric fog, no glow, no shadows in the menu.
-  Shaders are one pass with no loops: splash title, transition cover, glitch
-  panel, light shaft.
+- Renderer budget: Mobile, no glow, no shadows in the menu. Volumetric fog is
+  Forward+ only; the menu fakes shafts with additive quads. The menu uses the
+  same ACES tone mapping as the world. Shaders are one pass with no loops:
+  splash title, transition cover, glitch panel, light shaft.
 
 ## 8. Characters — decided: MPFB2 base mesh, one shared skeleton
 
@@ -288,11 +292,11 @@ child. It stays only as a fallback for a checkout without the GLB.
   body region shader, and the crowd uses one cloth material and one fabric
   atlas. The old cylinder clothing in `scripts/npc/npc_outfit.gd` is gone.
 - Open: shared skin and face atlas for the crowd (each person still has its own
-  body, eye, brow, lash and hair textures), and merged crowd meshes. The crowd
-  now costs 10 skinned meshes per person, so the cold LOW world build reached
-  5.5 s on this VM, 0.5 s over the 5 s goal. The measured numbers are in
-  `docs/world/STATS.md`; merging a person's garments into one skinned mesh is
-  the next optimisation.
+  body, eye, brow, lash and hair textures). The garments are merged into one
+  skinned surface with the tint in the vertex colour, so a person costs 6
+  meshes and 6.4–6.5 draw calls, down from 10.5. The LOW cold build is about
+  5.0 s, just inside the 5 s goal. See `docs/world/LOOK.md` for the light and
+  effects and `docs/world/STATS.md` for the numbers.
 
 ## 9. Findings from the reference repos (design input)
 

@@ -140,7 +140,16 @@ picks the body, skin tone, hair, clothes, colour and pattern.
 `NpcCharacter` builds a `ModularCharacter` with the shared crowd material and
 keeps the Quaternius walk and sit clips, the speed-matched walk and the 4 Hz
 pose update above 45 m. The old `_dress` and `_update_clothing` box code is
-gone. Crowd counts and draw calls are measured in `docs/world/STATS.md`
+gone.
+
+`CrowdMerge` copies every garment of one person into **one skinned surface**.
+The tint and the atlas tile/pattern are baked into the vertex `COLOR` and
+`UV2`, so people with different clothes still share one material and one draw
+call. Per person: 10.5 → **6.5 draw calls** at LOW and 10.4 → **6.4** at HIGH.
+One limit: the merged shader has three patterns, so the denim wash and the
+abstract print fall back to plain for the crowd.
+
+Crowd counts and draw calls are measured in `docs/world/STATS.md`
 (47 people: 31 walkers + 16 tenants).
 
 ## How to rebuild
@@ -243,7 +252,8 @@ Did not see, and cannot check in this VM:
 - whether the garment fit reads well on every body type, especially the
   athletic chest and hips;
 - whether the atlas UV gives the right fabric scale on each garment;
-- whether the crowd's one material really lowers draw calls on the phone.
+- whether the merged crowd cloth looks right on the phone: the tint is baked
+  per vertex, so two garments of one person can no longer share a vertex.
 
 Please look at these on the phone:
 

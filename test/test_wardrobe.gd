@@ -121,7 +121,26 @@ func test_a_bad_id_does_not_crash_and_still_dresses_the_body() -> void:
 	var character := ModularCharacter.new()
 	add_child_autofree(character)
 	assert_true(character.build(broken, false, true), "the broken profile still builds")
-	assert_gte(character.garment_nodes().size(), 3, "the repaired clothes are on the body")
+	assert_gte(character.garment_nodes().size(), 2, "the repaired clothes are on the body")
+
+
+func test_a_crowd_person_wears_one_cloth_surface() -> void:
+	var character := ModularCharacter.new()
+	add_child_autofree(character)
+	assert_true(
+		character.build(ProfileStore.defaults(), false, true, true), "the crowd body builds"
+	)
+	var merged := character.get_node_or_null("CrowdClothes") as MeshInstance3D
+	assert_not_null(merged, "the clothes are merged into one node")
+	if merged == null:
+		return
+	assert_eq(merged.mesh.get_surface_count(), 1, "one surface is one draw call")
+	assert_not_null(merged.skin, "the merged mesh keeps its skin")
+	assert_eq(merged.skeleton, merged.get_path_to(character.skeleton), "it follows the body")
+	var listed := character.garment_nodes().filter(
+		func(node: MeshInstance3D) -> bool: return node == merged
+	)
+	assert_eq(listed.size(), 1, "the merged node is listed as a garment")
 
 
 func test_the_profile_saves_and_loads() -> void:

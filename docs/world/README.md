@@ -17,7 +17,9 @@ the climb stops there by geometry, not by an invisible wall.
 
 `scripts/world/world_layout.gd` is the single source for these numbers.
 `tools/gen_world_zone_map.py` paints the zone map the ground shader reads, and
-`assets/shaders/water.gdshader` draws the sea.
+`assets/shaders/water.gdshader` draws the sea. Sky, sun, fog and the sea
+reflection are in `scripts/world/world_environment.gd`; see
+[`LOOK.md`](LOOK.md) for the full look list and the Mobile limits.
 
 ## How the map is built
 
@@ -109,8 +111,10 @@ older screenshots but the crowd no longer loads them.
   picks the body, skin tone, hair, clothes, colour and pattern.
 - `scripts/npc/npc_character.gd` walks, pauses and looks around with the same
   retargeted Quaternius clips the player uses. The crowd uses the garment LOD1
-  meshes and the shared fabric atlas material: 10 skinned meshes and about 10.5
-  draw calls per person. The exact crowd numbers are in `docs/world/STATS.md`.
+  meshes and the shared fabric atlas material. `CrowdMerge` joins the five
+garments into one skinned surface with the tint and the tile in the vertex
+data: 6 skinned meshes and 6.4–6.5 draw calls per person, down from 10.5. The
+exact crowd numbers are in `docs/world/STATS.md`.
 
 Each person hides and stops moving when the player is more than 130 m away
 (45 m for tenants, who stay in their flat). That keeps the draw-call cost of a
@@ -184,7 +188,9 @@ and an oxygen rule are part of the character pass, not this one.
 - No GPU in this VM. The map was built and counted headless; it was **not
   looked at**. Colours, seams, lighting, the water shader, the stair climb, the
   tree crowns and the NPC bodies and clothes need a run on a real machine (F5)
-  and on the phone.
+  and on the phone. The new sky clouds, caustics, planar reflection, soft
+  shadows, Fresnel rim and ACES grade are equally unseen; see
+  [`LOOK.md`](LOOK.md) for the per-effect check list.
 - Draw calls and frame time were not measured on a device. The CPU-side
   estimate is in `docs/world/STATS.md`; `docs/world/CHECKS.md` holds the
   headless mesh, material, floor and spawn checks.
