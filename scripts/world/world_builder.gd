@@ -11,9 +11,13 @@ extends Node3D
 ## the scene file stays small and the draw calls stay low. The player can walk
 ## into every tower, apartment, house, kiosk and toilet.
 
+## Fired when the baked world is on screen and the loading overlay is gone.
+signal world_ready
+
 const TERRAIN_LAYERS: GroundLayers = preload("res://resources/ground_terrain.tres")
 const ZONE_MAP: Texture2D = preload("res://assets/textures/zones/world_zones.png")
 const WATER_SHADER: Shader = preload("res://assets/shaders/water.gdshader")
+const BAKED_CORE: String = "res://baked/core.scn"
 
 ## Set false to build the map outside the game, for example in a probe scene.
 @export var build_on_ready: bool = true
@@ -23,6 +27,11 @@ const WATER_SHADER: Shader = preload("res://assets/shaders/water.gdshader")
 ## default (see [WorldDetail]). It sets the chunk draw distance, the shadow
 ## distance and the NPC density.
 @export var quality: int = -1
+## True (the default) uses the baked scenes under `res://baked/` when they
+## exist: the static world loads threaded behind a loading screen and the
+## geometry chunks stream in and out by distance. Without baked files the
+## world is built on the main thread as before.
+@export var use_baked: bool = true
 
 var materials: WorldMaterials
 var geo: WorldGeo
@@ -30,6 +39,10 @@ var nature: NatureKit
 var npcs: NpcPopulation
 var stats: Dictionary = {}
 var environment_rig: WorldEnvironmentRig
+## Apartments the crowd uses; filled by the city builder and by the bake file.
+var apartments: Array[Dictionary] = []
+## The threaded baked loader; null when the world is built on the main thread.
+var baked: BakedWorldLoader
 
 var _front_body: StaticBody3D
 var _city: CityBuilder
@@ -37,7 +50,14 @@ var _water_material: ShaderMaterial
 
 
 func _ready() -> void:
-	if build_on_ready:
+	if not build_on_ready:
+		return
+	if use_baked and FileAccess.file_exists(BAKED_CORE):
+		baked = BakedWorldLoader.new()
+		baked.name = "BakedWorld"
+		add_child(baked)
+		baked.start(self)
+	else:
 		build()
 
 
@@ -60,6 +80,7 @@ func build() -> Dictionary:
 	var road_tris := geo.triangle_count()
 	_city = CityBuilder.new(geo, self)
 	stats["city"] = _city.build(WorldLayout.city_blocks())
+	apartments = _city.apartments
 	var city_tris := geo.triangle_count() - road_tris
 	timings["şehir"] = _elapsed(mark)
 	mark = Time.get_ticks_usec()
@@ -822,3 +843,23 @@ func _add_box_shape(body: StaticBody3D, centre: Vector3, size: Vector3) -> void:
 func rng_range(from: float, to: float) -> float:
 	var value := sin(from * 12.9898 + to * 78.233) * 43758.5453
 	return from + (to - from) * absf(value - floorf(value))
+
+
+## True when the running world came from the baked files.
+func is_baked() -> bool:
+	return baked != null
+
+
+## Baked chunks on screen right now.
+func loaded_chunk_count() -> int:
+	return baked.loaded_chunk_count() if baked != null else 0
+
+
+## Chunks the current player position wants.
+func wanted_chunk_count() -> int:
+	return baked.wanted_chunk_count() if baked != null else 0
+
+
+## Seconds the baked load took; 0 for a runtime build.
+func baked_load_seconds() -> float:
+	return baked.load_seconds() if baked != null else 0.0

@@ -97,6 +97,8 @@ Measure before changing it permanently:
 | Shadow-casting lights | 1 directional + 2 |
 | Texture memory | ≤ 150 MB |
 | Target frame time | ≤ 16.6 ms at 60 FPS on a 4 GB-RAM, Mali-G52-class phone |
+| Baked cold start | ≤ 3 s at LOW on this VM (phone measured later) |
+| Runtime world build (gate) | average of 3 LOW runs ≤ 6 s (5 s + 20 %) |
 
 Measured estimate (no GPU, `tools/world_stats.gd`): the top-down camera sees
 only a small ground patch, so the visible frame at LOW is far under the budget.

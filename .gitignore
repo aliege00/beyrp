@@ -34,3 +34,7 @@ assets/**/raw/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Baked world: 50.8 MB, over the 50 MB commit limit. tools/bake_world.tscn and
+# tools/export_android.sh rebuild it; never commit it.
+baked/

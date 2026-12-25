@@ -77,7 +77,10 @@ forest 0.7 s).
   range. The distance cull keeps them cheap; a door-based load is future work.
 - `tools/check.sh` runs `tools/world_stats.tscn -- --check`, which fails the gate
   when the LOW worst frame is over 250k triangles or 400 draw calls (main view
-  plus shadow pass) or the build is over 5 s.
+  plus shadow pass), or the average of three LOW builds is over 6 s (5 s + 20 %).
+- The static world can be baked into `baked/` and loaded threaded behind a
+  loading screen. See [`LOADING.md`](LOADING.md). A fresh checkout without the
+  bake files builds on the main thread, as before.
 
 Measured estimate at LOW, from `docs/world/STATS.md` (main view + shadow pass):
 

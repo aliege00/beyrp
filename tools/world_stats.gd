@@ -24,6 +24,10 @@ const CAMERA_FAR: float = 900.0
 const BUDGET_TRIANGLES: int = 250_000
 const BUDGET_DRAW_CALLS: int = 400
 const BUDGET_BUILD_SECONDS: float = 5.0
+## The build gate allows 20 % over the goal and compares the average of three
+## LOW builds, because one cold run on a shared VM swings by half a second.
+const BUILD_TOLERANCE: float = 1.2
+const LOW_BUILD_RUNS: int = 3
 
 ## The three places the estimate puts the camera.
 const VIEWS: Array[Dictionary] = [
@@ -41,52 +45,64 @@ func _ready() -> void:
 	var check := "--check" in OS.get_cmdline_user_args()
 	var reports: Array[Dictionary] = []
 	for level: int in range(WorldDetail.NAMES.size()):
-		reports.append(_measure(level))
+		var runs := LOW_BUILD_RUNS if level == WorldDetail.Level.LOW else 1
+		reports.append(await _measure(level, runs))
 	_write(reports)
 	var failed := _check(reports) if check else false
 	get_tree().quit(1 if failed else 0)
 
 
-func _measure(level: int) -> Dictionary:
-	var world := WORLD_SCENE.instantiate() as WorldBuilder
-	world.build_on_ready = false
-	world.quality = level
-	add_child(world)
-	var started := Time.get_ticks_usec()
-	world.build()
-	var build_seconds := float(Time.get_ticks_usec() - started) / 1_000_000.0
-	if _camera == null:
-		_camera = Camera3D.new()
-		_camera.fov = FOV
-		_camera.far = CAMERA_FAR
-		add_child(_camera)
-	var zones := {}
-	var all_materials := {}
-	var totals := {"meshes": 0, "triangles": 0, "surfaces": 0, "materials": 0, "bytes": 0}
-	var npc := {"meshes": 0, "triangles": 0, "surfaces": 0}
-	var instances: Array[Dictionary] = []
-	_collect(world, zones, all_materials, totals, npc, instances)
-	var views: Array[Dictionary] = []
-	var shadows: Array[Dictionary] = []
-	for view: Dictionary in VIEWS:
-		views.append(_visible(instances, view))
-		shadows.append(_shadow(instances, view, level))
-	var report := {
-		"level": level,
-		"name": WorldDetail.level_name(level),
-		"build_seconds": build_seconds,
-		"zones": zones,
-		"totals": totals,
-		"materials": all_materials.size(),
-		"npc": npc,
-		"npc_count": world.stats.get("npcs", {}),
-		"views": views,
-		"shadows": shadows,
-		"nodes": _count_nodes(world),
-		"bodies": _count_bodies(world),
-		"timings": world.stats.get("timings", {}),
-	}
-	world.free()
+func _measure(level: int, runs: int = 1) -> Dictionary:
+	var times: Array[float] = []
+	var report: Dictionary = {}
+	for run: int in range(maxi(runs, 1)):
+		var world := WORLD_SCENE.instantiate() as WorldBuilder
+		world.build_on_ready = false
+		world.use_baked = false
+		world.quality = level
+		add_child(world)
+		var started := Time.get_ticks_usec()
+		world.build()
+		var build_seconds := float(Time.get_ticks_usec() - started) / 1_000_000.0
+		times.append(build_seconds)
+		if _camera == null:
+			_camera = Camera3D.new()
+			_camera.fov = FOV
+			_camera.far = CAMERA_FAR
+			add_child(_camera)
+		var zones := {}
+		var all_materials := {}
+		var totals := {"meshes": 0, "triangles": 0, "surfaces": 0, "materials": 0, "bytes": 0}
+		var npc := {"meshes": 0, "triangles": 0, "surfaces": 0}
+		var instances: Array[Dictionary] = []
+		_collect(world, zones, all_materials, totals, npc, instances)
+		var views: Array[Dictionary] = []
+		var shadows: Array[Dictionary] = []
+		for view: Dictionary in VIEWS:
+			views.append(_visible(instances, view))
+			shadows.append(_shadow(instances, view, level))
+		report = {
+			"level": level,
+			"name": WorldDetail.level_name(level),
+			"build_seconds": build_seconds,
+			"build_runs": times.duplicate(),
+			"zones": zones,
+			"totals": totals,
+			"materials": all_materials.size(),
+			"npc": npc,
+			"npc_count": world.stats.get("npcs", {}),
+			"views": views,
+			"shadows": shadows,
+			"nodes": _count_nodes(world),
+			"bodies": _count_bodies(world),
+			"timings": world.stats.get("timings", {}),
+		}
+		world.free()
+		await get_tree().process_frame
+	var total := 0.0
+	for value: float in times:
+		total += value
+	report["build_seconds"] = total / float(times.size())
 	return report
 
 
@@ -313,9 +329,16 @@ func _write(reports: Array[Dictionary]) -> void:
 	for report: Dictionary in reports:
 		text += "## Quality %s\n\n" % report["name"]
 		var build_seconds: float = report["build_seconds"]
+		var runs: Array = report.get("build_runs", [build_seconds])
+		var run_text := ""
+		if runs.size() > 1:
+			var parts: Array[String] = []
+			for value: Variant in runs:
+				parts.append("%.2f" % float(value))
+			run_text = ", runs %s" % ", ".join(parts)
 		text += (
-			"Build: **%.2f s**, %d nodes, %d physics bodies.\n\n"
-			% [build_seconds, report["nodes"], report["bodies"]]
+			"Build: **%.2f s**%s, %d nodes, %d physics bodies.\n\n"
+			% [build_seconds, run_text, report["nodes"], report["bodies"]]
 		)
 		text += "| Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |\n"
 		text += "|---|---:|---:|---:|---:|---:|\n"
@@ -390,7 +413,10 @@ func _write(reports: Array[Dictionary]) -> void:
 	text += "| Item | Budget |\n|---|---:|\n"
 	text += "| Triangles in the visible frame | %d |\n" % BUDGET_TRIANGLES
 	text += "| Draw calls in the visible frame | %d |\n" % BUDGET_DRAW_CALLS
-	text += "| World build | %.0f s |\n\n" % BUDGET_BUILD_SECONDS
+	text += (
+		"| World build (average of 3, +20 %%) | %.1f s |\n\n"
+		% (BUDGET_BUILD_SECONDS * BUILD_TOLERANCE)
+	)
 	text += _budget_table(reports)
 	var file := FileAccess.open(STATS_PATH, FileAccess.WRITE)
 	if file == null:
@@ -413,7 +439,7 @@ func _budget_table(reports: Array[Dictionary]) -> String:
 			or (
 				worst_triangles <= BUDGET_TRIANGLES
 				and worst_draws <= BUDGET_DRAW_CALLS
-				and float(report["build_seconds"]) <= BUDGET_BUILD_SECONDS
+				and float(report["build_seconds"]) <= BUDGET_BUILD_SECONDS * BUILD_TOLERANCE
 			)
 		)
 		text += (
@@ -439,7 +465,19 @@ func _check(reports: Array[Dictionary]) -> bool:
 		var worst_draws: int = worst[1]
 		failed = _gate("triangles", worst_triangles, BUDGET_TRIANGLES) or failed
 		failed = _gate("draw calls", worst_draws, BUDGET_DRAW_CALLS) or failed
+		failed = _gate_seconds(report) or failed
 	return failed
+
+
+## The build time gate: the average of the LOW runs against the 20 % window.
+func _gate_seconds(report: Dictionary) -> bool:
+	var limit := BUDGET_BUILD_SECONDS * BUILD_TOLERANCE
+	var average := float(report["build_seconds"])
+	if average <= limit:
+		print("world_stats: build average %.2f s within %.2f s" % [average, limit])
+		return false
+	printerr("world_stats: build average %.2f s over budget %.2f s" % [average, limit])
+	return true
 
 
 ## Triangles and draw calls of the main view and the shadow pass together, for
