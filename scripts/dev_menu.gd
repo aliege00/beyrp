@@ -101,6 +101,15 @@ func set_hour(hour: float) -> void:
 
 
 ## Opens and closes the touch diagnosis overlay. Returns its new state.
+## Leaves the game for the character gallery. It is a viewer, not a game scene.
+func open_character_gallery() -> bool:
+	if not ResourceLoader.exists("res://tools/character_gallery.tscn"):
+		return false
+	InputActions.release_all()
+	get_tree().change_scene_to_file("res://tools/character_gallery.tscn")
+	return true
+
+
 func toggle_touch_debug() -> bool:
 	var overlay := get_tree().get_first_node_in_group(&"touch_debug")
 	if overlay == null:
@@ -174,6 +183,13 @@ func _build() -> void:
 	_npc_check.custom_minimum_size = Vector2(300.0, 48.0)
 	_npc_check.toggled.connect(set_npc_visible)
 	column.add_child(_npc_check)
+	var gallery_button := Button.new()
+	gallery_button.name = "CharacterGallery"
+	gallery_button.text = "Karakter galerisi"
+	gallery_button.custom_minimum_size = Vector2(300.0, 52.0)
+	gallery_button.focus_mode = Control.FOCUS_ALL
+	gallery_button.pressed.connect(open_character_gallery)
+	column.add_child(gallery_button)
 	var touch_button := Button.new()
 	touch_button.name = "TouchDebug"
 	touch_button.text = "Dokunma teşhisi"

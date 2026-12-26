@@ -280,3 +280,4 @@ a jog loop, so a blended loop does not slide the character away.
 The eyeblink is still the `Blink` shape key, not a clip. A scratch clip does not
 exist in the free Standard set, so the menu's "scratch" gesture plays
 `Interact` and returns to idle.
+- [`QA.md`](QA.md): the headless character QA and the known outfit problems.

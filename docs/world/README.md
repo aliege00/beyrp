@@ -206,3 +206,4 @@ and an oxygen rule are part of the character pass, not this one.
 - The 766k-triangle total is above the per-frame design budget if the camera
   can see most of the map; expect to trim the city facades or add LOD after the
   first phone measurement.
+- [`DENSITY.md`](DENSITY.md): what stands in each 100 m cell and the heat map.
