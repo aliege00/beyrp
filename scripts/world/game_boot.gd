@@ -27,6 +27,8 @@ func _ready() -> void:
 	_place_player(GameSession.spawn_position, GameSession.spawn_yaw)
 	_place_vehicle(GameSession.vehicle_position, GameSession.vehicle_yaw)
 	_apply_vehicle_colour.call_deferred()
+	_track_car_state()
+	_reseat_saved_driver()
 	_spawn_from_world = GameSession.spawn_from_world
 	if _world != null:
 		if not _world.world_ready.is_connected(_on_world_ready):
@@ -54,6 +56,34 @@ func _return_to_menu(message: String) -> void:
 	GameSession.last_error = message
 	GameSession.stop()
 	SceneTransition.change_scene(GameSession.MAIN_MENU_SCENE)
+
+
+## A save taken in the car must put the player back behind the wheel, not beside
+## the car. The boot enters the car when the record says it was occupied.
+func _reseat_saved_driver() -> void:
+	if not GameSession.inside_vehicle or _player == null or _vehicle == null:
+		return
+	_player.global_position = _vehicle.global_position
+	_player.enter_vehicle(_vehicle)
+
+
+## Keeps the session's `inside_vehicle` true while the player drives, so the
+## next save records it.
+func _track_car_state() -> void:
+	if _player == null:
+		return
+	if not _player.vehicle_entered.is_connected(_on_car_entered):
+		_player.vehicle_entered.connect(_on_car_entered)
+	if not _player.vehicle_exited.is_connected(_on_car_exited):
+		_player.vehicle_exited.connect(_on_car_exited)
+
+
+func _on_car_entered(_vehicle: RaycastVehicle) -> void:
+	GameSession.inside_vehicle = true
+
+
+func _on_car_exited(_vehicle: RaycastVehicle) -> void:
+	GameSession.inside_vehicle = false
 
 
 func _place_player(point: Vector3, yaw: float) -> void:
