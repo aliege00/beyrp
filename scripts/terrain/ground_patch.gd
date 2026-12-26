@@ -43,6 +43,10 @@ const ARRAY_PARAMS: Array[String] = [
 @export var macro_strength: float = 0.18
 ## Normal map strength.
 @export var normal_strength: float = 1.0
+## Brightness of the blended albedo. 1.0 is the raw texture. The asphalt set is
+## close to real reflectance, which reads almost black under the ACES grade, so
+## the default lifts the ground into the stylised look.
+@export var albedo_gain: float = 1.7
 ## Drop pixels with no zone channel. Used by the road overlay.
 @export var cut_empty: bool = false
 ## Downscale the arrays on build. 0 keeps the imported size. Run-time path only.
@@ -92,6 +96,7 @@ func build_material() -> ShaderMaterial:
 	material.set_shader_parameter("height_sharpness", height_sharpness)
 	material.set_shader_parameter("macro_strength", macro_strength)
 	material.set_shader_parameter("normal_strength", normal_strength)
+	material.set_shader_parameter("albedo_gain", albedo_gain)
 	material.set_shader_parameter("cut_empty", cut_empty)
 	material.set_shader_parameter("layer_count", 1)
 	_source = "none"

@@ -41,8 +41,8 @@ const FLAT: Dictionary = {
 ## Textured surfaces. `albedo` and `normal` are file names without extension in
 ## [constant WORLD_DIR]; the Poly Haven sets use their own folder.
 const TEXTURED: Dictionary = {
-	"asphalt": {"set": "asphalt", "tile": 4.0},
-	"sidewalk": {"set": "sidewalk", "tile": 2.0},
+	"asphalt": {"set": "asphalt", "tile": 4.0, "tint": Color(1.5, 1.5, 1.55)},
+	"sidewalk": {"set": "sidewalk", "tile": 2.0, "tint": Color(1.35, 1.35, 1.34)},
 	"grass": {"set": "grass", "tile": 3.0},
 	"sand": {"set": "sand", "tile": 5.0},
 	"rock": {"set": "rock", "tile": 4.0},
@@ -113,6 +113,10 @@ func _build(key: String) -> StandardMaterial3D:
 		material.albedo_color = Color(0.7, 0.6, 0.6)
 		return material
 	var data: Dictionary = TEXTURED[key]
+	# The road and the pavement are close to real reflectance, which reads
+	# almost black under the ACES grade. The tint lifts them to the look.
+	if data.has("tint"):
+		material.albedo_color = data["tint"]
 	var albedo := _load_albedo(data)
 	if albedo != null:
 		material.albedo_texture = albedo

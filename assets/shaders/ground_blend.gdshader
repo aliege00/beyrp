@@ -54,6 +54,10 @@ uniform bool height_enabled = true;
 uniform bool anti_tiling = true;
 // Drop pixels where every channel is empty. Used by the road overlay.
 uniform bool cut_empty = false;
+// Brightness of the blended albedo. 1.0 is the raw texture. The Poly Haven
+// asphalt and soil sets are close to real reflectance, which reads almost
+// black under the ACES grade; the gain lifts the ground to the stylised look.
+uniform float albedo_gain : hint_range(0.5, 3.0) = 1.7;
 
 varying vec3 world_position;
 
@@ -179,7 +183,7 @@ void fragment() {
 		albedo *= mix(1.0 - macro_strength, 1.0 + macro_strength, macro);
 	}
 
-	ALBEDO = albedo;
+	ALBEDO = clamp(albedo * albedo_gain, vec3(0.0), vec3(1.0));
 	ROUGHNESS = clamp(orm.g, 0.05, 1.0);
 	METALLIC = orm.b;
 	AO = orm.r;
