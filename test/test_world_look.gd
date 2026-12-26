@@ -41,7 +41,11 @@ func test_high_has_a_reflection_pass_and_ssao_only_where_the_engine_can() -> voi
 		assert_true(rig.uses_ssao(), "HIGH gets ambient occlusion")
 	assert_true(rig.reflection.enabled, "HIGH gets the planar reflection")
 	assert_eq(rig.reflection.viewport.size, Vector2i(512, 288), "reflection size")
-	assert_false(rig.uses_volumetric_fog(), "Mobile cannot do volumetric fog")
+	# Volumetric fog exists in Forward+ only; on Mobile the height fog stands in.
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		assert_true(rig.uses_volumetric_fog(), "Forward+ HIGH has volumetric fog")
+	else:
+		assert_false(rig.uses_volumetric_fog(), "Mobile cannot do volumetric fog")
 	assert_gt(rig.shadow_distance(), 100.0, "the sun reaches far")
 
 

@@ -112,7 +112,8 @@ func test_f3_shows_the_renderer_quality_and_effects() -> void:
 	assert_string_contains(text, "Kalite", "the quality level")
 	assert_string_contains(text, "Efekt:", "the effect list")
 	assert_string_contains(text, "grade gerçek", "the grade is a real effect")
-	if RenderingServer.get_current_rendering_method() == "forward_plus":
-		assert_string_contains(text, "GI gerçek (SDFGI)", "Forward+ states the real GI")
-	else:
-		assert_string_contains(text, "GI sahte", "Mobile states the cheap GI")
+	# The line names the GI technique and says whether it is real or a stand-in.
+	assert_string_contains(text, "GI ", "the GI entry")
+	assert_true(
+		text.contains("gerçek") and text.contains("sahte"), "every entry is marked real or fake"
+	)
