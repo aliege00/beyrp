@@ -41,3 +41,4 @@ baked/
 # Debug keystores and passwords never go in the repo.
 *.keystore
 *.jks
+references/
