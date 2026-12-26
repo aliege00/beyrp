@@ -14,6 +14,8 @@ const ACTIONS: Dictionary = {
 	&"handbrake": [KEY_SPACE],
 	&"interact": [KEY_E, KEY_ENTER],
 	&"sprint": [KEY_SHIFT],
+	&"jump": [KEY_SPACE],
+	&"horn": [KEY_H],
 }
 
 

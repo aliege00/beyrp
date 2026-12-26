@@ -41,14 +41,22 @@ const COLOR_STOP := Color(0.75, 0.2, 0.2, 0.62)
 const WARNING_TEXT: String = "Yavaşla"
 const WARNING_SECONDS: float = 1.5
 const CLOCK_ORIGIN_MINUTES: float = 8.0 * 60.0
+## How near a car or a person has to be before its button appears.
+const NEAR_RADIUS: float = 4.0
+## How often the HUD looks for a car or a person, in seconds.
+const PROBE_SECONDS: float = 0.2
 
 ## Current HUD mode.
 var mode: Mode = Mode.ON_FOOT
 
 var _stick: HudStick
+## The big button: jump on foot, gas in a car.
 var _primary: HudButton
+var _chat: HudButton
+var _horn: HudButton
 var _secondary: HudButton
 var _extra: HudButton
+var _interact: HudButton
 var _exit_button: HudButton
 var _steer_left: HudButton
 var _steer_right: HudButton
@@ -58,6 +66,9 @@ var _minimap: Panel
 var _warning: Label
 var _warning_time: float = 0.0
 var _rects: Dictionary = {}
+var _probe_time: float = 0.0
+var _near_vehicle: bool = false
+var _near_npc: bool = false
 var _player: SandboxPlayer
 
 
@@ -75,6 +86,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_probe_time -= delta
+	if _probe_time <= 0.0:
+		_probe_time = PROBE_SECONDS
+		_probe_nearby()
 	if _warning_time > 0.0:
 		_warning_time -= delta
 		if _warning_time <= 0.0:
@@ -85,6 +100,31 @@ func _process(delta: float) -> void:
 		_clock.text = (
 			"%02d:%02d" % [int(GameSession.clock_minutes) / 60, int(GameSession.clock_minutes) % 60]
 		)
+
+
+## Looks for a car and a person near the player, so the BİN and SOHBET
+## buttons only show when they can do something. A button that cannot act is a
+## dead button on a phone.
+func _probe_nearby() -> void:
+	var near_car := false
+	var near_person := false
+	if is_instance_valid(_player) and _player.current_vehicle == null:
+		var here: Vector3 = _player.global_position
+		for node: Node in get_tree().get_nodes_in_group(&"vehicles"):
+			var car := node as Node3D
+			if car != null and car.global_position.distance_to(here) <= NEAR_RADIUS:
+				near_car = true
+				break
+		if not near_car:
+			for node: Node in get_tree().get_nodes_in_group(&"npc"):
+				var person := node as Node3D
+				if person != null and person.global_position.distance_to(here) <= NEAR_RADIUS:
+					near_person = true
+					break
+	if near_car != _near_vehicle or near_person != _near_npc:
+		_near_vehicle = near_car
+		_near_npc = near_person
+		_apply_mode()
 
 
 ## True while the "too fast to exit" warning is on screen.
@@ -129,20 +169,24 @@ func layout_in(size: Vector2, safe: Rect2) -> void:
 	var side := -1.0 if Settings.hud_left_handed else 1.0
 	var anchor_x := safe.position.x + margin if Settings.hud_left_handed else safe.end.x - margin
 	var primary := Rect2(Vector2(anchor_x - side * button, bottom - button), Vector2.ONE * button)
-	var secondary := Rect2(
-		Vector2(primary.position.x - side * step, bottom - button), Vector2.ONE * button
-	)
-	var extra := Rect2(Vector2(primary.position.x, primary.position.y - step), Vector2.ONE * button)
-	var exit_rect := Rect2(
-		Vector2(secondary.position.x, secondary.position.y - step), Vector2.ONE * button
-	)
+	# The arc: the big button at the corner, the rest on a quarter circle around
+	# it, like the GTA phone layout. A chord between two slots is 1.58 steps, so
+	# the buttons never touch.
+	var radius := step * 1.75
+	var centre := primary.get_center()
+	var secondary := _arc_slot(centre, radius, 180.0, button, side)
+	var extra := _arc_slot(centre, radius, 210.0, button, side)
+	var interact_rect := _arc_slot(centre, radius, 240.0, button, side)
+	var exit_rect := _arc_slot(centre, radius, 270.0, button, side)
+	# In a car the steering pair takes the two free slots; on foot the chat
+	# button takes the top one.
 	var steer := button * 0.72
-	var steer_right := Rect2(
-		Vector2(secondary.position.x, exit_rect.position.y - step), Vector2.ONE * steer
-	)
+	# The steering pair sits one row above the top of the arc, so it cannot
+	# reach the joystick or the other buttons on a narrow phone.
+	var steer_y := exit_rect.position.y - steer - gap
+	var steer_right := Rect2(Vector2(exit_rect.position.x, steer_y), Vector2.ONE * steer)
 	var steer_left := Rect2(
-		Vector2(secondary.position.x - side * (steer + gap), exit_rect.position.y - step),
-		Vector2.ONE * steer
+		Vector2(exit_rect.position.x - side * (steer + gap), steer_y), Vector2.ONE * steer
 	)
 	var stick_size := clampf(size.y * STICK_RATIO * scale, MIN_STICK, MAX_STICK)
 	var stick_origin := Vector2(safe.position.x + margin, bottom - stick_size)
@@ -162,7 +206,10 @@ func layout_in(size: Vector2, safe: Rect2) -> void:
 	_place(_primary, primary)
 	_place(_secondary, secondary)
 	_place(_extra, extra)
+	_place(_interact, interact_rect)
+	_place(_chat, exit_rect)
 	_place(_exit_button, exit_rect)
+	_place(_horn, exit_rect)
 	_place(_steer_left, steer_left)
 	_place(_steer_right, steer_right)
 	_place_label(
@@ -184,7 +231,10 @@ func layout_in(size: Vector2, safe: Rect2) -> void:
 		"primary": primary,
 		"secondary": secondary,
 		"extra": extra,
+		"interact": interact_rect,
+		"chat": exit_rect,
 		"exit": exit_rect,
+		"horn": exit_rect,
 		"steer_left": steer_left,
 		"steer_right": steer_right,
 		"money":
@@ -215,6 +265,15 @@ func blocks_point(point: Vector2) -> bool:
 	return false
 
 
+## One button on the arc. [param degrees] runs from 180 (straight left of the
+## big button) to 270 (straight above it); [param side] mirrors the arc for a
+## left-handed player.
+func _arc_slot(centre: Vector2, radius: float, degrees: float, size: float, side: float) -> Rect2:
+	var angle := deg_to_rad(degrees)
+	var offset := Vector2(cos(angle) * radius * side, sin(angle) * radius)
+	return Rect2(centre + offset - Vector2.ONE * size * 0.5, Vector2.ONE * size)
+
+
 ## Switches the HUD between on foot and in a car, and clears every action.
 func set_mode(new_mode: Mode) -> void:
 	if new_mode == mode:
@@ -226,24 +285,58 @@ func set_mode(new_mode: Mode) -> void:
 	mode_changed.emit(mode == Mode.IN_VEHICLE)
 
 
+## Texts, actions and visibility for the current mode. A dead button is hidden,
+## not greyed: on a phone every visible button is a target.
 func _apply_mode() -> void:
 	var driving := mode == Mode.IN_VEHICLE
-	_primary.set_text("GAZ" if driving else "BİN")
-	_primary.action = InputActions.ACCELERATE if driving else InputActions.INTERACT
+	_primary.set_text("GAZ" if driving else "ZIPLA")
+	_primary.action = InputActions.ACCELERATE if driving else InputActions.JUMP
 	_primary.tint = COLOR_GO if driving else COLOR_ACTION
 	_secondary.set_text("FREN" if driving else "KOŞ")
 	_secondary.action = InputActions.BRAKE if driving else InputActions.SPRINT
 	_secondary.tint = COLOR_STOP if driving else COLOR_PANEL
+	_secondary.visible = true
 	_extra.set_text("EL FRENİ" if driving else "EYLEM")
 	_extra.action = InputActions.HANDBRAKE if driving else &""
+	_extra.visible = true
+	_interact.set_text("BİN")
+	_interact.action = InputActions.INTERACT
+	_interact.tint = COLOR_ACTION
+	_interact.visible = not driving and _near_vehicle
+	_chat.set_text("SOHBET")
+	_chat.action = &""
+	_chat.tint = COLOR_PANEL
+	_chat.visible = not driving and _near_npc
+	_horn.set_text("KORNA")
+	_horn.action = InputActions.HORN
+	_horn.tint = COLOR_PANEL
+	_horn.visible = driving
 	_exit_button.visible = driving
 	_steer_left.visible = driving and Settings.hud_steering_buttons
 	_steer_right.visible = _steer_left.visible
+	_strife_visible(driving)
+
+
+## The sprint button is only useful on foot; the jump button only on foot.
+func _strife_visible(driving: bool) -> void:
+	if _primary != null:
+		_primary.visible = true
+	if _secondary != null:
+		_secondary.visible = true
+	_secondary.set_text("FREN" if driving else "KOŞ")
 
 
 func _cancel_buttons() -> void:
 	for button: HudButton in [
-		_primary, _secondary, _extra, _exit_button, _steer_left, _steer_right
+		_primary,
+		_secondary,
+		_extra,
+		_interact,
+		_chat,
+		_horn,
+		_exit_button,
+		_steer_left,
+		_steer_right
 	]:
 		button.cancel()
 
@@ -304,9 +397,15 @@ func _build() -> void:
 	_stick = HudStick.new()
 	_stick.name = "MoveStick"
 	add_child(_stick)
-	_primary = _button("Primary", "BİN", InputActions.INTERACT, COLOR_ACTION)
+	_primary = _button("Primary", "ZIPLA", InputActions.JUMP, COLOR_ACTION)
 	_secondary = _button("Secondary", "KOŞ", InputActions.SPRINT, COLOR_PANEL)
 	_extra = _button("Extra", "EYLEM", &"", COLOR_PANEL)
+	_interact = _button("Interact", "BİN", InputActions.INTERACT, COLOR_ACTION)
+	_interact.visible = false
+	_chat = _button("Chat", "SOHBET", &"", COLOR_PANEL)
+	_chat.visible = false
+	_horn = _button("Horn", "KORNA", InputActions.HORN, COLOR_PANEL)
+	_horn.visible = false
 	_exit_button = _button("Exit", "İN", &"", COLOR_STOP)
 	_exit_button.tapped.connect(_on_exit_tapped)
 	_steer_left = _button("SteerLeft", "◀", InputActions.MOVE_LEFT, COLOR_PANEL)
