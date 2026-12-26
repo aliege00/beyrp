@@ -29,8 +29,11 @@ whole project.
   rewrite a published branch.
 - Before every push, run `git branch --show-current` and check that the name is
   the branch you mean.
-- Put a `pre-<step>` tag before each big step, so the owner has a way back:
-  `git tag pre-adim1 && git push origin pre-adim1`.
+- Put a backup branch before each big step, so the owner has a way back:
+  `git branch backup/pre-<step> && git push origin backup/pre-<step>`.
+  Tags stay local: `git push origin <tag>` needs credentials this setup does not
+  have, and a pushed tag is easy to mistake for a branch. A branch always
+  reaches the remote.
 
 ## Physics
 
