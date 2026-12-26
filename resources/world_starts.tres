@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="WorldStarts" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/world_starts.gd" id="1_starts"]
+[ext_resource type="Script" path="res://scripts/home_definition.gd" id="2_home"]
+[ext_resource type="Script" path="res://scripts/difficulty_definition.gd" id="3_level"]
+
+[sub_resource type="Resource" id="Home_liman_evi"]
+script = ExtResource("2_home")
+id = "liman_evi"
+label = "Liman Evi"
+kind = "house"
+spawn = Vector3(-450, 0.3, -202)
+vehicle_spawn = Vector3(-450, 0.8, -212)
+yaw_degrees = 0.0
+
+[sub_resource type="Resource" id="Home_merkez_daire"]
+script = ExtResource("2_home")
+id = "merkez_daire"
+label = "Merkez Daire"
+kind = "apartment"
+spawn = Vector3(0, 0.3, -540)
+vehicle_spawn = Vector3(0, 0.8, -516)
+yaw_degrees = 0.0
+
+[sub_resource type="Resource" id="Home_tepe_villa"]
+script = ExtResource("2_home")
+id = "tepe_villa"
+label = "Tepe Villa"
+kind = "house"
+spawn = Vector3(450, 0.3, -202)
+vehicle_spawn = Vector3(450, 0.8, -212)
+yaw_degrees = 0.0
+
+[sub_resource type="Resource" id="Home_baraka"]
+script = ExtResource("2_home")
+id = "baraka"
+label = "Baraka"
+kind = "house"
+spawn = Vector3(82.5, 0.3, 150)
+vehicle_spawn = Vector3(82.5, 0.8, 161)
+yaw_degrees = 0.0
+
+[sub_resource type="Resource" id="Level_kolay"]
+script = ExtResource("3_level")
+label = "Kolay"
+money_multiplier = 1.25
+damage_taken_multiplier = 0.5
+damage_dealt_multiplier = 1.5
+police_heat_multiplier = 0.7
+
+[sub_resource type="Resource" id="Level_normal"]
+script = ExtResource("3_level")
+label = "Normal"
+money_multiplier = 1.0
+damage_taken_multiplier = 1.0
+damage_dealt_multiplier = 1.0
+police_heat_multiplier = 1.0
+
+[sub_resource type="Resource" id="Level_zor"]
+script = ExtResource("3_level")
+label = "Zor"
+money_multiplier = 0.8
+damage_taken_multiplier = 1.5
+damage_dealt_multiplier = 0.75
+police_heat_multiplier = 1.3
+
+[resource]
+script = ExtResource("1_starts")
+homes = Array[Resource]([SubResource("Home_liman_evi"), SubResource("Home_merkez_daire"), SubResource("Home_tepe_villa"), SubResource("Home_baraka")])
+difficulties = Array[Resource]([SubResource("Level_kolay"), SubResource("Level_normal"), SubResource("Level_zor")])
+job_start_money = {
+"guvenlik": 500,
+"issiz": 250,
+"kurye": 350,
+"taksi": 400
+}

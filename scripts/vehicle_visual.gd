@@ -88,6 +88,27 @@ func bound_parts() -> Array[String]:
 	return names
 
 
+## Paints every mesh under the `Body` node of the model with [param colour].
+## There is one car model, so a car option is told apart by its paint. A mesh
+## whose material is not a [StandardMaterial3D] (glass, lights) is left alone.
+func set_body_colour(colour: Color) -> void:
+	if _model == null:
+		return
+	var root: Node = _model.find_child("Body", true, false)
+	if root == null:
+		root = _model
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for surface: int in range(mesh.mesh.get_surface_count() if mesh.mesh != null else 0):
+			var current: Material = mesh.get_active_material(surface)
+			var source := current as StandardMaterial3D
+			if source == null:
+				continue
+			var painted := source.duplicate() as StandardMaterial3D
+			painted.albedo_color = colour
+			mesh.set_surface_override_material(surface, painted)
+
+
 func _hide_placeholder_visuals() -> void:
 	# The scene ships with boxes so it runs without a model. Once the model is
 	# there, the boxes are hidden, not deleted, so the fallback still works.

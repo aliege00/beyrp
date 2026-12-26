@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world.tscn" id="1_world"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle.tscn" id="2_vehicle"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/delivery_mission.gd" id="9_mission"]
 [ext_resource type="Resource" path="res://resources/camera_tuning.tres" id="10_camera_tuning"]
 [ext_resource type="Script" path="res://scripts/dev_menu.gd" id="11_dev"]
+[ext_resource type="Script" path="res://scripts/world/game_boot.gd" id="12_boot"]
 
 [node name="Main" type="Node3D"]
 
@@ -42,6 +43,9 @@ script = ExtResource("8_police")
 script = ExtResource("9_mission")
 pickup_position = Vector3(13, 0.2, -620)
 drop_position = Vector3(-90, 0.2, -470)
+
+[node name="GameBoot" type="Node" parent="."]
+script = ExtResource("12_boot")
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("6_debug")

@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 Settings="*res://scripts/settings.gd"
 SaveManager="*res://scripts/save_manager.gd"
 ProfileStore="*res://scripts/profile_store.gd"
+GameSession="*res://scripts/game_session.gd"
 SceneTransition="*res://scripts/scene_transition.gd"
 Diagnostics="*res://scripts/diagnostics.gd"
 

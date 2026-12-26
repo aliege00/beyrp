@@ -1,0 +1,81 @@
+class_name GameBoot
+extends Node
+## Moves the player and the starting car to the points of the running session.
+##
+## The scene file keeps the player and the car at fixed spots, so the game opens
+## even without a session. This node runs in `_ready` of the game scene and puts
+## both where [GameSession] says: the saved position of a loaded world, or the
+## home spawn point of a new one. An apartment spawn is only known once the
+## world has read its flat list, so it waits for the world's `world_ready`.
+
+var _world: WorldBuilder
+var _player: SandboxPlayer
+var _vehicle: RaycastVehicle
+var _spawn_from_world: bool = false
+
+
+func _ready() -> void:
+	var main := get_parent()
+	_world = main.get_node_or_null("World") as WorldBuilder
+	_player = main.get_node_or_null("Player") as SandboxPlayer
+	_vehicle = main.get_node_or_null("Vehicle") as RaycastVehicle
+	if _world == null or _player == null:
+		_return_to_menu("Dünya sahnesi açılamadı. Kayıt yüklenemedi.")
+		return
+	if not GameSession.active:
+		GameSession.begin_dev_session()
+	_place_player(GameSession.spawn_position, GameSession.spawn_yaw)
+	_place_vehicle(GameSession.vehicle_position, GameSession.vehicle_yaw)
+	_apply_vehicle_colour.call_deferred()
+	_spawn_from_world = GameSession.spawn_from_world
+	if _world != null:
+		if not _world.world_ready.is_connected(_on_world_ready):
+			_world.world_ready.connect(_on_world_ready)
+		if _spawn_from_world and _world.is_baked() and _world.npcs != null:
+			_on_world_ready()
+
+
+## Re-places the player when the flat list is ready.
+func _on_world_ready() -> void:
+	if not _spawn_from_world:
+		return
+	_spawn_from_world = false
+	var home := GameSession.home()
+	if home == null:
+		return
+	var point := GameSession.resolve_spawn(home, _world)
+	GameSession.spawn_position = point
+	_place_player(point, GameSession.spawn_yaw)
+
+
+## The scene is not complete: end the session and go back to the menu with a
+## message. A broken world must never leave the player on a black screen.
+func _return_to_menu(message: String) -> void:
+	GameSession.last_error = message
+	GameSession.stop()
+	SceneTransition.change_scene(GameSession.MAIN_MENU_SCENE)
+
+
+func _place_player(point: Vector3, yaw: float) -> void:
+	if _player == null:
+		return
+	_player.global_position = point
+	_player.rotation.y = yaw
+	_player.velocity = Vector3.ZERO
+
+
+func _place_vehicle(point: Vector3, yaw: float) -> void:
+	if _vehicle == null:
+		return
+	_vehicle.global_position = point
+	_vehicle.rotation.y = yaw
+	_vehicle.linear_velocity = Vector3.ZERO
+	_vehicle.angular_velocity = Vector3.ZERO
+
+
+func _apply_vehicle_colour() -> void:
+	if _vehicle == null:
+		return
+	var visual := _vehicle.get_node_or_null("Visual") as VehicleVisual
+	if visual != null:
+		visual.set_body_colour(GameSession.vehicle_colour())

@@ -36,9 +36,26 @@ func build() -> void:
 	column.offset_top = -168.0
 	column.offset_bottom = 168.0
 	content.add_child(column)
+	_add_session_error()
 	_add_button(column, "KARAKTER ÖZELLEŞTİR", CUSTOMIZE_SCENE)
 	_add_button(column, "AYARLAR", SETTINGS_SCENE)
 	_add_button(column, "OYNA", SLOTS_SCENE)
+
+
+## A failed world load comes back here, so the reason is shown on the menu.
+func _add_session_error() -> void:
+	if GameSession.last_error.is_empty():
+		return
+	var note := make_label(GameSession.last_error, 22)
+	note.name = "SessionError"
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	note.anchor_top = 1.0
+	note.anchor_bottom = 1.0
+	note.offset_left = 24.0
+	note.offset_top = -124.0
+	note.offset_right = 664.0
+	note.offset_bottom = -32.0
+	content.add_child(note)
 
 
 func _add_button(parent: VBoxContainer, text: String, path: String) -> void:

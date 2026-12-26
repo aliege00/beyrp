@@ -42,7 +42,12 @@ func _build_animator() -> void:
 	var model := get_node_or_null("Model") as ModularCharacter
 	if model == null:
 		return
-	model.build(ProfileStore.profile, false, false)
+	# The slot's own profile wins: two worlds can hold two different looks. A
+	# game started without a world (--dev-start) wears the menu profile.
+	var look: Dictionary = ProfileStore.profile
+	if GameSession.active and not GameSession.profile.is_empty():
+		look = GameSession.profile
+	model.build(look, false, false)
 	var skeleton := model.skeleton
 	if skeleton == null:
 		return
