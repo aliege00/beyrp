@@ -15,17 +15,17 @@ not measurable without a GPU.
 
 ## Quality LOW
 
-Build: **4.19 s**, runs 5.26, 3.72, 3.58, 7501 nodes, 65 physics bodies.
+Build: **4.14 s**, runs 5.31, 3.65, 3.47, 7502 nodes, 65 physics bodies.
 
 | Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |
 |---|---:|---:|---:|---:|---:|
 | Şehir | 701 | 494662 | 701 | 48 | 34.7 |
 | Müstakil | 599 | 272727 | 599 | 43 | 14.6 |
-| Orman | 665 | 534546 | 665 | 51 | 30.7 |
+| Orman | 666 | 534548 | 666 | 52 | 30.7 |
 | Plaj | 289 | 124881 | 289 | 40 | 5.4 |
 | Deniz | 47 | 5286 | 47 | 8 | 0.4 |
 | Dağ | 286 | 72903 | 286 | 30 | 2.9 |
-| **Total** | **2587** | **1505005** | **2587** | **63** | **88.8** |
+| **Total** | **2588** | **1505007** | **2588** | **64** | **88.8** |
 
 NPC crowd: 27 people, 175 meshes, 676383 triangles, 175 surfaces.
 
@@ -45,21 +45,21 @@ Shadow pass, same places (the sun draws these again):
 | Orman | 46 | 13960 | 46 |
 | Plaj | 37 | 6362 | 37 |
 
-Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.23, şehir 1.62, müstakil evler 0.64, orman 0.57, plaj 0.12, park, dağ ve sokak 0.06, mesh birleştirme 0.18, NPC 0.16.
+Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.21, şehir 1.54, müstakil evler 0.67, orman 0.53, plaj 0.11, park, dağ ve sokak 0.06, mesh birleştirme 0.16, NPC 0.18.
 
 ## Quality MEDIUM
 
-Build: **3.67 s**, 7647 nodes, 65 physics bodies.
+Build: **3.64 s**, 7648 nodes, 65 physics bodies.
 
 | Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |
 |---|---:|---:|---:|---:|---:|
 | Şehir | 714 | 540174 | 714 | 48 | 36.3 |
 | Müstakil | 599 | 274470 | 599 | 42 | 14.6 |
-| Orman | 709 | 704768 | 709 | 52 | 36.5 |
+| Orman | 710 | 704770 | 710 | 53 | 36.5 |
 | Plaj | 296 | 156837 | 296 | 35 | 6.5 |
 | Deniz | 47 | 5286 | 47 | 8 | 0.4 |
 | Dağ | 291 | 77147 | 291 | 29 | 3.1 |
-| **Total** | **2656** | **1758682** | **2656** | **63** | **97.5** |
+| **Total** | **2657** | **1758684** | **2657** | **64** | **97.5** |
 
 NPC crowd: 38 people, 244 meshes, 930060 triangles, 244 surfaces.
 
@@ -79,21 +79,21 @@ Shadow pass, same places (the sun draws these again):
 | Orman | 80 | 46271 | 80 |
 | Plaj | 63 | 9538 | 63 |
 
-Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.20, şehir 1.58, müstakil evler 0.67, orman 0.55, plaj 0.11, park, dağ ve sokak 0.06, mesh birleştirme 0.27, NPC 0.21.
+Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.18, şehir 1.62, müstakil evler 0.64, orman 0.51, plaj 0.11, park, dağ ve sokak 0.06, mesh birleştirme 0.27, NPC 0.23.
 
 ## Quality HIGH
 
-Build: **3.88 s**, 7766 nodes, 65 physics bodies.
+Build: **3.75 s**, 7767 nodes, 65 physics bodies.
 
 | Zone | Meshes | Triangles | Surfaces | Materials | Mesh MB |
 |---|---:|---:|---:|---:|---:|
 | Şehir | 727 | 602553 | 727 | 48 | 38.2 |
 | Müstakil | 611 | 304640 | 611 | 48 | 15.8 |
-| Orman | 729 | 786286 | 729 | 52 | 39.1 |
+| Orman | 730 | 786288 | 730 | 53 | 39.1 |
 | Plaj | 307 | 173546 | 307 | 44 | 7.2 |
 | Deniz | 47 | 5286 | 47 | 8 | 0.4 |
 | Dağ | 291 | 83745 | 291 | 33 | 3.3 |
-| **Total** | **2712** | **1956056** | **2712** | **63** | **104.1** |
+| **Total** | **2713** | **1956058** | **2713** | **64** | **104.1** |
 
 NPC crowd: 47 people, 300 meshes, 1127434 triangles, 300 surfaces.
 
@@ -113,7 +113,7 @@ Shadow pass, same places (the sun draws these again):
 | Orman | 110 | 93209 | 110 |
 | Plaj | 68 | 10584 | 68 |
 
-Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.21, şehir 1.59, müstakil evler 0.68, orman 0.57, plaj 0.11, park, dağ ve sokak 0.07, mesh birleştirme 0.33, NPC 0.31.
+Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.19, şehir 1.64, müstakil evler 0.65, orman 0.54, plaj 0.12, park, dağ ve sokak 0.06, mesh birleştirme 0.26, NPC 0.27.
 
 ## Phone budget (LOW)
 
@@ -125,9 +125,9 @@ Setup time by phase (seconds): gökyüzü 0.00, zemin ve yol 0.21, şehir 1.59, 
 
 | Level | Worst triangles | Worst draw calls | Build s | Result |
 |---|---:|---:|---:|---|
-| LOW | 52234 | 88 | 4.19 | within budget |
-| MEDIUM | 87734 | 120 | 3.67 | within budget |
-| HIGH | 116162 | 158 | 3.88 | within budget |
+| LOW | 52234 | 88 | 4.14 | within budget |
+| MEDIUM | 87734 | 120 | 3.64 | within budget |
+| HIGH | 116162 | 158 | 3.75 | within budget |
 
 ## Memory estimate per quality
 

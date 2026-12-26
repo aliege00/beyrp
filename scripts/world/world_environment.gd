@@ -25,6 +25,8 @@ var sun: DirectionalLight3D
 var environment: Environment
 var world_environment: WorldEnvironment
 var reflection: PlanarReflection
+## The cheap screen space sun shafts; see [GodRays].
+var god_rays: GodRays
 var sky_material: ShaderMaterial
 ## The water material the reflection and the caustics are wired into.
 var water_material: ShaderMaterial
@@ -44,6 +46,10 @@ func build(level: int = -1) -> void:
 	reflection = PlanarReflection.new()
 	reflection.name = "SeaReflection"
 	add_child(reflection)
+	god_rays = GodRays.new()
+	god_rays.name = "GodRays"
+	god_rays.sun = sun
+	add_child(god_rays)
 	apply_quality(level if level >= 0 else WorldDetail.default_level())
 
 
@@ -91,6 +97,8 @@ func apply_quality(level: int) -> void:
 				environment.sdfgi_read_sky_light = true
 	if reflection != null:
 		reflection.set_quality(quality)
+	if god_rays != null:
+		god_rays.set_quality(quality)
 	if water_material != null:
 		water_material.set_shader_parameter("reflection_texture", reflection_texture())
 		water_material.set_shader_parameter("reflection_strength", _reflection_strength(quality))
@@ -120,6 +128,12 @@ func uses_volumetric_fog() -> bool:
 ## True when real time GI (SDFGI) is on. Forward+ HIGH only.
 func uses_sdfgi() -> bool:
 	return environment != null and environment.sdfgi_enabled
+
+
+## True when the cheap god rays are built. They exist on every renderer; the
+## strength comes from [method GodRays.max_intensity].
+func uses_god_rays() -> bool:
+	return god_rays != null
 
 
 ## True when the renderer can do screen-space ambient occlusion at all.
@@ -163,7 +177,11 @@ func _environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 1.0
+	# The sky gives most of the fill light, and the grade's ambient colour adds
+	# the rest. Without a sky contribution the grade's colour is ignored and a
+	# night look keeps a day sky's fill.
+	environment.ambient_light_sky_contribution = 0.7
+	environment.ambient_light_energy = 1.15
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.tonemap_exposure = 1.0
 	environment.tonemap_white = 6.0

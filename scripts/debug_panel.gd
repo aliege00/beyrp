@@ -210,6 +210,7 @@ func _effects_line() -> String:
 		)
 	)
 	parts.append("yansıma gerçek" if level >= WorldDetail.Level.MEDIUM else "yansıma kapalı")
+	parts.append(_god_ray_line())
 	parts.append(
 		(
 			"GI gerçek (SDFGI)"
@@ -218,3 +219,11 @@ func _effects_line() -> String:
 		)
 	)
 	return "Efekt: " + ", ".join(parts)
+
+
+## The state of the cheap sun shafts, from the node the world builds.
+func _god_ray_line() -> String:
+	var node := get_tree().get_first_node_in_group(&"god_rays")
+	if node is GodRays:
+		return (node as GodRays).status_text()
+	return "god ray yok"

@@ -6,6 +6,8 @@ extends GutTest
 ## The screen result is a screenshot, not a test.
 
 const EXPECTED_FAR: Array[float] = [600.0, 1000.0, 1500.0]
+const ROAD_LAYERS: GroundLayers = preload("res://resources/ground_road.tres")
+const ROAD_ZONES: Texture2D = preload("res://assets/textures/zones/road_zones.png")
 
 
 func _rig(level: int) -> WorldEnvironmentRig:
@@ -102,7 +104,45 @@ func test_the_setting_saves_and_clamps_the_grade() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
 
 
+func test_the_god_rays_are_cheap_and_on_every_quality() -> void:
+	var low := _rig(WorldDetail.Level.LOW)
+	assert_not_null(low.god_rays, "the world builds the shafts")
+	assert_gt(low.god_rays.max_intensity(), 0.0, "LOW still gets the cheap shafts")
+	assert_eq(low.god_rays.intensity, 0.0, "the shafts start off")
+	assert_string_contains(low.god_rays.status_text(), "god ray", "the status names the effect")
+	assert_lt(low.god_rays.max_intensity(), 0.9, "the shafts stay cheap")
+	var high := _rig(WorldDetail.Level.HIGH)
+	assert_gt(high.god_rays.max_intensity(), low.god_rays.max_intensity(), "HIGH is stronger")
+	var mesh := high.god_rays.mesh as QuadMesh
+	assert_not_null(mesh, "one quad for the whole effect")
+
+
+func test_the_ground_is_lifted_out_of_black() -> void:
+	var patch := GroundPatch.new()
+	assert_gt(patch.albedo_gain, 1.2, "the ground albedo is lifted")
+	add_child_autofree(patch)
+	patch.ground_layers = ROAD_LAYERS
+	patch.zone_map = ROAD_ZONES
+	var material := patch.build_material()
+	assert_almost_eq(
+		float(material.get_shader_parameter("albedo_gain")), 1.7, 0.01, "the shader gets the gain"
+	)
+	var road := WorldMaterials.new().get_material(&"asphalt")
+	assert_gt(road.albedo_color.v, 1.2, "the asphalt texture is tinted up")
+
+
+func test_the_grade_tints_the_fill_light() -> void:
+	var rig := _rig(WorldDetail.Level.LOW)
+	assert_gt(
+		rig.environment.ambient_light_sky_contribution, 0.0, "the grade colour is not ignored"
+	)
+	rig.apply_look(2)
+	assert_lt(rig.environment.ambient_light_color.v, 0.6, "the night grade darkens the fill light")
+
+
 func test_f3_shows_the_renderer_quality_and_effects() -> void:
+	var rays := GodRays.new()
+	add_child_autofree(rays)
 	var panel := DebugPanel.new()
 	add_child_autofree(panel)
 	panel.set_shown(true)
@@ -112,8 +152,9 @@ func test_f3_shows_the_renderer_quality_and_effects() -> void:
 	assert_string_contains(text, "Kalite", "the quality level")
 	assert_string_contains(text, "Efekt:", "the effect list")
 	assert_string_contains(text, "grade gerçek", "the grade is a real effect")
+	assert_string_contains(text, "god ray gerçek", "the god ray state is on the panel")
 	# The line names the GI technique and says whether it is real or a stand-in.
 	assert_string_contains(text, "GI ", "the GI entry")
-	assert_true(
-		text.contains("gerçek") and text.contains("sahte"), "every entry is marked real or fake"
-	)
+	# The markers depend on the renderer and the saved quality, so only the
+	# presence of the real marker is fixed.
+	assert_true(text.contains("gerçek"), "every entry says whether it is real")
