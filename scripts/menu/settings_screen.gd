@@ -12,6 +12,7 @@ var _value_labels: Array[Label] = []
 var _titles: Array[String] = []
 var _quality_button: OptionButton
 var _world_button: OptionButton
+var _look_button: OptionButton
 var _report_button: Button
 var _report_panel: Control
 var _report_text: RichTextLabel
@@ -50,6 +51,7 @@ func build() -> void:
 		Settings.camera_sensitivity
 	)
 	_add_quality(column)
+	_add_look(column)
 	_add_hud_settings(column)
 	_report_button = make_button("HATA RAPORU", Vector2(260.0, 60.0))
 	_report_button.name = "ErrorReport"
@@ -76,6 +78,11 @@ func quality_button() -> OptionButton:
 ## The world quality picker: LOW, MEDIUM, HIGH.
 func world_button() -> OptionButton:
 	return _world_button
+
+
+## The colour grade picker: automatic, then the five looks.
+func look_button() -> OptionButton:
+	return _look_button
 
 
 ## The button that opens the error report.
@@ -150,6 +157,26 @@ func _add_quality(column: VBoxContainer) -> void:
 	line.add_child(_quality_button)
 	line.add_child(_world_button)
 	row.add_child(center(line, SLIDER_WIDTH))
+	column.add_child(row)
+
+
+## Colour grade: "Otomatik" plus the five look profiles.
+func _add_look(column: VBoxContainer) -> void:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.add_child(make_label("Görünüm", 22))
+	_look_button = OptionButton.new()
+	_look_button.name = "LookPicker"
+	_look_button.custom_minimum_size = Vector2(SLIDER_WIDTH, SLIDER_HEIGHT)
+	_look_button.focus_mode = Control.FOCUS_ALL
+	_look_button.add_item("Otomatik (saat ve bölge)")
+	for look_name: String in LookProfiles.NAMES:
+		_look_button.add_item(look_name)
+	_look_button.selected = Settings.look_profile + 1
+	_look_button.item_selected.connect(
+		func(index: int) -> void: Settings.set_look_profile(index - 1)
+	)
+	row.add_child(center(_look_button, SLIDER_WIDTH))
 	column.add_child(row)
 
 

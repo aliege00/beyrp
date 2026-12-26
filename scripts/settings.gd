@@ -42,6 +42,22 @@ var hud_floating_stick: bool = true
 var hud_steering_buttons: bool = false
 ## True: a short buzz on every HUD press.
 var hud_haptics: bool = true
+## Colour grade: -1 follows the hour and the zone, 0..4 pick a look.
+var look_profile: int = -1
+
+
+## The grade name the debug panel shows.
+func look_profile_text() -> String:
+	if look_profile < 0:
+		return "otomatik"
+	return LookProfiles.name_of(look_profile)
+
+
+## Changes the colour grade and tells the listeners.
+func set_look_profile(index: int) -> void:
+	look_profile = clampi(index, -1, LookProfiles.PROFILES.size() - 1)
+	changed.emit()
+	save_settings()
 
 
 func _ready() -> void:
@@ -85,6 +101,11 @@ func load_settings() -> void:
 			config.get_value(SECTION_HUD, "steering_buttons", hud_steering_buttons)
 		)
 		hud_haptics = bool(config.get_value(SECTION_HUD, "haptics", hud_haptics))
+		look_profile = clampi(
+			int(config.get_value(SECTION_HUD, "look", look_profile)),
+			-1,
+			LookProfiles.PROFILES.size() - 1
+		)
 	_apply_audio()
 
 
@@ -102,6 +123,7 @@ func save_settings() -> void:
 	config.set_value(SECTION_HUD, "floating_stick", hud_floating_stick)
 	config.set_value(SECTION_HUD, "steering_buttons", hud_steering_buttons)
 	config.set_value(SECTION_HUD, "haptics", hud_haptics)
+	config.set_value(SECTION_HUD, "look", look_profile)
 	var error := config.save(config_path)
 	if error != OK:
 		push_error("Settings: could not write %s (error %d)" % [config_path, error])

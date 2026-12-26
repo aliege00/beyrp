@@ -179,6 +179,8 @@ func _apply_quality() -> void:
 		instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	if environment_rig != null:
 		environment_rig.apply_quality(level)
+		environment_rig.look_index = Settings.look_profile
+		environment_rig.apply_look(Settings.look_profile)
 	print(
 		(
 			"World quality: %s, chunk draw distance %d m"

@@ -11,7 +11,7 @@ extends CanvasLayer
 const REFRESH_SECONDS: float = 0.25
 const FONT_SIZE: int = 16
 const MARGIN: float = 16.0
-const PANEL_SIZE := Vector2(340.0, 285.0)
+const PANEL_SIZE := Vector2(420.0, 340.0)
 ## Touches that must land at the same time to toggle the panel on the phone.
 const FINGERS_TO_TOGGLE: int = 3
 
@@ -104,7 +104,7 @@ func _update_text() -> void:
 	var objects := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 	var triangles := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	_label.text = (
-		"FPS %d\nFizik %.2f ms\nDraw %d\nNesne %d\nÜçgen %d\n%s\n%s\n%s\n%s\n%s\n%s"
+		"FPS %d\nFizik %.2f ms\nDraw %d\nNesne %d\nÜçgen %d\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s"
 		% [
 			Engine.get_frames_per_second(),
 			physics_ms,
@@ -117,6 +117,8 @@ func _update_text() -> void:
 			_viewport_line(),
 			_safe_line(),
 			_stretch_line(),
+			_renderer_line(),
+			_effects_line(),
 		]
 	)
 
@@ -168,3 +170,51 @@ func _first_vehicle() -> RaycastVehicle:
 		if node is RaycastVehicle:
 			return node as RaycastVehicle
 	return null
+
+
+## Renderer and quality in one line: F3 on the phone and on the desktop.
+func _renderer_line() -> String:
+	var method := RenderingServer.get_current_rendering_method()
+	var level := WorldDetail.default_level()
+	var stored: Variant = Settings.get("world_quality")
+	if stored != null:
+		level = WorldDetail.clamp_level(int(stored))
+	return "Renderer %s | Kalite %s" % [method, WorldDetail.level_name(level)]
+
+
+## Which effects are on right now, by renderer and quality. True effects are
+## marked "gerçek", the cheap stand-ins "sahte".
+func _effects_line() -> String:
+	var method := RenderingServer.get_current_rendering_method()
+	var forward_plus := method == "forward_plus"
+	var level := WorldDetail.default_level()
+	var stored: Variant = Settings.get("world_quality")
+	if stored != null:
+		level = WorldDetail.clamp_level(int(stored))
+	var parts: Array[String] = []
+	parts.append("sis gerçek")
+	parts.append("glow gerçek")
+	parts.append("grade gerçek: %s" % Settings.look_profile_text())
+	parts.append(
+		(
+			"SSAO gerçek"
+			if forward_plus and level >= WorldDetail.Level.MEDIUM
+			else "SSAO sahte (doku AO)"
+		)
+	)
+	parts.append(
+		(
+			"hacimsel sis gerçek"
+			if forward_plus and level >= WorldDetail.Level.MEDIUM
+			else "hacimsel sis sahte (yükseklik sisi)"
+		)
+	)
+	parts.append("yansıma gerçek" if level >= WorldDetail.Level.MEDIUM else "yansıma kapalı")
+	parts.append(
+		(
+			"GI gerçek (SDFGI)"
+			if forward_plus and level == WorldDetail.Level.HIGH
+			else "GI sahte (ortam ışığı)"
+		)
+	)
+	return "Efekt: " + ", ".join(parts)

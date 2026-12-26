@@ -30,6 +30,11 @@ var sky_material: ShaderMaterial
 var water_material: ShaderMaterial
 ## Resolved quality of the last [method apply_quality] call.
 var quality: int = WorldDetail.Level.HIGH
+## Grade index from the settings; -1 follows the hour and the zone.
+var look_index: int = -1
+## The grade that is on screen now, after the blend.
+var current_look: int = 0
+var _blend: float = 1.0
 
 
 ## Builds the sun, the sky, the fog and the reflection pass.
@@ -67,8 +72,23 @@ func apply_quality(level: int) -> void:
 			environment.ssao_detail = 0.5
 			environment.ssao_horizon = 0.06
 			environment.ssao_sharpness = 0.98
-		if RenderingServer.get_current_rendering_method() == "forward_plus":
+		var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
+		if forward_plus:
 			environment.volumetric_fog_enabled = quality >= WorldDetail.Level.MEDIUM
+			if environment.volumetric_fog_enabled:
+				environment.volumetric_fog_density = (
+					0.004 if quality == WorldDetail.Level.HIGH else 0.002
+				)
+				environment.volumetric_fog_length = 90.0
+			# Real GI only on a desktop card. A phone keeps the sky ambient and
+			# the ORM maps; the fake light in LookProfiles stands in for it.
+			environment.sdfgi_enabled = quality == WorldDetail.Level.HIGH
+			if environment.sdfgi_enabled:
+				environment.sdfgi_use_occlusion = true
+				environment.sdfgi_min_cell_size = 0.2 if quality == WorldDetail.Level.HIGH else 0.4
+				environment.sdfgi_cascades = 4
+				environment.sdfgi_bounce_feedback = 0.5
+				environment.sdfgi_read_sky_light = true
 	if reflection != null:
 		reflection.set_quality(quality)
 	if water_material != null:
@@ -95,6 +115,11 @@ func reflection_texture() -> Texture2D:
 ## false and the height fog does the work.
 func uses_volumetric_fog() -> bool:
 	return environment != null and environment.volumetric_fog_enabled
+
+
+## True when real time GI (SDFGI) is on. Forward+ HIGH only.
+func uses_sdfgi() -> bool:
+	return environment != null and environment.sdfgi_enabled
 
 
 ## True when the renderer can do screen-space ambient occlusion at all.
@@ -147,21 +172,118 @@ func _environment() -> void:
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.76, 0.81, 0.85)
 	environment.fog_light_energy = 1.0
-	environment.fog_density = 0.0009
-	environment.fog_sky_affect = 0.2
-	environment.fog_aerial_perspective = 0.35
-	environment.fog_height = 12.0
-	environment.fog_height_density = 0.06
+	# The owner said the fog sat too close. The density is about 60 % of the old
+	# value, the first 150 m stay clear, and the height layer is a thin sheet
+	# near the ground. The distance itself is aerial perspective, not milk.
+	environment.fog_density = 0.00035
+	environment.fog_sky_affect = 0.1
+	environment.fog_aerial_perspective = 0.5
+	environment.fog_height = 6.0
+	environment.fog_height_density = 0.03
+	# Present in 4.7; set() keeps an older build from failing on the name.
+	environment.set("fog_depth_begin", 150.0)
+	environment.set("fog_depth_curve", 1.2)
 	# Forward+ only; ignored on the Mobile renderer.
 	environment.volumetric_fog_enabled = false
 	environment.volumetric_fog_density = 0.012
 	environment.volumetric_fog_albedo = Color(0.86, 0.9, 0.97)
-	environment.volumetric_fog_length = 48.0
+	environment.volumetric_fog_length = 90.0
 	environment.volumetric_fog_detail_spread = 1.5
 	world_environment = WorldEnvironment.new()
 	world_environment.name = "WorldEnvironment"
 	world_environment.environment = environment
 	add_child(world_environment)
+	# Glow and Adjustments work on every renderer, so one grade fits every
+	# phone and the desktop. The grade itself is applied by _apply_look.
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.6
+	environment.glow_bloom = 0.05
+	environment.glow_hdr_threshold = 1.0
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = 1.02
+	environment.adjustment_saturation = 1.05
+	environment.adjustment_brightness = 1.0
+	_apply_look(LookProfiles.profile(0))
+
+
+## Sets the grade at once, without a blend. The tests call this one.
+func apply_look(index: int) -> void:
+	if index >= 0:
+		current_look = index
+	else:
+		current_look = LookProfiles.auto_index(GameSession.clock_minutes / 60.0, _zone())
+	_blend = 1.0
+	_apply_look(LookProfiles.profile(current_look))
+
+
+## The grade name for the debug panel.
+func look_name() -> String:
+	return LookProfiles.name_of(current_look)
+
+
+## True when the glow pass is on. Glow exists on every renderer.
+func uses_glow() -> bool:
+	return environment != null and environment.glow_enabled
+
+
+## True when the colour grade is on. Adjustments exist on every renderer.
+func uses_grade() -> bool:
+	return environment != null and environment.adjustment_enabled
+
+
+func _process(delta: float) -> void:
+	if environment == null:
+		return
+	var target := look_index
+	if target < 0:
+		target = LookProfiles.auto_index(GameSession.clock_minutes / 60.0, _zone())
+	if target != current_look:
+		# A soft change, so a sunset does not snap in one frame.
+		current_look = target
+		_blend = 0.0
+	if _blend >= 1.0:
+		return
+	_blend = minf(1.0, _blend + delta * 0.5)
+	_apply_look(LookProfiles.profile(current_look), _blend)
+
+
+## The zone the player stands in, for the automatic grade.
+func _zone() -> StringName:
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	if player == null:
+		return &"city"
+	var z := player.global_position.z
+	if z >= WorldLayout.BEACH_START_Z:
+		return &"beach"
+	if z >= WorldLayout.CITY_Z.y:
+		return &"suburb"
+	if z >= WorldLayout.CITY_Z.x:
+		return &"city"
+	return &"forest"
+
+
+func _apply_look(profile: Dictionary, blend: float = 1.0) -> void:
+	if environment == null:
+		return
+	var fog: Color = profile["fog"]
+	var ambient: Color = profile["ambient"]
+	environment.fog_light_color = environment.fog_light_color.lerp(fog, blend)
+	environment.fog_density = lerpf(environment.fog_density, float(profile["fog_density"]), blend)
+	environment.ambient_light_color = environment.ambient_light_color.lerp(ambient, blend)
+	environment.adjustment_contrast = lerpf(
+		environment.adjustment_contrast, float(profile["contrast"]), blend
+	)
+	environment.adjustment_saturation = lerpf(
+		environment.adjustment_saturation, float(profile["saturation"]), blend
+	)
+	environment.adjustment_brightness = lerpf(
+		environment.adjustment_brightness, float(profile["brightness"]), blend
+	)
+	environment.tonemap_exposure = lerpf(
+		environment.tonemap_exposure, float(profile["exposure"]), blend
+	)
+	environment.glow_intensity = lerpf(environment.glow_intensity, float(profile["glow"]), blend)
 
 
 func _reflection_strength(level: int) -> float:
