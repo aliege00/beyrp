@@ -25,6 +25,11 @@ func before_all() -> void:
 	while frames < FRAME_LIMIT and not _world_ready():
 		await get_tree().process_frame
 		frames += 1
+	# No chunk streaming while the checks run: a chunk that arrives mid-test
+	# changes the collision world under the checks, and the headless dummy
+	# renderer logs an engine error when it builds the chunk's textures.
+	if world.baked != null:
+		world.baked.set_process(false)
 	player = PLAYER_SCENE.instantiate() as SandboxPlayer
 	add_child(player)
 	car = VEHICLE_SCENE.instantiate() as RaycastVehicle
