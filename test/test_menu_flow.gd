@@ -72,7 +72,7 @@ func test_the_settings_screen_writes_the_sliders_into_settings() -> void:
 	var screen: SettingsScreen = load("res://scenes/menu/settings.tscn").instantiate()
 	add_child_autofree(screen)
 	await get_tree().process_frame
-	assert_eq(screen.sliders().size(), 4, "three volumes and the camera sensitivity")
+	assert_eq(screen.sliders().size(), 6, "volumes, camera, HUD size and HUD opacity")
 	var before := Settings.camera_sensitivity
 	screen.sliders()[3].value = 1.7
 	assert_almost_eq(Settings.camera_sensitivity, 1.7, 0.001, "the slider writes the setting")

@@ -12,6 +12,11 @@ const CONFIG_PATH: String = "user://settings.cfg"
 const SECTION_AUDIO: String = "audio"
 const SECTION_CAMERA: String = "camera"
 const SECTION_VIDEO: String = "video"
+const SECTION_HUD: String = "hud"
+const MIN_HUD_SCALE: float = 0.8
+const MAX_HUD_SCALE: float = 1.3
+const MIN_HUD_OPACITY: float = 0.35
+const MAX_HUD_OPACITY: float = 1.0
 const MIN_SENSITIVITY: float = 0.25
 const MAX_SENSITIVITY: float = 3.0
 
@@ -25,6 +30,18 @@ var camera_sensitivity: float = 1.0
 var ground_quality: int = GroundQuality.default_level()
 ## World quality: 0 LOW, 1 MEDIUM, 2 HIGH (see [WorldDetail]).
 var world_quality: int = WorldDetail.default_level()
+## Size factor of every HUD control.
+var hud_scale: float = 1.0
+## Opacity of the HUD panels.
+var hud_opacity: float = 1.0
+## True puts the buttons on the left and the joystick on the right.
+var hud_left_handed: bool = false
+## True: the joystick appears under the thumb. False: it stays at home.
+var hud_floating_stick: bool = true
+## True: two buttons steer the car instead of the joystick's side motion.
+var hud_steering_buttons: bool = false
+## True: a short buzz on every HUD press.
+var hud_haptics: bool = true
 
 
 func _ready() -> void:
@@ -52,6 +69,22 @@ func load_settings() -> void:
 		world_quality = WorldDetail.clamp_level(
 			int(config.get_value(SECTION_VIDEO, "world_quality", world_quality))
 		)
+		hud_scale = clampf(
+			float(config.get_value(SECTION_HUD, "scale", hud_scale)), MIN_HUD_SCALE, MAX_HUD_SCALE
+		)
+		hud_opacity = clampf(
+			float(config.get_value(SECTION_HUD, "opacity", hud_opacity)),
+			MIN_HUD_OPACITY,
+			MAX_HUD_OPACITY
+		)
+		hud_left_handed = bool(config.get_value(SECTION_HUD, "left_handed", hud_left_handed))
+		hud_floating_stick = bool(
+			config.get_value(SECTION_HUD, "floating_stick", hud_floating_stick)
+		)
+		hud_steering_buttons = bool(
+			config.get_value(SECTION_HUD, "steering_buttons", hud_steering_buttons)
+		)
+		hud_haptics = bool(config.get_value(SECTION_HUD, "haptics", hud_haptics))
 	_apply_audio()
 
 
@@ -63,6 +96,12 @@ func save_settings() -> void:
 	config.set_value(SECTION_CAMERA, "sensitivity", camera_sensitivity)
 	config.set_value(SECTION_VIDEO, "ground_quality", ground_quality)
 	config.set_value(SECTION_VIDEO, "world_quality", world_quality)
+	config.set_value(SECTION_HUD, "scale", hud_scale)
+	config.set_value(SECTION_HUD, "opacity", hud_opacity)
+	config.set_value(SECTION_HUD, "left_handed", hud_left_handed)
+	config.set_value(SECTION_HUD, "floating_stick", hud_floating_stick)
+	config.set_value(SECTION_HUD, "steering_buttons", hud_steering_buttons)
+	config.set_value(SECTION_HUD, "haptics", hud_haptics)
 	var error := config.save(config_path)
 	if error != OK:
 		push_error("Settings: could not write %s (error %d)" % [config_path, error])
@@ -97,6 +136,36 @@ func set_ground_quality(value: int) -> void:
 
 func set_world_quality(value: int) -> void:
 	world_quality = WorldDetail.clamp_level(value)
+	save_settings()
+
+
+func set_hud_scale(value: float) -> void:
+	hud_scale = clampf(value, MIN_HUD_SCALE, MAX_HUD_SCALE)
+	save_settings()
+
+
+func set_hud_opacity(value: float) -> void:
+	hud_opacity = clampf(value, MIN_HUD_OPACITY, MAX_HUD_OPACITY)
+	save_settings()
+
+
+func set_hud_left_handed(value: bool) -> void:
+	hud_left_handed = value
+	save_settings()
+
+
+func set_hud_floating_stick(value: bool) -> void:
+	hud_floating_stick = value
+	save_settings()
+
+
+func set_hud_steering_buttons(value: bool) -> void:
+	hud_steering_buttons = value
+	save_settings()
+
+
+func set_hud_haptics(value: bool) -> void:
+	hud_haptics = value
 	save_settings()
 
 

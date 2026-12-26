@@ -24,8 +24,20 @@ func _ready() -> void:
 
 
 func build() -> void:
-	var column := make_center_column(14)
-	column.add_child(make_title(title_text, 52))
+	var outer := VBoxContainer.new()
+	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	outer.add_theme_constant_override("separation", 8)
+	content.add_child(outer)
+	outer.add_child(make_title(title_text, 52))
+	var scroll := ScrollContainer.new()
+	scroll.name = "FormScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(scroll)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 14)
+	scroll.add_child(column)
 	_add_slider(column, "Ana ses", 0.0, 1.0, 0.05, Settings.master_volume)
 	_add_slider(column, "Müzik", 0.0, 1.0, 0.05, Settings.music_volume)
 	_add_slider(column, "Efektler", 0.0, 1.0, 0.05, Settings.sfx_volume)
@@ -38,6 +50,7 @@ func build() -> void:
 		Settings.camera_sensitivity
 	)
 	_add_quality(column)
+	_add_hud_settings(column)
 	_report_button = make_button("HATA RAPORU", Vector2(260.0, 60.0))
 	_report_button.name = "ErrorReport"
 	_report_button.pressed.connect(show_error_report)
@@ -46,7 +59,7 @@ func build() -> void:
 	actions.add_theme_constant_override("separation", 14)
 	actions.add_child(_report_button)
 	actions.add_child(make_back_button())
-	column.add_child(actions)
+	outer.add_child(actions)
 	_build_report_panel()
 
 
@@ -157,6 +170,71 @@ func _on_quality_selected(index: int) -> void:
 
 func _on_world_selected(index: int) -> void:
 	Settings.set_world_quality(index)
+
+
+## HUD size, opacity, handedness, joystick type, steering type and haptics.
+func _add_hud_settings(column: VBoxContainer) -> void:
+	column.add_child(make_label("Arayüz", 24))
+	_add_slider(
+		column,
+		"HUD ölçeği",
+		Settings.MIN_HUD_SCALE,
+		Settings.MAX_HUD_SCALE,
+		0.05,
+		Settings.hud_scale
+	)
+	_add_slider(
+		column,
+		"HUD saydamlığı",
+		Settings.MIN_HUD_OPACITY,
+		Settings.MAX_HUD_OPACITY,
+		0.05,
+		Settings.hud_opacity
+	)
+	var stick := _make_choice(
+		"Joystick", ["Kayan", "Sabit"], 0 if Settings.hud_floating_stick else 1
+	)
+	stick.item_selected.connect(
+		func(index: int) -> void: Settings.set_hud_floating_stick(index == 0)
+	)
+	var steer := _make_choice(
+		"Direksiyon", ["Joystick", "Butonlar"], 1 if Settings.hud_steering_buttons else 0
+	)
+	steer.item_selected.connect(
+		func(index: int) -> void: Settings.set_hud_steering_buttons(index == 1)
+	)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(stick)
+	row.add_child(steer)
+	column.add_child(center(row, SLIDER_WIDTH))
+	var checks := HBoxContainer.new()
+	checks.alignment = BoxContainer.ALIGNMENT_CENTER
+	checks.add_theme_constant_override("separation", 12)
+	var left := CheckButton.new()
+	left.text = "Sol elli"
+	left.button_pressed = Settings.hud_left_handed
+	left.custom_minimum_size = Vector2(210.0, 56.0)
+	left.toggled.connect(Settings.set_hud_left_handed)
+	checks.add_child(left)
+	var buzz := CheckButton.new()
+	buzz.text = "Titreşim"
+	buzz.button_pressed = Settings.hud_haptics
+	buzz.custom_minimum_size = Vector2(210.0, 56.0)
+	buzz.toggled.connect(Settings.set_hud_haptics)
+	checks.add_child(buzz)
+	column.add_child(center(checks, SLIDER_WIDTH))
+
+
+func _make_choice(prefix: String, items: Array[String], selected: int) -> OptionButton:
+	var button := OptionButton.new()
+	button.custom_minimum_size = Vector2(SLIDER_WIDTH * 0.5 - 6.0, SLIDER_HEIGHT)
+	button.focus_mode = Control.FOCUS_ALL
+	for item: String in items:
+		button.add_item("%s: %s" % [prefix, item])
+	button.selected = clampi(selected, 0, items.size() - 1)
+	return button
 
 
 func _add_slider(

@@ -75,7 +75,7 @@ func test_a_drag_on_the_hud_does_not_turn_the_view() -> void:
 	add_child_autofree(touch_hud)
 	var camera := _camera()
 	await get_tree().process_frame
-	var gas: Rect2 = touch_hud.control_rects()["gas"]
+	var gas: Rect2 = touch_hud.control_rects()["primary"]
 	var point := gas.get_center()
 	assert_true(touch_hud.blocks_point(point), "the HUD claims its own button")
 	camera._unhandled_input(_touch(0, point, true))

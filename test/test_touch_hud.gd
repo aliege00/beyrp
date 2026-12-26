@@ -12,6 +12,10 @@ var car: RaycastVehicle
 var camera: TopDownCamera
 var pause_menu: PauseMenu
 var overlay: TouchDebugOverlay
+## Injected events are transformed by the viewport stretch before they reach a
+## node, so the test measures the ratio once with a probe touch. Without that,
+## a point in layout pixels lands nowhere near the control on a headless run.
+var _probe_scale: Vector2 = Vector2.ONE
 
 
 func before_each() -> void:
@@ -36,6 +40,7 @@ func before_each() -> void:
 	add_child(overlay)
 	await get_tree().process_frame
 	await get_tree().physics_frame
+	await _calibrate()
 
 
 func after_each() -> void:
@@ -50,14 +55,30 @@ func after_each() -> void:
 	await get_tree().process_frame
 
 
-## An injected event goes through the window, not the stretched canvas, so a
-## canvas point has to be scaled by the stretch factor first.
+func _calibrate() -> void:
+	_probe_scale = Vector2.ONE
+	var probe := Vector2(100.0, 100.0)
+	var event := InputEventScreenTouch.new()
+	event.index = 9
+	event.position = probe
+	event.pressed = true
+	Input.parse_input_event(event)
+	await get_tree().physics_frame
+	var seen := overlay.touch_points()
+	if seen.has(9):
+		var got: Vector2 = seen[9]
+		if got.x > 0.0 and got.y > 0.0:
+			_probe_scale = Vector2(got.x / probe.x, got.y / probe.y)
+	event = InputEventScreenTouch.new()
+	event.index = 9
+	event.position = probe
+	event.pressed = false
+	Input.parse_input_event(event)
+	await get_tree().physics_frame
+
+
 func _to_window(at: Vector2) -> Vector2:
-	var window := Vector2(DisplayServer.window_get_size())
-	var canvas := get_viewport().get_visible_rect().size
-	if window.x <= 0.0 or window.y <= 0.0 or canvas.x <= 0.0 or canvas.y <= 0.0:
-		return at
-	return Vector2(at.x * window.x / canvas.x, at.y * window.y / canvas.y)
+	return Vector2(at.x / _probe_scale.x, at.y / _probe_scale.y)
 
 
 func _press(index: int, at: Vector2) -> void:
@@ -111,8 +132,76 @@ func test_the_interact_action_puts_the_player_in_the_car() -> void:
 	assert_not_null(player.current_vehicle, "the action state gets the player in")
 
 
+func test_the_interact_button_puts_the_player_in_the_car() -> void:
+	player.global_position = car.global_position + Vector3(1.6, 0.0, 0.0)
+	var target: Vector2 = (hud.control_rects()["primary"] as Rect2).get_center()
+	_press(1, target)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_release(1, target)
+	await get_tree().physics_frame
+	assert_not_null(player.current_vehicle, "the BİN button gets the player in")
+
+
+func test_the_gas_button_drives_the_car() -> void:
+	hud.set_mode(TouchControls.Mode.IN_VEHICLE)
+	await get_tree().process_frame
+	var gas: Rect2 = hud.control_rects()["primary"]
+	gut.p(
+		(
+			"rect %s button %s"
+			% [str(gas), str((hud.get_node("Primary") as Control).get_global_rect())]
+		)
+	)
+	_press(1, gas.get_center())
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(Input.is_action_pressed(InputActions.ACCELERATE), "gas is held")
+	player.enter_vehicle(car)
+	car.input_enabled = true
+	var start := car.global_position
+	for index: int in range(30):
+		await get_tree().physics_frame
+	_release(1, gas.get_center())
+	await get_tree().physics_frame
+	assert_gt(start.distance_to(car.global_position), 0.1, "the car moved while gas was held")
+	assert_false(Input.is_action_pressed(InputActions.ACCELERATE), "gas is released")
+
+
+func test_two_thumbs_work_at_the_same_time() -> void:
+	hud.set_mode(TouchControls.Mode.IN_VEHICLE)
+	await get_tree().process_frame
+	var centre: Vector2 = (hud.control_rects()["stick"] as Rect2).get_center()
+	var gas: Vector2 = (hud.control_rects()["primary"] as Rect2).get_center()
+	_press(0, centre)
+	await get_tree().physics_frame
+	_drag(0, centre + Vector2(-50.0, 0.0), Vector2(-50.0, 0.0))
+	_press(1, gas)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(Input.is_action_pressed(InputActions.MOVE_LEFT), "the stick is held")
+	assert_true(Input.is_action_pressed(InputActions.ACCELERATE), "the gas is held too")
+	_release(0, centre + Vector2(-50.0, 0.0))
+	_release(1, gas)
+	await get_tree().physics_frame
+	assert_false(Input.is_action_pressed(InputActions.MOVE_LEFT), "the stick is released")
+
+
+func test_the_hud_mode_follows_the_car() -> void:
+	assert_eq(hud.mode, TouchControls.Mode.ON_FOOT, "the HUD starts on foot")
+	player.enter_vehicle(car)
+	await get_tree().process_frame
+	assert_eq(hud.mode, TouchControls.Mode.IN_VEHICLE, "the HUD turns to driving")
+	assert_true(hud.control_rects().has("exit"), "there is an exit button")
+	player.exit_vehicle()
+	await get_tree().process_frame
+	assert_eq(hud.mode, TouchControls.Mode.ON_FOOT, "the HUD goes back to walking")
+
+
 func test_every_hud_rect_is_a_hud_point_for_the_camera() -> void:
-	for name: String in hud.control_rects().keys():
+	for name: String in [
+		"stick", "primary", "secondary", "extra", "exit", "steer_left", "steer_right"
+	]:
 		var rect: Rect2 = hud.control_rects()[name]
 		assert_true(camera.is_hud_point(rect.get_center()), "the camera skips a touch on %s" % name)
 	var free_point := Vector2(760.0, 260.0)
@@ -145,7 +234,7 @@ func test_four_fingers_open_the_diagnosis_overlay() -> void:
 
 
 func test_the_overlay_names_the_control_under_a_point() -> void:
-	var centre: Vector2 = (hud.control_rects()["gas"] as Rect2).get_center()
+	var centre: Vector2 = (hud.control_rects()["primary"] as Rect2).get_center()
 	var names := overlay.controls_under(centre)
 	assert_gt(names.size(), 0, "a control is found under the gas button")
 
