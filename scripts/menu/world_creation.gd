@@ -228,8 +228,9 @@ func _checked_weapons() -> Array[String]:
 func _on_create_pressed() -> void:
 	if not create_world():
 		return
-	if not SaveManager.enter_slot(SaveManager.pending_slot):
-		_show_message(TEXT_WRITE_FAILED)
+	if not GameSession.start_from_slot(SaveManager.pending_slot):
+		var reason := GameSession.last_error
+		_show_message(reason if not reason.is_empty() else TEXT_WRITE_FAILED)
 		return
 	go_to(SceneTransition.GAME_SCENE)
 

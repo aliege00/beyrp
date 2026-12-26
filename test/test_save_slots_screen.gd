@@ -17,6 +17,8 @@ func after_each() -> void:
 	_wipe()
 	SaveManager.save_dir = SaveManager.SAVE_DIR
 	SaveManager.active_slot = -1
+	GameSession.stop()
+	GameSession.last_error = ""
 
 
 func _wipe() -> void:
@@ -34,8 +36,21 @@ func _screen() -> SaveSlotsScreen:
 	return screen
 
 
+func _world() -> Dictionary:
+	return {
+		"world_name": "Liman",
+		"difficulty": "Zor",
+		"home": "liman_evi",
+		"car": "sedan",
+		"job": "kurye",
+		"marital_status": "Bekar",
+		"police_level": 2,
+		"weapons": ["pistol"],
+	}
+
+
 func test_a_full_slot_shows_the_summary_and_opens_the_world() -> void:
-	SaveManager.save_slot(0, {"world_name": "Liman", "difficulty": "Zor"})
+	SaveManager.save_slot(0, _world())
 	var screen := _screen()
 	await get_tree().process_frame
 	assert_string_contains(screen.slot_buttons()[0].text, "Liman", "the world name is shown")
@@ -45,6 +60,9 @@ func test_a_full_slot_shows_the_summary_and_opens_the_world() -> void:
 	assert_true(screen.enter_world(0), "the world opens for play")
 	assert_eq(SaveManager.active_slot, 0, "the opened slot is the running world")
 	assert_eq(SaveManager.active_record().get("world_name"), "Liman", "the record is loaded")
+	assert_true(GameSession.active, "the session of that slot runs")
+	assert_eq(GameSession.money, 350, "the courier job gives 350")
+	assert_eq(GameSession.spawn_position, Vector3(-450.0, 0.3, -202.0), "the home spawn point")
 
 
 func test_an_empty_slot_does_not_open_a_world() -> void:
@@ -52,7 +70,7 @@ func test_an_empty_slot_does_not_open_a_world() -> void:
 	await get_tree().process_frame
 	assert_false(screen.enter_world(1), "there is nothing to open")
 	assert_eq(SaveManager.active_slot, -1, "no world became active")
-	assert_eq(screen.message(), SaveSlotsScreen.TEXT_ENTER_FAILED, "the screen says why")
+	assert_false(screen.message().is_empty(), "the screen says why")
 
 
 func test_delete_asks_first_then_removes() -> void:

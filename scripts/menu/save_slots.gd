@@ -164,8 +164,9 @@ func enter_world(index: int) -> bool:
 	if SaveManager.is_corrupt(index):
 		_show_message(TEXT_CORRUPT_HINT)
 		return false
-	if not SaveManager.enter_slot(index):
-		_show_message(TEXT_ENTER_FAILED)
+	if not GameSession.start_from_slot(index):
+		var reason := GameSession.last_error
+		_show_message(reason if not reason.is_empty() else TEXT_ENTER_FAILED)
 		return false
 	return true
 
