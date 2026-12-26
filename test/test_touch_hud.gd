@@ -12,6 +12,7 @@ var car: RaycastVehicle
 var camera: TopDownCamera
 var pause_menu: PauseMenu
 var overlay: TouchDebugOverlay
+var _floor: StaticBody3D
 ## Injected events are transformed by the viewport stretch before they reach a
 ## node, so the test measures the ratio once with a probe touch. Without that,
 ## a point in layout pixels lands nowhere near the control on a headless run.
@@ -20,6 +21,18 @@ var _probe_scale: Vector2 = Vector2.ONE
 
 func before_each() -> void:
 	InputActions.release_all()
+	# A flat floor: without one the player falls and never counts as grounded,
+	# so a jump test would test nothing.
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "Floor"
+	var floor_shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(80.0, 1.0, 80.0)
+	floor_shape.shape = box
+	floor_body.add_child(floor_shape)
+	floor_body.position = Vector3(0.0, -0.5, 0.0)
+	add_child(floor_body)
+	_floor = floor_body
 	hud = TOUCH_SCENE.instantiate() as TouchControls
 	add_child(hud)
 	player = PLAYER_SCENE.instantiate() as SandboxPlayer
@@ -47,6 +60,7 @@ func after_each() -> void:
 	InputActions.release_all()
 	get_tree().paused = false
 	hud.queue_free()
+	_floor.queue_free()
 	player.queue_free()
 	car.queue_free()
 	camera.queue_free()
@@ -134,7 +148,8 @@ func test_the_interact_action_puts_the_player_in_the_car() -> void:
 
 func test_the_interact_button_puts_the_player_in_the_car() -> void:
 	player.global_position = car.global_position + Vector3(1.6, 0.0, 0.0)
-	var target: Vector2 = (hud.control_rects()["primary"] as Rect2).get_center()
+	hud._probe_nearby()
+	var target: Vector2 = (hud.control_rects()["interact"] as Rect2).get_center()
 	_press(1, target)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -147,12 +162,6 @@ func test_the_gas_button_drives_the_car() -> void:
 	hud.set_mode(TouchControls.Mode.IN_VEHICLE)
 	await get_tree().process_frame
 	var gas: Rect2 = hud.control_rects()["primary"]
-	gut.p(
-		(
-			"rect %s button %s"
-			% [str(gas), str((hud.get_node("Primary") as Control).get_global_rect())]
-		)
-	)
 	_press(1, gas.get_center())
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -198,9 +207,90 @@ func test_the_hud_mode_follows_the_car() -> void:
 	assert_eq(hud.mode, TouchControls.Mode.ON_FOOT, "the HUD goes back to walking")
 
 
+## Waits until the physics body rests on the floor.
+func _settle() -> void:
+	for index: int in range(90):
+		await get_tree().physics_frame
+		if player.is_on_floor():
+			return
+
+
+func test_the_jump_button_lifts_the_player() -> void:
+	await _settle()
+	var ground := player.global_position.y
+	var jump: Vector2 = (hud.control_rects()["primary"] as Rect2).get_center()
+	_press(1, jump)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_release(1, jump)
+	var peak := ground
+	for index: int in range(24):
+		await get_tree().physics_frame
+		peak = maxf(peak, player.global_position.y)
+	assert_gt(peak, ground + 0.4, "the ZIPLA button leaves the ground")
+
+
+func test_air_jump_is_refused() -> void:
+	await _settle()
+	var jump: Vector2 = (hud.control_rects()["primary"] as Rect2).get_center()
+	_press(1, jump)
+	await get_tree().physics_frame
+	Input.action_release(InputActions.JUMP)
+	await get_tree().physics_frame
+	var rise := player.velocity.y
+	assert_gt(rise, 0.0, "the first jump is on its way")
+	Input.action_press(InputActions.JUMP)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Input.action_release(InputActions.JUMP)
+	assert_lt(player.velocity.y, rise + 0.01, "a second press in the air adds no speed")
+	await get_tree().physics_frame
+	_release(1, jump)
+
+
+func test_the_bin_button_only_shows_near_a_car() -> void:
+	await _settle()
+	player.global_position = car.global_position + Vector3(14.0, 0.0, 0.0)
+	hud._probe_nearby()
+	assert_false(hud.get_node("Interact").visible, "no car, no BİN button")
+	player.global_position = car.global_position + Vector3(2.0, 0.0, 0.0)
+	hud._probe_nearby()
+	assert_true(hud.get_node("Interact").visible, "a car nearby shows BİN")
+
+
+func test_the_driving_hud_hides_the_walking_buttons() -> void:
+	player.enter_vehicle(car)
+	await get_tree().process_frame
+	assert_eq((hud.get_node("Primary") as HudButton).text, "GAZ", "gas in the car")
+	assert_eq((hud.get_node("Primary") as HudButton).action, InputActions.ACCELERATE)
+	assert_true((hud.get_node("Horn") as HudButton).visible, "the horn is in the car")
+	player.exit_vehicle()
+	await get_tree().process_frame
+	assert_eq((hud.get_node("Primary") as HudButton).text, "ZIPLA", "jump on foot")
+	assert_false((hud.get_node("Horn") as HudButton).visible, "no horn on foot")
+
+
+func test_a_mode_change_leaves_no_action_held() -> void:
+	_press(0, (hud.control_rects()["stick"] as Rect2).get_center())
+	await get_tree().physics_frame
+	player.enter_vehicle(car)
+	await get_tree().process_frame
+	for action: StringName in InputActions.ALL:
+		assert_false(Input.is_action_pressed(action), "%s is released on a mode change" % action)
+
+
 func test_every_hud_rect_is_a_hud_point_for_the_camera() -> void:
 	for name: String in [
-		"stick", "primary", "secondary", "extra", "exit", "steer_left", "steer_right"
+		"stick",
+		"primary",
+		"secondary",
+		"extra",
+		"interact",
+		"chat",
+		"exit",
+		"horn",
+		"steer_left",
+		"steer_right",
 	]:
 		var rect: Rect2 = hud.control_rects()[name]
 		assert_true(camera.is_hud_point(rect.get_center()), "the camera skips a touch on %s" % name)

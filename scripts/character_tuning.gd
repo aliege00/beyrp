@@ -29,3 +29,11 @@ extends Resource
 @export var sprint_turn_speed: float = 6.0
 ## Downward pull when the feet are off the ground, in m/s².
 @export var gravity: float = 24.0
+## Height of a standing jump, in metres. The launch speed comes from the
+## gravity, so the two cannot disagree.
+@export var jump_height: float = 1.25
+## Seconds after leaving a ledge when a jump still counts. The phone delay is
+## real: this is the forgiveness for it.
+@export var coyote_time: float = 0.1
+## Seconds a jump press is remembered before the feet reach the ground.
+@export var jump_buffer: float = 0.12

@@ -24,7 +24,11 @@ signal exit_blocked(speed_ms: float)
 @export var float_height: float = -1.15
 
 ## The car the player is in, or null on foot.
-var current_vehicle: RaycastVehicle = null
+var current_vehicle: RaycastVehicle
+## Counts down after the feet leave the ground, so a late jump still counts.
+var _coyote: float = 0.0
+## Counts down after a jump press, so an early press is not lost.
+var _jump_buffer: float = 0.0
 
 var _animator: CharacterAnimator
 @onready var _collision: CollisionShape3D = $CollisionShape3D
@@ -96,6 +100,7 @@ func _physics_process(delta: float) -> void:
 		rate = tuning.run_acceleration if sprinting else tuning.walk_acceleration
 	velocity.x = move_toward(velocity.x, target.x, rate * delta)
 	velocity.z = move_toward(velocity.z, target.z, rate * delta)
+	_apply_jump(delta, swimming)
 	move_and_slide()
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
 	if _animator != null:
@@ -106,6 +111,30 @@ func _physics_process(delta: float) -> void:
 		var speed_ratio := clampf(flat_speed / maxf(tuning.sprint_speed, 0.001), 0.0, 1.0)
 		var turn_rate := lerpf(tuning.turn_speed, tuning.sprint_turn_speed, speed_ratio)
 		rotation.y = lerp_angle(rotation.y, wanted_yaw, turn_rate * delta)
+
+
+## Jump with coyote time and a press buffer.
+##
+## The phone delay is real: a thumb can lift a moment before the feet leave a
+## ledge, or press a moment before they land. [member CharacterTuning.coyote_time]
+## and [member CharacterTuning.jump_buffer] forgive both, so a jump that looked
+## late still happens. Two jumps in one air time are impossible: the launch
+## zeroes the coyote timer.
+func _apply_jump(delta: float, swimming: bool) -> void:
+	if is_on_floor() and not swimming:
+		_coyote = tuning.coyote_time
+	else:
+		_coyote = maxf(_coyote - delta, 0.0)
+	if Input.is_action_just_pressed(InputActions.JUMP):
+		_jump_buffer = tuning.jump_buffer
+	else:
+		_jump_buffer = maxf(_jump_buffer - delta, 0.0)
+	if swimming or _jump_buffer <= 0.0 or _coyote <= 0.0:
+		return
+	# v = sqrt(2 * g * h) reaches exactly jump_height, whatever the gravity is.
+	velocity.y = sqrt(2.0 * tuning.gravity * tuning.jump_height)
+	_jump_buffer = 0.0
+	_coyote = 0.0
 
 
 ## The touch button and the key both only set the action state: a
