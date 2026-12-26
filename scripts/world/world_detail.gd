@@ -17,7 +17,13 @@ enum Level { LOW = 0, MEDIUM = 1, HIGH = 2 }
 const PROJECT_SETTING: String = "world/quality"
 const NAMES: Array[String] = ["LOW", "MEDIUM", "HIGH"]
 ## Chunk draw distance in metres; 0 means "no limit, use the camera far plane".
-const VIEW_DISTANCES: Array[float] = [300.0, 480.0, 0.0]
+## The owner asked for a longer view, so the numbers follow the camera far
+## plane minus a margin: a chunk that would end outside the camera is money
+## spent on nothing.
+const VIEW_DISTANCES: Array[float] = [600.0, 1000.0, 0.0]
+## Camera far plane in metres: HIGH reaches the mountains, LOW keeps the phone
+## cheap. It is the same number the chunk draw distance follows.
+const FAR_DISTANCES: Array[float] = [600.0, 1000.0, 1500.0]
 ## Share of the planned NPCs that spawn.
 const NPC_DENSITY: Array[float] = [0.5, 0.75, 1.0]
 ## Shadow distance of the sun, in metres.
@@ -35,6 +41,10 @@ static func view_distance(level: int) -> float:
 
 static func npc_density(level: int) -> float:
 	return NPC_DENSITY[clamp_level(level)]
+
+
+static func camera_far(level: int) -> float:
+	return FAR_DISTANCES[clamp_level(level)]
 
 
 static func shadow_distance(level: int) -> float:

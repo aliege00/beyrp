@@ -23,6 +23,8 @@ var yaw_deg: float = 0.0
 var pitch_deg: float = 62.0
 ## Current distance to the look-at point, in metres.
 var distance: float = 18.0
+## Quality level the far plane follows; the world sets the same level.
+var quality: int = -1
 ## Extra factor on the drag sensitivity. [Settings] writes it at runtime.
 var sensitivity_scale: float = 1.0
 
@@ -43,10 +45,12 @@ func _ready() -> void:
 		_camera = Camera3D.new()
 		_camera.name = "Camera3D"
 		_camera.fov = 50.0
-		_camera.far = 400.0
+		_camera.far = WorldDetail.camera_far(quality)
 		add_child(_camera)
 	sensitivity_scale = Settings.camera_sensitivity
 	Settings.changed.connect(_on_settings_changed)
+	quality = _resolved_quality()
+	_camera.far = WorldDetail.camera_far(quality)
 	apply_defaults()
 	var target := _find_target()
 	if target != null:
@@ -55,6 +59,17 @@ func _ready() -> void:
 
 func _on_settings_changed() -> void:
 	sensitivity_scale = Settings.camera_sensitivity
+	quality = _resolved_quality()
+	if _camera != null:
+		_camera.far = WorldDetail.camera_far(quality)
+
+
+## The same level the world resolves: the saved setting, else the platform.
+func _resolved_quality() -> int:
+	var stored: Variant = Settings.get("world_quality")
+	if stored != null:
+		return WorldDetail.clamp_level(int(stored))
+	return WorldDetail.default_level()
 
 
 func _process(delta: float) -> void:
