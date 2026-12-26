@@ -32,6 +32,11 @@ const BAKED_CORE: String = "res://baked/core.scn"
 ## geometry chunks stream in and out by distance. Without baked files the
 ## world is built on the main thread as before.
 @export var use_baked: bool = true
+## Turned on by tools/density_report.gd: logs every placed box to the geo.
+@export var record_density: bool = false
+## Set by the density report's baseline run to measure the map before the
+## parked cars were added.
+var skip_parked_cars: bool = false
 
 var materials: WorldMaterials
 var geo: WorldGeo
@@ -43,6 +48,8 @@ var environment_rig: WorldEnvironmentRig
 var apartments: Array[Dictionary] = []
 ## The threaded baked loader; null when the world is built on the main thread.
 var baked: BakedWorldLoader
+## Where the parked cars stand, for the density report.
+var parked_cars: Array[Vector2] = []
 
 var _front_body: StaticBody3D
 var _city: CityBuilder
@@ -68,6 +75,7 @@ func build() -> Dictionary:
 	var mark := Time.get_ticks_usec()
 	materials = WorldMaterials.new()
 	geo = WorldGeo.new(materials)
+	geo.record_boxes = record_density
 	nature = NatureKit.new(geo, map_seed)
 	stats = {"triangles": 0, "meshes": 0, "city": {}, "suburb": {}, "forest": {}, "beach": {}}
 	_sky()
@@ -322,6 +330,8 @@ func _roads() -> void:
 	_markings()
 	_trail()
 	_parking_lot(Vector2(-610.0, WorldLayout.PROMENADE_Z - 24.0))
+	if not skip_parked_cars:
+		_parked_cars()
 
 
 func _road(from: Vector2, to: Vector2, half_width: float, y: float) -> void:
@@ -462,6 +472,85 @@ func _trail() -> void:
 		Vector3(WorldLayout.trail_x(WorldLayout.FOREST_Z.x), 2.3, WorldLayout.FOREST_Z.x),
 		Vector3(1.4, 0.4, 0.06)
 	)
+
+
+## Parked cars along the curbs: parallel to the road, one lane over from the
+## driving lanes, clear of the crossings. The body is a few boxes in the car
+## paint colours, so a car costs about a hundred triangles.
+func _parked_cars() -> void:
+	var paints: Array[String] = ["cream", "fabric_red", "cloth_teal", "metal", "fabric_sofa"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map_seed
+	var curb := WorldLayout.ROAD_HALF + 1.6
+	for x: float in WorldLayout.CITY_STREETS_X:
+		var z := -706.0
+		while z <= -374.0:
+			if not _near(z, WorldLayout.CITY_STREETS_Z, 20.0):
+				for side: int in [-1, 1]:
+					if rng.randf() < 0.72:
+						_parked_car(
+							Vector3(x + curb * float(side), 0.05, z),
+							0.0,
+							paints[rng.randi() % paints.size()]
+						)
+			z += 23.0
+	for z: float in WorldLayout.CITY_STREETS_Z:
+		var x := -706.0
+		while x <= 706.0:
+			if not _near(x, WorldLayout.CITY_STREETS_X, 20.0):
+				for side: int in [-1, 1]:
+					if rng.randf() < 0.72:
+						_parked_car(
+							Vector3(x, 0.05, z + curb * float(side)),
+							PI * 0.5,
+							paints[rng.randi() % paints.size()]
+						)
+			x += 23.0
+	# The suburb street and the promenade road are quieter: one car every 40 m.
+	for z: float in [WorldLayout.SUBURB_STREET_Z, WorldLayout.PROMENADE_Z - 12.0]:
+		var x := -640.0
+		while x <= 640.0:
+			if not _near(x, WorldLayout.CITY_STREETS_X, 18.0):
+				var side := 1 if rng.randf() < 0.5 else -1
+				if rng.randf() < 0.8:
+					_parked_car(
+						Vector3(x, 0.05, z + 8.6 * float(side)),
+						PI * 0.5,
+						paints[rng.randi() % paints.size()]
+					)
+			x += 28.0
+
+
+func _near(value: float, lines: Array[float], radius: float) -> bool:
+	for line: float in lines:
+		if absf(value - line) < radius:
+			return true
+	return false
+
+
+func _parked_car(base: Vector3, yaw: float, paint: String) -> void:
+	var basis := Basis(Vector3.UP, yaw)
+	parked_cars.append(Vector2(base.x, base.z))
+	geo.add_box(paint, base + Vector3.UP * 0.62, Vector3(1.8, 0.66, 4.2), yaw)
+	geo.add_box(
+		"glass_dark", base + basis * Vector3(0.0, 1.18, -0.15), Vector3(1.62, 0.5, 2.1), yaw
+	)
+	geo.add_box("metal_dark", base + basis * Vector3(0.0, 0.36, 2.08), Vector3(1.76, 0.2, 0.1), yaw)
+	geo.add_box("lamp", base + basis * Vector3(0.6, 0.66, 2.11), Vector3(0.34, 0.18, 0.05), yaw)
+	geo.add_box("lamp", base + basis * Vector3(-0.6, 0.66, 2.11), Vector3(0.34, 0.18, 0.05), yaw)
+	geo.add_box(
+		"fabric_red", base + basis * Vector3(0.62, 0.68, -2.11), Vector3(0.3, 0.16, 0.05), yaw
+	)
+	geo.add_box(
+		"fabric_red", base + basis * Vector3(-0.62, 0.68, -2.11), Vector3(0.3, 0.16, 0.05), yaw
+	)
+	for corner: Vector3 in [
+		Vector3(0.86, 0.32, 1.3),
+		Vector3(-0.86, 0.32, 1.3),
+		Vector3(0.86, 0.32, -1.3),
+		Vector3(-0.86, 0.32, -1.3),
+	]:
+		geo.add_box("metal_dark", base + basis * corner, Vector3(0.24, 0.6, 0.6), yaw)
 
 
 func _parking_lot(centre: Vector2) -> void:

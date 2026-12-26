@@ -78,6 +78,11 @@ class Surface:
 
 
 var materials: WorldMaterials
+## Turned on by [code]tools/density_report.gd[/code] only: every box call is
+## logged so the density report can count what stands in each map cell. Off in
+## the game, so the build costs nothing extra.
+var record_boxes: bool = false
+var boxes: Array[Dictionary] = []
 var _surfaces: Dictionary = {}
 var _chunks: int = 0
 
@@ -91,6 +96,8 @@ func _init(shared_materials: WorldMaterials) -> void:
 func add_box(
 	id: StringName, center: Vector3, size: Vector3, yaw: float = 0.0, uv_meters: float = 0.0
 ) -> void:
+	if record_boxes:
+		boxes.append({"id": id, "pos": center, "size": size})
 	var scale_uv := uv_meters if uv_meters > 0.0 else materials.tile_meters(id)
 	var basis := Basis(Vector3.UP, yaw)
 	var half := size * 0.5
