@@ -19,6 +19,9 @@ extends Node
 ##   --vehicle            put the player in the nearest car before the shot
 ##   --jump               press jump once, then wait
 ##   --night              set the sun to night
+##   --quality=low|medium|high   world quality for this shot
+##   --fog=old            put the old, thick fog back (for a before picture)
+##   --look=<n>           force a colour grade: 0 natural .. 4 beach
 ##
 ## The image is read after `frame_post_draw`: reading a viewport texture
 ## earlier gives the previous frame, or nothing at all.
@@ -33,6 +36,8 @@ var _keep_hud: bool = false
 var _in_vehicle: bool = false
 var _do_jump: bool = false
 var _night: bool = false
+var _old_fog: bool = false
+var _look: int = -1
 
 
 func _ready() -> void:
@@ -51,6 +56,12 @@ func _ready() -> void:
 	_hide_hud(scene)
 	await get_tree().process_frame
 	await _wait_for_world()
+	if _old_fog:
+		_restore_old_fog()
+	if _look >= 0:
+		var rig := get_tree().get_first_node_in_group(&"world") as WorldBuilder
+		if rig != null and rig.environment_rig != null:
+			rig.environment_rig.apply_look(_look)
 	if _camera_at != null:
 		_add_camera()
 	if _in_vehicle:
@@ -124,6 +135,12 @@ func _parse() -> void:
 				_do_jump = true
 			"night":
 				_night = true
+			"fog":
+				_old_fog = value == "old"
+			"look":
+				_look = int(value)
+			"quality":
+				Settings.set_world_quality(WorldDetail.NAMES.find(value.to_upper()))
 
 
 func _vector(text: String) -> Vector3:
@@ -170,3 +187,17 @@ func _set_night(scene: Node) -> void:
 	if sun != null:
 		sun.rotation_degrees = Vector3(-20.0, -40.0, 0.0)
 		sun.light_energy = 0.25
+
+
+## The fog the owner said was too close, put back for a before picture.
+func _restore_old_fog() -> void:
+	var world := get_tree().get_first_node_in_group(&"world") as WorldBuilder
+	if world == null or world.environment_rig == null:
+		return
+	var env := world.environment_rig.environment
+	env.fog_density = 0.0009
+	env.fog_sky_affect = 0.2
+	env.fog_aerial_perspective = 0.35
+	env.fog_height = 12.0
+	env.fog_height_density = 0.06
+	env.set("fog_depth_begin", 10.0)
