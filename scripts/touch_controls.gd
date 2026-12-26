@@ -64,9 +64,16 @@ var _money: Label
 var _clock: Label
 var _minimap: Panel
 var _warning: Label
+## The health bar, a thin line under the money and the clock.
+var _health_bar: ProgressBar
+## Full-screen red, faded in on a hit.
+var _hurt: ColorRect
+## Full-screen black, faded in on death.
+var _fade: ColorRect
 var _warning_time: float = 0.0
 var _rects: Dictionary = {}
 var _probe_time: float = 0.0
+var _shake_time: float = 0.0
 var _near_vehicle: bool = false
 var _near_npc: bool = false
 var _player: SandboxPlayer
@@ -90,6 +97,12 @@ func _process(delta: float) -> void:
 	if _probe_time <= 0.0:
 		_probe_time = PROBE_SECONDS
 		_probe_nearby()
+	if _hurt != null and _hurt.modulate.a > 0.0:
+		_hurt.modulate.a = maxf(0.0, _hurt.modulate.a - delta * 1.4)
+	if _health_bar != null:
+		var low := _health_bar.value < _health_bar.max_value * 0.3
+		_health_bar.modulate.a = 1.0 if not low else 0.75 + 0.25 * sin(_shake_time * 9.0)
+		_shake_time += delta
 	if _warning_time > 0.0:
 		_warning_time -= delta
 		if _warning_time <= 0.0:
@@ -216,6 +229,13 @@ func layout_in(size: Vector2, safe: Rect2) -> void:
 		_money,
 		Rect2(Vector2(safe.position.x + margin, safe.position.y + margin), Vector2(240.0, 32.0))
 	)
+	var health_rect := Rect2(
+		Vector2(safe.position.x + margin, safe.position.y + margin + 58.0), Vector2(180.0, 14.0)
+	)
+	if _health_bar != null:
+		_health_bar.position = health_rect.position
+		_health_bar.size = health_rect.size
+	_rects["health"] = health_rect
 	_place_label(
 		_clock,
 		Rect2(
@@ -223,7 +243,7 @@ func layout_in(size: Vector2, safe: Rect2) -> void:
 		)
 	)
 	var map_size := Vector2(220.0, 140.0)
-	var map := Rect2(Vector2(safe.position.x + margin, safe.position.y + margin + 68.0), map_size)
+	var map := Rect2(Vector2(safe.position.x + margin, safe.position.y + margin + 86.0), map_size)
 	_minimap.position = map.position
 	_minimap.size = map.size
 	_rects = {
@@ -356,7 +376,51 @@ func _connect_player() -> void:
 		if not player.exit_blocked.is_connected(_on_exit_blocked):
 			player.exit_blocked.connect(_on_exit_blocked)
 		_apply_mode()
+		_connect_health()
 		return
+
+
+## The bar follows the player's hit points, and a hit flashes the screen.
+func _connect_health() -> void:
+	if not is_instance_valid(_player) or _player.health == null or _health_bar == null:
+		return
+	if not _player.health.changed.is_connected(_on_health_changed):
+		_player.health.changed.connect(_on_health_changed)
+	_player.health.damaged.connect(_on_damaged, CONNECT_DEFERRED)
+	_on_health_changed(_player.health.health, _player.health.max_health)
+
+
+func _on_health_changed(current: float, maximum: float) -> void:
+	if _health_bar == null:
+		return
+	_health_bar.max_value = maximum
+	_health_bar.value = current
+	var style := _health_bar.get_theme_stylebox("fill") as StyleBoxFlat
+	if style != null:
+		style.bg_color = (
+			Color(0.25, 0.75, 0.3) if current > maximum * 0.3 else Color(0.85, 0.2, 0.15)
+		)
+
+
+func _on_damaged(_amount: float) -> void:
+	if _hurt != null:
+		_hurt.modulate.a = minf(0.55, _hurt.modulate.a + 0.45)
+
+
+## Black out the screen on death, then clear it when the player is back.
+func show_death_fade(visible_now: bool) -> void:
+	if _fade == null:
+		return
+	_fade.visible = visible_now
+	_fade.modulate.a = 1.0 if visible_now else 0.0
+
+
+func is_hurt_flashing() -> bool:
+	return _hurt != null and _hurt.modulate.a > 0.05
+
+
+func health_bar_value() -> float:
+	return _health_bar.value if _health_bar != null else -1.0
 
 
 func _on_vehicle_entered(_vehicle: RaycastVehicle) -> void:
@@ -422,6 +486,37 @@ func _build() -> void:
 	style.set_corner_radius_all(10)
 	_minimap.add_theme_stylebox_override("panel", style)
 	add_child(_minimap)
+	_health_bar = ProgressBar.new()
+	_health_bar.name = "HealthBar"
+	_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_health_bar.show_percentage = false
+	_health_bar.max_value = 100.0
+	_health_bar.value = 100.0
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.05, 0.06, 0.08, 0.7)
+	back.border_color = Color(0.35, 0.4, 0.45, 0.8)
+	back.set_border_width_all(2)
+	back.set_corner_radius_all(4)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.25, 0.75, 0.3)
+	fill.set_corner_radius_all(4)
+	_health_bar.add_theme_stylebox_override("background", back)
+	_health_bar.add_theme_stylebox_override("fill", fill)
+	add_child(_health_bar)
+	_hurt = ColorRect.new()
+	_hurt.name = "Hurt"
+	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hurt.color = Color(0.8, 0.05, 0.05, 0.5)
+	_hurt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hurt.modulate.a = 0.0
+	add_child(_hurt)
+	_fade = ColorRect.new()
+	_fade.name = "Fade"
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.color = Color(0, 0, 0, 1)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.visible = false
+	add_child(_fade)
 	_warning = Label.new()
 	_warning.text = WARNING_TEXT
 	_warning.visible = false

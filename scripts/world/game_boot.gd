@@ -29,6 +29,7 @@ func _ready() -> void:
 	_apply_vehicle_colour.call_deferred()
 	_track_car_state()
 	_reseat_saved_driver()
+	_connect_health()
 	_spawn_from_world = GameSession.spawn_from_world
 	if _world != null:
 		if not _world.world_ready.is_connected(_on_world_ready):
@@ -76,6 +77,34 @@ func _track_car_state() -> void:
 		_player.vehicle_entered.connect(_on_car_entered)
 	if not _player.vehicle_exited.is_connected(_on_car_exited):
 		_player.vehicle_exited.connect(_on_car_exited)
+
+
+## Applies the health the save held, and brings the player home on death with
+## a small bill. A version 2 save has no health, so it starts full.
+func _connect_health() -> void:
+	if _player == null or _player.health == null:
+		return
+	if GameSession.player_health > 0.0:
+		_player.health.health = minf(GameSession.player_health, _player.health.max_health)
+		_player.health.changed.emit(_player.health.health, _player.health.max_health)
+	if not _player.health.died.is_connected(_on_player_died):
+		_player.health.died.connect(_on_player_died)
+
+
+func _on_player_died() -> void:
+	var hud := get_tree().get_first_node_in_group(&"touch_controls") as TouchControls
+	if hud != null:
+		hud.show_death_fade(true)
+	if _player.current_vehicle != null:
+		_player.exit_vehicle()
+	GameSession.take_death_penalty()
+	var home := GameSession.home()
+	if home != null and _world != null:
+		_player.global_position = GameSession.resolve_spawn(home, _world)
+	_player.health.revive()
+	await get_tree().create_timer(0.8).timeout
+	if hud != null:
+		hud.show_death_fade(false)
 
 
 func _on_car_entered(_vehicle: RaycastVehicle) -> void:

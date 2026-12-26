@@ -65,6 +65,8 @@ var vehicle_yaw: float = 0.0
 var vehicle_damage: float = 0.0
 ## True when the save was written while the player was inside the car.
 var inside_vehicle: bool = false
+## Health the save file holds; -1 means "not stored", so the load starts full.
+var player_health: float = -1.0
 ## Why the last start or save failed, in Turkish.
 var last_error: String = ""
 
@@ -197,6 +199,15 @@ func difficulty() -> DifficultyDefinition:
 	return STARTS.difficulty_for(str(world_settings.get("difficulty", "")))
 
 
+## The cost of dying: a tenth of the money, at least ten, never below zero.
+## The player wakes up at home with full health.
+func take_death_penalty() -> int:
+	var cut := maxi(10, int(round(float(money) * 0.1)))
+	cut = mini(cut, money)
+	money -= cut
+	return cut
+
+
 ## Starting money table value of [param job].
 func start_money_for(job: String) -> int:
 	return STARTS.start_money(job)
@@ -255,9 +266,11 @@ func _capture_state() -> void:
 	var car := _group_node("vehicles") as Node3D
 	var state: Dictionary = record.get("state", {}) if record.get("state") is Dictionary else {}
 	if player != null:
+		var body := player as SandboxPlayer
 		state["player"] = {
 			"position": _pack(player.global_position),
 			"yaw": player.rotation.y,
+			"health": body.health.health if body != null and body.health != null else -1.0,
 		}
 	if car != null:
 		state["vehicle"] = {
@@ -282,6 +295,7 @@ func _read_state(loaded: Dictionary) -> void:
 	if player_state is Dictionary and (player_state as Dictionary).get("position") is Array:
 		spawn_position = _unpack(player_state["position"], spawn_position)
 		spawn_yaw = float(player_state.get("yaw", spawn_yaw))
+		player_health = float(player_state.get("health", -1.0))
 		spawn_from_world = false
 	var car_state: Variant = state.get("vehicle", {})
 	if car_state is Dictionary and not str(car_state.get("id", "")).is_empty():

@@ -8,7 +8,7 @@ extends Node
 ## crashes the game and it can be deleted from the slot screen.
 
 const SAVE_DIR: String = "user://saves"
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 const SLOT_COUNT: int = 3
 const STATE_EMPTY: String = "empty"
 const STATE_FULL: String = "full"
@@ -106,12 +106,25 @@ func load_slot(index: int) -> Dictionary:
 
 ## Brings an older record up to [constant SAVE_VERSION]. Version 1 had no
 ## `state` block; version 2 adds the player and car position, money, clock and
+## the car damage; version 3 adds the player health, and a version 2 save loads
+## with full health.
 ## the inventory ids. A copy is written back on the next save, so a migrated
 ## slot needs no separate step and an old file stays readable.
 func migrate(record: Dictionary) -> Dictionary:
 	var out := record.duplicate(true)
+	# Ascending: a version 1 file has to pass through 2 before 3, or the
+	# inventory block that version 2 adds never appears.
 	if int(out.get("version", 1)) < 2 and not out.get("state") is Dictionary:
 		out["state"] = {"inventory": out.get("weapons", [])}
+	if int(out.get("version", 1)) < 3:
+		var state: Dictionary = out.get("state", {}) if out.get("state") is Dictionary else {}
+		var player_state: Dictionary = (
+			state.get("player", {}) if state.get("player") is Dictionary else {}
+		)
+		if not player_state.has("health"):
+			player_state["health"] = -1.0
+			state["player"] = player_state
+		out["state"] = state
 	out["version"] = SAVE_VERSION
 	return out
 

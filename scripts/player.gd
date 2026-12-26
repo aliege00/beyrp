@@ -25,6 +25,8 @@ signal exit_blocked(speed_ms: float)
 
 ## The car the player is in, or null on foot.
 var current_vehicle: RaycastVehicle
+## Hit points. The HUD and the boot read this node.
+var health: HealthComponent
 ## Counts down after the feet leave the ground, so a late jump still counts.
 var _coyote: float = 0.0
 ## Counts down after a jump press, so an early press is not lost.
@@ -37,11 +39,22 @@ var _animator: CharacterAnimator
 func _ready() -> void:
 	add_to_group("player")
 	_build_animator()
+	_build_health()
 
 
 ## Gives the body the real humanoid clips. The model is already turned around
 ## in `scenes/player.tscn`: the body looks along +Z, the player turns along -Z.
 ## The visible player is the modular body and the clothes of the profile.
+## One health node per player, created here so every scene that spawns a player
+## gets hit points without editing the scene file.
+func _build_health() -> void:
+	if health != null:
+		return
+	health = HealthComponent.new()
+	health.name = "Health"
+	add_child(health)
+
+
 func _build_animator() -> void:
 	var model := get_node_or_null("Model") as ModularCharacter
 	if model == null:
