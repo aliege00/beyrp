@@ -69,6 +69,7 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 
 
 func _physics_process(delta: float) -> void:
+	_handle_interact()
 	if current_vehicle != null:
 		return
 	var swimming := _is_in_water()
@@ -85,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= tuning.gravity * delta
 	var move := _move_direction()
-	var sprinting := Input.is_action_pressed("sprint") and not swimming
+	var sprinting := Input.is_action_pressed(InputActions.SPRINT) and not swimming
 	var target_speed := swim_speed if swimming else tuning.walk_speed
 	if not swimming and sprinting:
 		target_speed = tuning.sprint_speed
@@ -107,8 +108,11 @@ func _physics_process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, wanted_yaw, turn_rate * delta)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("interact"):
+## The touch button and the key both only set the action state: a
+## [TouchScreenButton] calls [method Input.action_press] and sends no event, so
+## reading an input event here never fired. The state is polled instead.
+func _handle_interact() -> void:
+	if not Input.is_action_just_pressed(InputActions.INTERACT):
 		return
 	if current_vehicle != null:
 		exit_vehicle()
@@ -176,7 +180,12 @@ func _nearest_vehicle() -> RaycastVehicle:
 
 
 func _move_direction() -> Vector3:
-	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var input := Input.get_vector(
+		InputActions.MOVE_LEFT,
+		InputActions.MOVE_RIGHT,
+		InputActions.MOVE_FORWARD,
+		InputActions.MOVE_BACK
+	)
 	if input.length_squared() < 0.0001:
 		return Vector3.ZERO
 	var yaw := _camera_yaw()

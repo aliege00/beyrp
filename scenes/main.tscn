@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world.tscn" id="1_world"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle.tscn" id="2_vehicle"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/dev_menu.gd" id="11_dev"]
 [ext_resource type="Script" path="res://scripts/world/game_boot.gd" id="12_boot"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="13_pause"]
+[ext_resource type="Script" path="res://scripts/ui/touch_debug_overlay.gd" id="14_touchdebug"]
 
 [node name="Main" type="Node3D"]
 
@@ -50,6 +51,9 @@ script = ExtResource("12_boot")
 
 [node name="PauseMenu" type="CanvasLayer" parent="."]
 script = ExtResource("13_pause")
+
+[node name="TouchDebug" type="CanvasLayer" parent="."]
+script = ExtResource("14_touchdebug")
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("6_debug")

@@ -81,6 +81,9 @@ func pause_button_rect() -> Rect2:
 func pause() -> void:
 	if is_paused():
 		return
+	# A finger that is still down when the menu opens must not leave gas or the
+	# joystick pressed behind the menu.
+	InputActions.release_all()
 	_menu.visible = true
 	_settings.visible = false
 	_confirm.visible = false
@@ -99,6 +102,7 @@ func pause() -> void:
 func resume() -> void:
 	if not is_paused():
 		return
+	InputActions.release_all()
 	_menu.visible = false
 	_settings.visible = false
 	_confirm.visible = false
@@ -147,6 +151,13 @@ func confirm_main_menu() -> void:
 
 func status_text() -> String:
 	return _status.text if _status != null else ""
+
+
+## The app went to the background: release every held action, so the player does
+## not walk or drive on its own when it comes back.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		InputActions.release_all()
 
 
 func _input(event: InputEvent) -> void:

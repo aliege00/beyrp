@@ -35,6 +35,7 @@ var _pinch_start_distance: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"camera_rig")
 	if tuning == null:
 		tuning = CameraTuning.new()
 	_camera = get_node_or_null("Camera3D") as Camera3D

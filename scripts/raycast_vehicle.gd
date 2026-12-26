@@ -133,9 +133,9 @@ func _collect_wheels() -> Array[RaycastWheel]:
 
 
 func _read_input() -> void:
-	throttle = Input.get_axis("brake", "accelerate")
-	steer_target = Input.get_axis("move_left", "move_right")
-	handbrake = Input.is_action_pressed("handbrake")
+	throttle = Input.get_axis(InputActions.BRAKE, InputActions.ACCELERATE)
+	steer_target = Input.get_axis(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT)
+	handbrake = Input.is_action_pressed(InputActions.HANDBRAKE)
 
 
 func _update_steer(delta: float) -> void:

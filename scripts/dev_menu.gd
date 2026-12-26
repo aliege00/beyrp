@@ -100,6 +100,20 @@ func set_hour(hour: float) -> void:
 		_hour_label.text = "Saat %02d:00" % int(wrapped)
 
 
+## Opens and closes the touch diagnosis overlay. Returns its new state.
+func toggle_touch_debug() -> bool:
+	var overlay := get_tree().get_first_node_in_group(&"touch_debug")
+	if overlay == null:
+		for node: Node in get_tree().get_root().find_children(
+			"*", "TouchDebugOverlay", true, false
+		):
+			overlay = node
+			break
+	if overlay == null:
+		return false
+	return bool(overlay.call("toggle"))
+
+
 ## The quality picker, for the tests.
 func quality_button() -> OptionButton:
 	return _quality
@@ -160,6 +174,13 @@ func _build() -> void:
 	_npc_check.custom_minimum_size = Vector2(300.0, 48.0)
 	_npc_check.toggled.connect(set_npc_visible)
 	column.add_child(_npc_check)
+	var touch_button := Button.new()
+	touch_button.name = "TouchDebug"
+	touch_button.text = "Dokunma teşhisi"
+	touch_button.custom_minimum_size = Vector2(300.0, 52.0)
+	touch_button.focus_mode = Control.FOCUS_ALL
+	touch_button.pressed.connect(toggle_touch_debug)
+	column.add_child(touch_button)
 	_hour_label = Label.new()
 	_hour_label.text = "Saat 08:00"
 	column.add_child(_hour_label)

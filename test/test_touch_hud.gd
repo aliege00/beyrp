@@ -1,0 +1,168 @@
+extends GutTest
+## Touch diagnosis: the real HUD nodes, real [InputEventScreenTouch] events sent
+## through [method Input.parse_input_event], and the touch diagnosis overlay.
+
+const TOUCH_SCENE: PackedScene = preload("res://scenes/touch_controls.tscn")
+const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
+const VEHICLE_SCENE: PackedScene = preload("res://scenes/vehicle.tscn")
+
+var hud: TouchControls
+var player: SandboxPlayer
+var car: RaycastVehicle
+var camera: TopDownCamera
+var pause_menu: PauseMenu
+var overlay: TouchDebugOverlay
+
+
+func before_each() -> void:
+	InputActions.release_all()
+	hud = TOUCH_SCENE.instantiate() as TouchControls
+	add_child(hud)
+	player = PLAYER_SCENE.instantiate() as SandboxPlayer
+	player.position = Vector3(0.0, 0.3, 0.0)
+	add_child(player)
+	car = VEHICLE_SCENE.instantiate() as RaycastVehicle
+	car.position = Vector3(2.0, 0.9, 0.0)
+	add_child(car)
+	camera = TopDownCamera.new()
+	camera.name = "CameraRig"
+	var camera_node := Camera3D.new()
+	camera_node.name = "Camera3D"
+	camera.add_child(camera_node)
+	add_child(camera)
+	pause_menu = PauseMenu.new()
+	add_child(pause_menu)
+	overlay = TouchDebugOverlay.new()
+	add_child(overlay)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+
+
+func after_each() -> void:
+	InputActions.release_all()
+	get_tree().paused = false
+	hud.queue_free()
+	player.queue_free()
+	car.queue_free()
+	camera.queue_free()
+	pause_menu.queue_free()
+	overlay.queue_free()
+	await get_tree().process_frame
+
+
+## An injected event goes through the window, not the stretched canvas, so a
+## canvas point has to be scaled by the stretch factor first.
+func _to_window(at: Vector2) -> Vector2:
+	var window := Vector2(DisplayServer.window_get_size())
+	var canvas := get_viewport().get_visible_rect().size
+	if window.x <= 0.0 or window.y <= 0.0 or canvas.x <= 0.0 or canvas.y <= 0.0:
+		return at
+	return Vector2(at.x * window.x / canvas.x, at.y * window.y / canvas.y)
+
+
+func _press(index: int, at: Vector2) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = _to_window(at)
+	event.pressed = true
+	Input.parse_input_event(event)
+
+
+func _release(index: int, at: Vector2) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = _to_window(at)
+	event.pressed = false
+	Input.parse_input_event(event)
+
+
+func _drag(index: int, at: Vector2, relative: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = _to_window(at)
+	event.relative = relative
+	Input.parse_input_event(event)
+
+
+func test_every_action_name_is_in_the_input_map() -> void:
+	assert_eq(InputActions.missing_from_map(), [] as Array[String], "no action name is missing")
+
+
+func test_a_joystick_drag_moves_the_player() -> void:
+	var centre: Vector2 = (hud.control_rects()["stick"] as Rect2).get_center()
+	_press(0, centre)
+	await get_tree().physics_frame
+	_drag(0, centre + Vector2(0.0, -60.0), Vector2(0.0, -60.0))
+	await get_tree().physics_frame
+	var before := player.global_position
+	for index: int in range(20):
+		await get_tree().physics_frame
+	_release(0, centre + Vector2(0.0, -60.0))
+	assert_gt(before.distance_to(player.global_position), 0.05, "the player walked")
+
+
+func test_the_interact_action_puts_the_player_in_the_car() -> void:
+	player.global_position = car.global_position + Vector3(1.6, 0.0, 0.0)
+	Input.action_press(InputActions.INTERACT)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Input.action_release(InputActions.INTERACT)
+	await get_tree().physics_frame
+	assert_not_null(player.current_vehicle, "the action state gets the player in")
+
+
+func test_every_hud_rect_is_a_hud_point_for_the_camera() -> void:
+	for name: String in hud.control_rects().keys():
+		var rect: Rect2 = hud.control_rects()[name]
+		assert_true(camera.is_hud_point(rect.get_center()), "the camera skips a touch on %s" % name)
+	var free_point := Vector2(760.0, 260.0)
+	assert_false(camera.is_hud_point(free_point), "the free play area turns the camera")
+
+
+func test_a_pause_releases_every_held_action() -> void:
+	_press(0, (hud.control_rects()["stick"] as Rect2).get_center())
+	await get_tree().physics_frame
+	pause_menu.pause()
+	await get_tree().process_frame
+	for action: StringName in InputActions.ALL:
+		assert_false(Input.is_action_pressed(action), "%s is released by the pause" % action)
+	pause_menu.resume()
+
+
+func test_four_fingers_open_the_diagnosis_overlay() -> void:
+	assert_false(overlay.is_open(), "the overlay starts closed")
+	for index: int in range(4):
+		_press(index, Vector2(200.0 + float(index) * 40.0, 300.0))
+		await get_tree().process_frame
+	assert_true(overlay.is_open(), "four fingers open the overlay")
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	assert_string_contains(overlay.report_text(), "hareket", "the action values are shown")
+	for index: int in range(4):
+		_release(index, Vector2(200.0 + float(index) * 40.0, 300.0))
+		await get_tree().process_frame
+	overlay.set_open(false)
+
+
+func test_the_overlay_names_the_control_under_a_point() -> void:
+	var centre: Vector2 = (hud.control_rects()["gas"] as Rect2).get_center()
+	var names := overlay.controls_under(centre)
+	assert_gt(names.size(), 0, "a control is found under the gas button")
+
+
+func test_every_control_is_inside_the_safe_area_on_common_screens() -> void:
+	var screens: Array[Vector2] = [
+		Vector2(1080.0, 2400.0),
+		Vector2(2400.0, 1080.0),
+		Vector2(1920.0, 1080.0),
+		Vector2(1280.0, 720.0),
+	]
+	for size: Vector2 in screens:
+		var safe := SafeArea.canvas_rect(size)
+		hud.layout_in(size, safe)
+		for name: String in hud.control_rects().keys():
+			var rect: Rect2 = hud.control_rects()[name]
+			assert_true(
+				safe.encloses(rect),
+				"%s at %dx%d is inside the safe area" % [name, int(size.x), int(size.y)]
+			)
