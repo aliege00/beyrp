@@ -167,3 +167,16 @@ in each folder's `source.json`. Poly Haven's license page says all textures are
 CC0 and do not need credit. Checked on 2026-12-22.
 
 Add a row here for every pack the owner downloads.
+
+## Android export
+
+- `addons/terrain_3d/*` is in the `exclude_filter` of the Android preset, because
+  no scene uses Terrain3D yet. The 59 MB of platform binaries stay out of the
+  APK; remove the filter on the day a scene uses it.
+- LimboAI's `addons/limboai/bin/limboai.gdextension` lists
+  `android.release.arm64 = liblimboai.android.template_release.arm64.so`, and
+  that file is in the repository. The Android preset builds `arm64-v8a` only, so
+  the library the export packs is the one the file names.
+- Neither line is proven by an export: this machine has no Android SDK, JDK or
+  export templates, so `tools/export_android.sh --dry-run` is the only check
+  that has run.
