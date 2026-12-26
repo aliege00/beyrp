@@ -427,7 +427,7 @@ func _cabin(centre: Vector3) -> void:
 	geo.add_box(
 		"wood_dark", centre + Vector3(0.0, 2.4, 0.0), Vector3(width + 0.2, 0.12, depth + 0.2)
 	)
-	geo.add_quad(
+	geo.add_roof_quad(
 		"roof",
 		centre + Vector3(-width * 0.6, 2.4, depth * 0.6),
 		centre + Vector3(-width * 0.6, 2.9, 0.0),

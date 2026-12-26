@@ -127,7 +127,7 @@ func _house(origin: Vector3, facing: float, kit: BuildingKit, variant: int, inde
 	var ridge_y := eave_y + 2.0
 	for side: int in [-1, 1]:
 		var z_eave := half_d * 0.55 * float(side) + 0.55 * float(side)
-		geo.add_quad(
+		geo.add_roof_quad(
 			"roof",
 			origin + Vector3(-half_w - 0.7, eave_y, z_eave),
 			origin + Vector3(-half_w - 0.7, ridge_y, 0.0),
@@ -169,7 +169,7 @@ func _house(origin: Vector3, facing: float, kit: BuildingKit, variant: int, inde
 	kit.solid("concrete", garage + Vector3(0.0, 1.4, 0.0), Vector3(6.0, 2.8, 6.0))
 	geo.add_box("metal", garage + Vector3(0.0, 1.3, 3.02 * facing), Vector3(4.6, 2.4, 0.1))
 	for side: int in [-1, 1]:
-		geo.add_quad(
+		geo.add_roof_quad(
 			"roof",
 			garage + Vector3(-3.4, 2.8, 3.3 * float(side)),
 			garage + Vector3(-3.4, 3.6, 0.0),
@@ -394,7 +394,7 @@ func _garden(origin: Vector3, facing: float, kit: BuildingKit) -> void:
 	var shed := origin + Vector3(half_w + 5.0, 0.0, -half_d + 1.0)
 	kit.solid("wood", shed + Vector3(0.0, 1.1, 0.0), Vector3(2.6, 2.2, 2.2))
 	for side: int in [-1, 1]:
-		geo.add_quad(
+		geo.add_roof_quad(
 			"roof",
 			shed + Vector3(-1.5, 2.2, 1.3 * float(side)),
 			shed + Vector3(-1.5, 2.8, 0.0),

@@ -16,4 +16,6 @@ gdformat --check scripts test tools
 # Phone budget gate at LOW quality: average of 3 runs, +20 % window.
 "$GODOT" --headless --path . tools/world_stats.tscn -- --check
 "$GODOT" --headless --path . tools/world_checks.tscn
+# Roofs must be there and must face up, or a top-down camera sees an open box.
+"$GODOT" --headless --path . tools/roof_check.tscn
 echo "check.sh: all steps passed"

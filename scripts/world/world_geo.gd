@@ -226,6 +226,25 @@ func add_quad(
 	_face(id, a, b, c, d, normal, scale_uv, true)
 
 
+## A roof plane that has to face up.
+##
+## A gable roof is built from two quads whose corner order depends on the side
+## of the ridge. One of the two then winds downhill, so its face points into the
+## house and the camera sees straight through the roof: the house looks like an
+## open box. The order is reversed here when the face would point down, so every
+## roof is visible from above whatever the caller passes.
+func add_roof_quad(
+	id: StringName, a: Vector3, b: Vector3, c: Vector3, d: Vector3, uv_meters: float = 0.0
+) -> void:
+	var normal := (b - a).cross(c - a)
+	if normal.length_squared() < 0.000001:
+		return
+	if normal.y < 0.0:
+		add_quad(id, d, c, b, a, uv_meters)
+		return
+	add_quad(id, a, b, c, d, uv_meters)
+
+
 ## A single free triangle, for roof gables.
 func add_triangle(
 	id: StringName, a: Vector3, b: Vector3, c: Vector3, uv_meters: float = 0.0
