@@ -4,7 +4,7 @@
 // tint and the pattern are instance uniforms, so a whole street of people is
 // one material and the renderer only changes cheap per-instance values.
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley;
 
 uniform sampler2D atlas_albedo : source_color, filter_linear_mipmap;
 uniform sampler2D atlas_normal : hint_normal, filter_linear_mipmap;

@@ -5,7 +5,7 @@
 // material cover stripes, checks, pinstripes, a washed denim tone and an
 // abstract print. No extra texture is loaded for a variant.
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley;
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap;
 uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap;

@@ -401,8 +401,13 @@ Please look at these on the phone:
 ## Still open
 
 - The male inner base is one ring mesh; it has no fly and no leg openings.
-- The cloth shader culls back faces, so the inside of an open collar draws dark
-  up close; it needs a two-sided collar in the asset.
+- The collar inside was dark because `cloth_tint` and `cloth_atlas` culled back
+  faces. Both now use `cull_disabled`, so the inside of an open collar draws the
+  cloth. This is a material fix, not a mesh fix, and it is not proven on screen:
+  there is no GPU in this VM and the Blender renders use Blender materials.
+- The loose tee (`tee_loose`) still lets a few hem triangles cross the trouser
+  waist, and a short skirt leaves the thigh below it bare. Both need new garment
+  geometry and a bake; they are open.
 - The three new tops (`tee_loose`, `tank`, `camisole`) are baked and in the
   catalog, but no render shows them yet; they need one render pass each.
 - The hair is a solid MPFB mesh, not alpha cards, and its material is flat
