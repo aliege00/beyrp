@@ -1,14 +1,128 @@
-# docs/renders/couple/ — not rendered yet
+# docs/renders/couple/ — four frames per two-person pose
 
-The owner asked for a 4-frame Blender contact sheet per two-person animation:
-hug, cheek kiss, forehead kiss, lip kiss, head pat, joke and carry.
+These are the contact sheets the owner asked for: one row of four frames for
+each two-person gesture, made in Blender 5.3.1 on the CPU with Cycles at 16
+samples, 440 × 557 px per frame (1760 × 638 px per sheet).
 
-These sheets do **not** exist. The poses are bone rotations in
-`scripts/relationship/couple_pose.gd`, not motion-captured clips, and no Blender
-job has reviewed the hands, the face distance or the bone crossings. The folder
-is kept so the renders have a home when a machine with Blender and a display
-makes them.
+| Sheet | What it shows |
+|---|---|
+| `hug.png` | arms around the partner, blend 25 → 100 % |
+| `kiss_cheek.png` | cheek kiss, head turned, hand at the waist |
+| `kiss_forehead.png` | forehead kiss, head down |
+| `kiss_lips.png` | lip kiss, heads level |
+| `head_pat.png` | the left hand raised to the partner's head |
+| `joke.png` | both hands up between the two, a short laugh |
+| `carry.png` | the partner lifted in front of the player |
 
-Until then the only check is the pose data itself (`CouplePose.POSES`) and the
-headless tests in `test/test_spouse.gd`. A real look at the hug and the carry is
-on the list of unseen things, together with the whole talk screen.
+The frames are the four weights of one pose: 25 %, 50 %, 75 % and 100 % of the
+blend the game plays over 1.6 s. The bare frames stay in `frames/<pose>/1..4.png`.
+
+## How they are made
+
+The poses are **not motion-captured clips**. The free library in this project has
+no two-person animation, so `scripts/relationship/couple_pose.gd` holds a small
+set of bone rotations per pose, and the game blends them in. The sheet renders
+that same code:
+
+```bash
+export LD_LIBRARY_PATH="$HOME/tools/gfxroot/usr/lib/x86_64-linux-gnu:$HOME/tools/xlibs/usr/lib/x86_64-linux-gnu"
+BL=$HOME/tools/blender-5.3.1-linux-x64/blender
+for pose in hug kiss_cheek kiss_forehead kiss_lips head_pat joke carry; do
+  $BL -b --python tools/blender/render_couple.py -- \
+    --pose=$pose --out=docs/renders/couple/frames/$pose
+done
+python3 tools/blender/contact_sheet.py docs/renders/couple
+```
+
+`render_couple.py` reads `POSES` and `PLACEMENT` out of the GDScript file, so a
+sheet cannot show numbers the game no longer has. It builds the two bodies from
+the wardrobe files (`body_male_normal_game` + head + hair + tee + pants + shoes,
+and the female set), puts the partner at the pose's distance in front, and turns
+both people through the same bone code the game uses. `--set="bone:x,y,z;..."`
+tests a candidate pose without editing the game, and prints its measurements.
+
+## The numbers, at 100 % of the blend
+
+Measured on the rendered scene, in metres. `face gap` is the closest distance
+between the two head meshes; `head overlap` counts face triangles of one head
+that cut the other head — it must be 0; `hand L/R` is the player's palm distance
+to the partner's surface (a negative number means the palm is inside the body);
+`bones` is the closest pair of bones between the two skeletons; `triangles`
+counts the triangles of the two bodies that intersect (hands and chests in an
+embrace always meet).
+
+| Pose | face gap | head centres | head overlap | hand L | hand R | bones | triangles |
+|---|---|---|---|---|---|---|---|
+| hug | 0.083 | 0.302 | 0 | 0.005 | 0.006 | 0.019 (lowerarm_l / upperarm_r) | 1359 |
+| kiss_cheek | 0.082 | 0.296 | 0 | −0.001 | −0.001 | 0.019 (ball_l / ball_r) | 1515 |
+| kiss_forehead | 0.033 | 0.280 | 0 | −0.001 | −0.001 | 0.020 (ball_l / ball_r) | 1413 |
+| kiss_lips | 0.039 | 0.269 | 0 | 0.003 | 0.003 | 0.013 (upperarm_l / thumb_01_r) | 1397 |
+| head_pat | 0.016 | 0.240 | 0 | 0.298 | 0.055 | 0.017 (ball_l / ball_r) | 1666 |
+| joke | 0.378 | 0.604 | 0 | 0.035 | 0.035 | 0.023 (ring_01_r / lowerarm_l) | 135 |
+| carry | 0.122 | 0.372 | 0 | −0.009 | −0.009 | 0.058 (pinky_01_r / thigh_l) | 820 |
+
+What the numbers say:
+
+- **Face distance.** The lips stay 3.9 cm apart and the cheeks 8.2 cm apart on
+  this rig. The head is turned for the cheek kiss and tipped down for the
+  forehead kiss, so the gesture reads, but a real cheek contact would need a
+  shorter stand distance, and shorter makes the chests meet.
+- **Head collisions.** `head overlap` is 0 in every pose, so no head goes through
+  the other head. The earlier build of these poses had 194 and 535 face
+  triangles inside the other head at the kiss distances; the stand distances are
+  now tuned so that does not happen.
+- **Hands.** In the hug and the kisses the palms are within 6 mm of the other
+  body, and at −1 mm in the kisses: the palm rests on the waist or the back and
+  grazes the surface. In `head_pat` the right palm is 5.5 cm from the partner,
+  near the hair on the side of the head, and the left arm hangs at 30 cm.
+- **Bones.** The closest bone pair is the ball of the foot (1.3–2 cm), because
+  the two people stand on the same line and their toes come close. No arm bone
+  crosses the other body: the closest arm pair is 1.9 cm, at the elbows of the
+  hug, which is the arms meeting.
+- **Triangles.** 135 to 1666 triangles of the two bodies intersect. That is the
+  chest and the palms in an embrace, not a head. The joke, with the two people
+  0.62 m apart, is the cleanest at 135.
+
+## What these sheets do not show
+
+- **Not clips.** Every frame here comes from the bone numbers in
+  `couple_pose.gd`, blended over 1.6 s. No motion capture, no keyframe clip, no
+  finger animation: the fingers stay in the rest pose, so the open hand of the
+  rest pose is what touches the partner. That is the same code the game runs.
+- **The head pat cannot reach the top of the head.** The arm is 0.55 m; the top
+  of the partner's head is 0.65 m from the shoulder at the standing distance.
+  The pose puts the hand on the side of the head near the hair instead. A true
+  pat needs either a shorter stand distance, which pushes the chests together,
+  or an animated clip.
+- **The carry is a lift, not a bridal carry.** The partner rises 0.25 m and stays
+  upright inside the player's arms. Lying in the arms needs a pitched body and a
+  hand under the knees; that is not in this pose yet.
+- **The clothes are a stand-in.** The wardrobe files were made for the athletic
+  body, and the render bodies are the normal build, so the tee shows small
+  patches of body. That is a render artefact of mixing two wardrobe files, not a
+  game bug: in the game the garments are cut for the body they hang on.
+- **No game screenshot.** These are Blender renders of the rig, not frames of
+  the running game. The in-game pose, camera and timing have not been looked at,
+  because this VM has no GPU and no display.
+
+## The hand positions, for reference
+
+Player palms at 100 % of the blend, in the player's own space (metres, the
+partner stands at −y):
+
+| Pose | left palm | right palm |
+|---|---|---|
+| hug | (0.139, −0.465, 1.207) | (−0.139, −0.465, 1.207) |
+| kiss_cheek | (0.129, −0.398, 0.998) | (−0.129, −0.398, 0.998) |
+| kiss_forehead | (0.129, −0.398, 0.998) | (−0.129, −0.398, 0.998) |
+| kiss_lips | (0.129, −0.398, 0.998) | (−0.129, −0.398, 0.998) |
+| head_pat | (0.454, −0.228, 0.839) | (0.131, −0.321, 1.538) |
+| joke | (0.147, −0.381, 1.254) | (−0.147, −0.381, 1.254) |
+| carry | (0.139, −0.361, 1.189) | (−0.139, −0.361, 1.189) |
+
+The full JSON of every pose, with the partner's hands too, is printed on the
+`MEASURE` line of the render:
+
+```bash
+$BL -b --python tools/blender/render_couple.py -- --pose=hug --out=/tmp/hug --only_final=1
+```

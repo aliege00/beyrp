@@ -8,7 +8,7 @@ extends Node
 ## crashes the game and it can be deleted from the slot screen.
 
 const SAVE_DIR: String = "user://saves"
-const SAVE_VERSION: int = 4
+const SAVE_VERSION: int = 5
 const SLOT_COUNT: int = 3
 const STATE_EMPTY: String = "empty"
 const STATE_FULL: String = "full"
@@ -108,8 +108,9 @@ func load_slot(index: int) -> Dictionary:
 ## `state` block; version 2 adds the player and car position, money, clock and
 ## the car damage; version 3 adds the player health, and a version 2 save loads
 ## with full health; version 4 adds the marriage, the spouse look and the
-## day counter. An old married save gets a spouse with the default numbers,
-## an old single save gets nothing and keeps running alone.
+## day counter; version 5 adds the dialogue bookkeeping, so the talk counts and
+## the cooldowns survive a reload. An old married save gets a spouse with the
+## default numbers, an old single save gets nothing and keeps running alone.
 ## the inventory ids. A copy is written back on the next save, so a migrated
 ## slot needs no separate step and an old file stays readable.
 func migrate(record: Dictionary) -> Dictionary:
@@ -134,6 +135,9 @@ func migrate(record: Dictionary) -> Dictionary:
 			out["spouse_profile"] = {}
 		if not out.has("day"):
 			out["day"] = 1
+	if int(out.get("version", 1)) < 5:
+		if not out.get("dialogue") is Dictionary:
+			out["dialogue"] = {}
 	out["version"] = SAVE_VERSION
 	return out
 

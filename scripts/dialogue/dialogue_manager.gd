@@ -131,12 +131,12 @@ func start_with(person: Node3D) -> bool:
 func choose(index: int) -> void:
 	if not active:
 		return
-	var entry := graph.node(node_id)
 	var allowed := graph.choices(node_id, context)
 	for choice: Dictionary in allowed:
 		if int(choice["index"]) != index:
 			continue
-		_apply_effect(entry.get("effect", {}))
+		# The node's own effect was applied when the node was shown; applying it
+		# here as well would count every node effect twice.
 		_apply_effect(choice.get("effect", {}))
 		var next := str(choice.get("next", ""))
 		_go(next)

@@ -15,40 +15,74 @@ extends RefCounted
 
 ## Degrees around each local axis per pose and bone. The key is the pose name,
 ## the value a dictionary of bone name -> Vector3 of degrees.
+## A positive X on an arm bone swings it forward (the body faces -Y in the rig),
+## a negative Z on the left arm brings it in across the chest, and the right arm
+## mirrors the left: the X keeps its sign, the Y and Z flip. A positive X on the
+## lower arm bends the elbow. These numbers come from the four-frame contact
+## sheets in `docs/renders/couple/`: the hands reach the other body and no bone
+## goes through it.
 const POSES: Dictionary = {
 	"hug":
 	{
-		"upperarm_l": Vector3(0.0, 10.0, -55.0),
-		"upperarm_r": Vector3(0.0, -10.0, 55.0),
-		"lowerarm_l": Vector3(20.0, 0.0, -45.0),
-		"lowerarm_r": Vector3(20.0, 0.0, 45.0),
+		"upperarm_l": Vector3(40.0, 0.0, -35.0),
+		"upperarm_r": Vector3(40.0, 0.0, 35.0),
+		"lowerarm_l": Vector3(45.0, 0.0, 0.0),
+		"lowerarm_r": Vector3(45.0, 0.0, 0.0),
 		"spine_02": Vector3(6.0, 0.0, 0.0),
+		"head": Vector3(0.0, 18.0, 4.0),
 	},
-	"kiss":
+	"kiss_cheek":
 	{
-		"head": Vector3(12.0, 0.0, 8.0),
-		"neck_01": Vector3(8.0, 0.0, 0.0),
-		"upperarm_l": Vector3(0.0, 0.0, -25.0),
-		"upperarm_r": Vector3(0.0, 0.0, 25.0),
+		"head": Vector3(4.0, 22.0, 10.0),
+		"neck_01": Vector3(2.0, 8.0, 6.0),
+		"upperarm_l": Vector3(10.0, 0.0, -45.0),
+		"upperarm_r": Vector3(10.0, 0.0, 45.0),
+		"lowerarm_l": Vector3(40.0, 0.0, 0.0),
+		"lowerarm_r": Vector3(40.0, 0.0, 0.0),
+		"spine_02": Vector3(3.0, 0.0, 0.0),
+	},
+	"kiss_forehead":
+	{
+		"head": Vector3(16.0, 8.0, 0.0),
+		"neck_01": Vector3(10.0, 4.0, 0.0),
+		"upperarm_l": Vector3(10.0, 0.0, -45.0),
+		"upperarm_r": Vector3(10.0, 0.0, 45.0),
+		"lowerarm_l": Vector3(40.0, 0.0, 0.0),
+		"lowerarm_r": Vector3(40.0, 0.0, 0.0),
+		"spine_02": Vector3(3.0, 0.0, 0.0),
+	},
+	"kiss_lips":
+	{
+		"head": Vector3(6.0, 6.0, 0.0),
+		"neck_01": Vector3(4.0, 3.0, 0.0),
+		"upperarm_l": Vector3(10.0, 0.0, -45.0),
+		"upperarm_r": Vector3(10.0, 0.0, 45.0),
+		"lowerarm_l": Vector3(40.0, 0.0, 0.0),
+		"lowerarm_r": Vector3(40.0, 0.0, 0.0),
+		"spine_02": Vector3(3.0, 0.0, 0.0),
 	},
 	"head_pat":
 	{
-		"upperarm_r": Vector3(-70.0, 0.0, 25.0),
-		"lowerarm_r": Vector3(-55.0, 0.0, 0.0),
+		"upperarm_r": Vector3(120.0, 0.0, 5.0),
+		"lowerarm_r": Vector3(10.0, 0.0, 0.0),
+		"spine_02": Vector3(5.0, 0.0, 0.0),
 		"head": Vector3(-6.0, 0.0, 0.0),
 	},
 	"joke":
 	{
-		"upperarm_l": Vector3(0.0, 0.0, -35.0),
-		"upperarm_r": Vector3(0.0, 0.0, 35.0),
+		"upperarm_l": Vector3(30.0, 0.0, -20.0),
+		"upperarm_r": Vector3(30.0, 0.0, 20.0),
+		"lowerarm_l": Vector3(55.0, 0.0, 0.0),
+		"lowerarm_r": Vector3(55.0, 0.0, 0.0),
+		"spine_02": Vector3(-4.0, 0.0, 0.0),
 		"head": Vector3(-8.0, 0.0, 0.0),
 	},
 	"carry":
 	{
-		"upperarm_l": Vector3(-60.0, 0.0, -20.0),
-		"upperarm_r": Vector3(-60.0, 0.0, 20.0),
-		"lowerarm_l": Vector3(-45.0, 0.0, 0.0),
-		"lowerarm_r": Vector3(-45.0, 0.0, 0.0),
+		"upperarm_l": Vector3(15.0, 0.0, -55.0),
+		"upperarm_r": Vector3(15.0, 0.0, 55.0),
+		"lowerarm_l": Vector3(70.0, 0.0, 0.0),
+		"lowerarm_r": Vector3(70.0, 0.0, 0.0),
 		"spine_03": Vector3(4.0, 0.0, 0.0),
 	},
 	"eat":
@@ -66,11 +100,13 @@ const POSES: Dictionary = {
 }
 ## Where the second person stands for each pose, in metres in front of the first.
 const PLACEMENT: Dictionary = {
-	"hug": 0.62,
-	"kiss": 0.42,
-	"head_pat": 0.55,
-	"joke": 0.75,
-	"carry": 0.0,
+	"hug": 0.48,
+	"kiss_cheek": 0.43,
+	"kiss_forehead": 0.44,
+	"kiss_lips": 0.41,
+	"head_pat": 0.40,
+	"joke": 0.62,
+	"carry": 0.35,
 }
 ## Candidate bone names per logical bone, in Godot's Skeleton3D.
 const BONES: Dictionary = {

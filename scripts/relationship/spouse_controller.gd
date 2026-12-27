@@ -16,7 +16,10 @@ const BED_SKIP_MINUTES: float = 150.0
 const GIFT_COST: int = 25
 const FLOWER_COST: int = 30
 const INITIATIVE_CHECK_SECONDS: float = 20.0
-const CARRY_OFFSET: float = 0.0
+## How high the carried body is lifted, so the player's arms are under it.
+const CARRY_LIFT: float = 0.25
+## How long a two-person pose is held before both bodies go back to idle.
+const POSE_SECONDS: float = 1.6
 const TV_SHADER := preload("res://assets/shaders/tv_screen.gdshader")
 const ACTION_ORDER: Array[String] = [
 	"talk",
@@ -41,9 +44,9 @@ const ACTION_ORDER: Array[String] = [
 ## The kinds that are a couple pose rather than a place.
 const POSE_KINDS: Dictionary = {
 	"hug": "hug",
-	"kiss_cheek": "kiss",
-	"kiss_forehead": "kiss",
-	"kiss_lips": "kiss",
+	"kiss_cheek": "kiss_cheek",
+	"kiss_forehead": "kiss_forehead",
+	"kiss_lips": "kiss_lips",
 	"head_pat": "head_pat",
 	"joke": "joke",
 }
@@ -89,6 +92,10 @@ var _line: Label
 var _tv: MeshInstance3D
 var _plates: Array[MeshInstance3D] = []
 var _cups: Array[MeshInstance3D] = []
+## Where the spouse stood before a pose pulled it in, and its yaw there.
+var _pose_return: Vector3 = Vector3.ZERO
+var _pose_return_yaw: float = 0.0
+var _has_pose_return: bool = false
 
 
 func _ready() -> void:
@@ -296,11 +303,10 @@ func _toggle_carry() -> String:
 	player.carrying = carrying
 	player.movement_locked = false
 	spouse.held = carrying
-	if spouse.character != null and spouse.character.skeleton != null:
-		if carrying:
-			CouplePose.apply(spouse.character.skeleton, "carry", 1.0)
-		else:
-			CouplePose.clear(spouse.character.skeleton)
+	if carrying:
+		_pose_both("carry")
+	else:
+		_clear_pose()
 	if carrying:
 		_close_menu()
 		return "Kucakta."
@@ -327,15 +333,32 @@ func _use_pose(action: String, minute: float, day: int) -> String:
 	if not relationship.can_act(kind, minute, day):
 		return _cooldown_text(kind, minute)
 	var added := relationship.gain(kind, minute, day)
-	var player := player_node()
-	if player != null:
-		spouse.face(player.global_position)
-	if spouse.character != null and spouse.character.skeleton != null:
-		CouplePose.apply(spouse.character.skeleton, pose, 1.0)
-	get_tree().create_timer(1.6).timeout.connect(_clear_pose)
+	_move_into_pose(pose)
+	get_tree().create_timer(POSE_SECONDS).timeout.connect(_clear_pose)
 	_close_menu()
 	_update_heart()
 	return "+%d sevgi" % roundi(added)
+
+
+## A pose only reads when the two people stand at the distance the pose was
+## made for, so the spouse steps in from wherever it was. Its old spot is kept
+## and the spouse goes back there when the pose ends, so the walk of the daily
+## plan is not cut short.
+func _move_into_pose(pose: String) -> void:
+	var player := player_node()
+	if player == null or spouse == null:
+		return
+	_pose_return = spouse.global_position
+	_pose_return_yaw = spouse.rotation.y
+	_has_pose_return = true
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var point := player.global_position + forward * CouplePose.spacing(pose)
+	# The spouse body looks along its own +Z, so the same yaw as the player turns
+	# its face back at the player. `+ PI` would show the player its back.
+	spouse.teleport(Vector3(point.x, player.global_position.y, point.z), player.rotation.y)
+	_pose_both(pose)
 
 
 func _give(action: String, minute: float, day: int) -> String:
@@ -420,7 +443,8 @@ func _keep_carry_position() -> void:
 		return
 	var player := player_node()
 	var forward := -player.global_transform.basis.z.normalized()
-	var point := player.global_position + forward * (0.35 + CARRY_OFFSET) + Vector3.UP * 1.1
+	var point := player.global_position + forward * CouplePose.spacing("carry")
+	point.y = player.global_position.y + CARRY_LIFT
 	spouse.teleport(point, player.rotation.y + PI)
 
 
@@ -494,6 +518,9 @@ func _clear_pose() -> void:
 	var skeleton := player_skeleton()
 	if skeleton != null:
 		CouplePose.clear(skeleton)
+	if _has_pose_return:
+		_has_pose_return = false
+		spouse.teleport(_pose_return, _pose_return_yaw)
 
 
 func _hide_line() -> void:

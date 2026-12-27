@@ -57,13 +57,18 @@ func setup(target: Node3D) -> void:
 ## Releases the viewport, the camera, the light and the layers.
 func clear() -> void:
 	visible = false
+	# The light hangs on the actor, not in this container, so it needs its own
+	# removal; otherwise every talk leaves one more light in the world.
+	if _light != null and is_instance_valid(_light):
+		_light.get_parent().remove_child(_light)
+		_light.queue_free()
+	_light = null
 	actor = null
 	for node: Node in get_children():
 		remove_child(node)
 		node.queue_free()
 	_viewport = null
 	_camera = null
-	_light = null
 	for node: Variant in _saved_layers.keys():
 		var mesh := node as GeometryInstance3D
 		if is_instance_valid(mesh):
@@ -134,7 +139,9 @@ func _update_camera() -> void:
 	if _camera == null or actor == null or not is_instance_valid(actor):
 		return
 	var head := _head_position()
-	var forward := actor.global_transform.basis.z.normalized()
+	# A Godot node faces -Z, so the camera goes in front on the -Z side; +Z
+	# would put it behind the head and show the back of the hair.
+	var forward := -actor.global_transform.basis.z.normalized()
 	var camera_position := head + forward * CAMERA_DISTANCE + Vector3.UP * CAMERA_HEIGHT
 	_camera.global_position = camera_position
 	_camera.look_at(head, Vector3.UP)

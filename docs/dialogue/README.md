@@ -84,13 +84,21 @@ example: greet, "İyi, sen?", "Ben de iyiyim.", one topic, "İyi günler.",
 - The "EŞLE İLGİLEN" button shows within 2.5 m. The menu has talk, hug, cheek,
   forehead and lip kiss, head pat, joke, gift, carry, bed, dinner, coffee, TV,
   sea, sofa, apology and flower. A blocked action is dimmed.
-- `CouplePose` writes the two-person poses as bone rotations: hug, kiss, head
-  pat, joke and carry. These are **not** motion-captured clips; the free library
-  has no two-person animation. They are rough, the camera cut and the 1.6 s
-  timer hide most of it, and this report says so.
-- Carrying: the spouse is placed in front of the player, the walk speed drops to
-  55 %, jump is off and the car cannot be entered. The player's collision shape
-  is never turned off, so a wall still blocks the way.
+- `CouplePose` writes the two-person poses as bone rotations: hug, cheek kiss,
+  forehead kiss, lip kiss, head pat, joke and carry. These are **not**
+  motion-captured clips; the free library has no two-person animation. They are
+  rough, the 1.6 s timer hides most of it, and this report says so. The four
+  frames of every pose are in `docs/renders/couple/`, with the face gap, the
+  hand distance and the bone distances measured for each.
+- A pose only reads at the distance it was made for, so the spouse steps to
+  `CouplePose.spacing(pose)` in front of the player, both bodies play the pose,
+  and the spouse goes back to its old spot when the pose ends. Before this, the
+  spouse stayed wherever it was -- often two metres away -- and only the spouse
+  moved its arms.
+- Carrying: the spouse is placed 0.35 m in front and lifted 0.25 m, both people
+  play the carry pose, the walk speed drops to 55 %, jump is off and the car
+  cannot be entered. The player's collision shape is never turned off, so a wall
+  still blocks the way. The lift is not a bridal carry: the body stays upright.
 - The bed flow: the slot is once a day, the screen fades to black, 150 game
   minutes pass, health fills, love goes up, then the screen fades back. There is
   no bed scene and no nudity.
@@ -104,11 +112,34 @@ example: greet, "İyi, sen?", "Ben de iyiyim.", one topic, "İyi günler.",
 
 ## Save
 
-`SaveManager.SAVE_VERSION` is now 4. A version 4 slot has `relationship`,
-`spouse_profile`, `spouse_position` and `day` next to the older fields. A version
-1–3 file is migrated on read: the marriage block and day 1 are added, and an old
-married world gets a spouse with the default look. The dialogue cooldowns are
-kept in `Dialogue.to_dict()` and are ready to be written by the session.
+`SaveManager.SAVE_VERSION` is now 5. A version 5 slot has `relationship`,
+`spouse_profile`, `spouse_position`, `day` and `dialogue` next to the older
+fields. A version 1–4 file is migrated on read: the marriage block, day 1 and an
+empty dialogue block are added, and an old married world gets a spouse with the
+default look. `GameSession.save` writes `Dialogue.to_dict()` and
+`start_from_slot` reads it back, so the talk counts, the cooldowns and the talk
+flags survive a reload. **The keys are Godot instance ids, which change on every
+load**, so a saved cooldown does not find the person again; after a load every
+street person talks once more. A stable id per person is still to do.
+
+## Bugs found and fixed in this pass
+
+- The talk counted a node effect twice: once when the node was shown and once
+  when its answer was picked. A scene with a node `effect` gave double love.
+  The answer now applies only its own effect.
+- The portrait camera sat on the +Z side of the head, which is the back of the
+  head in Godot, so a portrait would have shown the hair. It now sits on the
+  facing side.
+- Every talk left one more `OmniLight3D` in the world, because the portrait
+  light hangs on the person, not in the portrait container, and was never
+  removed. It is now freed with the portrait.
+- The two-person pose never moved the two people: the spouse stayed wherever it
+  was (often 2.5 m away), and only one body played the pose. Now both play it
+  at the pose's own stand distance, and the spouse steps back afterwards.
+- The carry lifted the spouse by 1.1 m, so the body floated above the player's
+  head. It is 0.25 m now, inside the arms.
+- The dialogue bookkeeping was never written to the save. `GameSession.save`
+  writes it and the load reads it back (save version 5).
 
 ## What was checked and what was not
 
@@ -129,9 +160,13 @@ Not checked:
   eye movement, the touch reach and the real frame time were **not looked at**.
   `tools/shot.sh` exists; a dialogue screenshot still has to be taken on a
   machine with a display.
-- No Blender contact sheets for the couple poses. `docs/renders/couple/` stays
-  empty; the poses are bone code, and their hands, face distance and bone
-  crossings have not been reviewed.
+- The couple poses now have four-frame Blender contact sheets in
+  `docs/renders/couple/`, with the face gap, the hand distances and the closest
+  bone pair of every pose. The sheets showed what the code alone hid: the
+  stand distances were 20 to 35 cm too large, the cheek, forehead and lip kiss
+  all played one pose, and the carry lifted the body 1.1 m. All three are fixed
+  and measured. The limits that remain (fingers still, the head pat reaching the
+  side of the head, the carry being a lift) are in that folder's README.
 - The spouse sits and lies on points placed from the home floor plan, not on a
   named mesh: the baked house interior has no furniture nodes. On a real run the
   seat point may need a small offset per home.

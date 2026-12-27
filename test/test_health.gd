@@ -84,7 +84,7 @@ func test_the_hud_bar_and_the_hurt_flash_follow_a_hit() -> void:
 
 
 func test_the_save_keeps_the_health() -> void:
-	assert_eq(SaveManager.SAVE_VERSION, 4, "the save format moved to 4")
+	assert_eq(SaveManager.SAVE_VERSION, 5, "the save format moved to 5")
 	var old := {"version": 2, "state": {"player": {"position": [1, 2, 3], "yaw": 0.5}}}
 	var brought := SaveManager.migrate(old)
 	assert_eq(

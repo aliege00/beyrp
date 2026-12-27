@@ -145,6 +145,9 @@ func start_from_slot(index: int) -> bool:
 		else {}
 	)
 	spouse_position = _unpack(loaded.get("spouse_position", []), Vector3.ZERO)
+	var dialogue := get_node_or_null("/root/Dialogue")
+	if dialogue != null and dialogue.has_method("from_dict"):
+		dialogue.call("from_dict", loaded.get("dialogue", {}))
 	active = true
 	last_error = ""
 	_autosave = 0.0
@@ -304,6 +307,12 @@ func save(announce: bool = true) -> bool:
 	record["relationship"] = relationship.to_dict()
 	record["spouse_profile"] = spouse_profile.duplicate(true)
 	record["spouse_position"] = _pack(spouse_position)
+	# The talk counts, the cooldowns and the flags of a conversation live in the
+	# Dialogue autoload; without this block a loaded world greets everyone from
+	# the start again.
+	var dialogue := get_node_or_null("/root/Dialogue")
+	if dialogue != null and dialogue.has_method("to_dict"):
+		record["dialogue"] = dialogue.call("to_dict")
 	if not SaveManager.save_slot(slot, record):
 		last_error = "Kayıt yazılamadı."
 		_log("save", "failed on slot %d" % (slot + 1))
