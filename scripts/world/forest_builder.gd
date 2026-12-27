@@ -11,22 +11,40 @@ const TREE_COUNT: int = 330
 const GRASS_COUNT: int = 2200
 const POND_CENTRE: Vector2 = Vector2(300.0, 180.0)
 const POND_RADIUS: float = 22.0
+## Ground plants per hectare on the forest floor. The owner asked for a full
+## forest, so the meadow is counted, not guessed.
+const PLANTS_PER_HECTARE: float = 400.0
+## The forest floor the meadow fills: x -640..640, z -108..420.
+const MEADOW_AREA: Rect2 = Rect2(-640.0, -108.0, 1280.0, 528.0)
 
 var geo: WorldGeo
 var parent: Node3D
 var nature: NatureKit
 var rng := RandomNumberGenerator.new()
+## False in the density report's baseline run: the old 2200 tufts instead of
+## the MultiMesh meadow.
+var dense: bool = true
 
 
-func _init(batch: WorldGeo, root: Node3D, plants: NatureKit) -> void:
+func _init(batch: WorldGeo, root: Node3D, plants: NatureKit, full: bool = true) -> void:
 	geo = batch
 	parent = root
 	nature = plants
+	dense = full
 	rng.seed = 5150
 
 
 func build() -> Dictionary:
-	var stats := {"trees": 0, "grass": 0, "rocks": 0}
+	var stats := {
+		"trees": 0,
+		"grass": 0,
+		"meadow": 0,
+		"bushes": 0,
+		"ferns": 0,
+		"rocks": 0,
+		"plants": 0,
+		"hectares": MEADOW_AREA.size.x * MEADOW_AREA.size.y / 10_000.0,
+	}
 	var body := StaticBody3D.new()
 	body.name = "ForestCollision"
 	parent.add_child(body)
@@ -69,14 +87,18 @@ func build() -> Dictionary:
 			Vector3(x, 0.0, z),
 			Vector3(rng.randf_range(1.0, 2.4), rng.randf_range(0.7, 1.4), rng.randf_range(1.0, 2.4))
 		)
-	# Tall grass, thicker at the trail edge.
-	for index: int in range(GRASS_COUNT):
+		stats["bushes"] = int(stats["bushes"]) + 1
+	# The grass floor. A full forest needs 400 plants per hectare; as single
+	# boxes that would be 27 000 nodes, so the meadow is one MultiMesh per 160 m
+	# cell and the old tuft loop only runs in the baseline build.
+	if dense:
+		stats["meadow"] = _meadow()
+	else:
+		stats["grass"] = _legacy_grass()
+	# A denser strip next to the trail, where a walker looks at the ground.
+	for _index: int in range(420):
 		var z := rng.randf_range(WorldLayout.FOREST_Z.x + 2.0, WorldLayout.BEACH_Z.x)
-		var x: float
-		if index % 3 == 0:
-			x = WorldLayout.trail_x(z) + rng.randf_range(-9.0, 9.0)
-		else:
-			x = rng.randf_range(-640.0, 640.0)
+		var x := WorldLayout.trail_x(z) + rng.randf_range(-9.0, 9.0)
 		if absf(x - WorldLayout.trail_x(z)) < 2.6:
 			continue
 		_grass_tuft(Vector3(x, 0.0, z), rng.randf_range(0.7, 1.5))
@@ -90,6 +112,7 @@ func build() -> Dictionary:
 		if Vector2(x, z).distance_to(POND_CENTRE) < POND_RADIUS + 2.0:
 			continue
 		nature.fern(Vector3(x, 0.0, z), rng.randf_range(0.6, 1.3))
+		stats["ferns"] = int(stats["ferns"]) + 1
 	for _index: int in range(60):
 		var z := rng.randf_range(WorldLayout.FOREST_Z.x + 6.0, WorldLayout.FOREST_Z.y - 10.0)
 		var x := rng.randf_range(-600.0, 600.0)
@@ -119,7 +142,57 @@ func build() -> Dictionary:
 			rng.randf_range(0.22, 0.4)
 		)
 	_camp()
+	stats["plants"] = (
+		int(stats["trees"])
+		+ int(stats["grass"])
+		+ int(stats["meadow"])
+		+ int(stats["bushes"])
+		+ int(stats["ferns"])
+	)
 	return stats
+
+
+## The uniform grass floor, drawn with [PlantField]. Returns the plant count.
+func _meadow() -> int:
+	var hectares: float = float(MEADOW_AREA.size.x * MEADOW_AREA.size.y) / 10_000.0
+	var target := roundi(hectares * PLANTS_PER_HECTARE)
+	var field := PlantField.new(geo.materials.get_material(&"grass_tuft"))
+	var placed := 0
+	var attempts := 0
+	while placed < target and attempts < target * 4:
+		attempts += 1
+		var x := rng.randf_range(MEADOW_AREA.position.x, MEADOW_AREA.end.x)
+		var z := rng.randf_range(MEADOW_AREA.position.y, MEADOW_AREA.end.y)
+		if absf(x - WorldLayout.trail_x(z)) < 2.2:
+			continue
+		if Vector2(x, z).distance_to(POND_CENTRE) < POND_RADIUS + 1.5:
+			continue
+		field.add(
+			Vector3(x, 0.0, z),
+			rng.randf_range(0.6, 1.15),
+			rng.randf_range(0.9, 1.7),
+			rng.randf_range(0.0, TAU)
+		)
+		placed += 1
+	field.commit(parent)
+	return placed
+
+
+## The grass of the builds before the meadow: 2200 single tufts in the batch.
+func _legacy_grass() -> int:
+	var made := 0
+	for index: int in range(GRASS_COUNT):
+		var z := rng.randf_range(WorldLayout.FOREST_Z.x + 2.0, WorldLayout.BEACH_Z.x)
+		var x: float
+		if index % 3 == 0:
+			x = WorldLayout.trail_x(z) + rng.randf_range(-9.0, 9.0)
+		else:
+			x = rng.randf_range(-640.0, 640.0)
+		if absf(x - WorldLayout.trail_x(z)) < 2.6:
+			continue
+		_grass_tuft(Vector3(x, 0.0, z), rng.randf_range(0.7, 1.5))
+		made += 1
+	return made
 
 
 ## A small clearing with log seats and a stone fire ring, a landmark the player

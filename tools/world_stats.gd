@@ -121,7 +121,9 @@ func _collect(
 	instances: Array[Dictionary]
 ) -> void:
 	for node: Node in world.get_children():
-		if node is MeshInstance3D:
+		if node is MultiMeshInstance3D:
+			_collect_multimesh(node as MultiMeshInstance3D, zones, materials, totals, instances)
+		elif node is MeshInstance3D:
 			var instance := node as MeshInstance3D
 			var mesh := instance.mesh
 			if mesh == null:
@@ -172,6 +174,68 @@ func _collect(
 			)
 		else:
 			_collect(node, zones, materials, totals, npc, instances)
+
+
+## A MultiMesh draws one call per surface and copies its triangles per
+## instance, so a meadow of 27 000 plants is one draw call and 108 000
+## triangles. Both have to be in the count; a gate that cannot see the meadow
+## is not a gate.
+func _collect_multimesh(
+	node: MultiMeshInstance3D,
+	zones: Dictionary,
+	materials: Dictionary,
+	totals: Dictionary,
+	instances: Array[Dictionary]
+) -> void:
+	var multi := node.multimesh
+	if multi == null or multi.mesh == null or multi.instance_count == 0:
+		return
+	var per_instance := _triangles(multi.mesh)
+	var triangles := per_instance * multi.instance_count
+	var surfaces := multi.mesh.get_surface_count()
+	var boxes := _aabb_of(multi)
+	var zone := _zone_of(boxes)
+	if not zones.has(zone):
+		zones[zone] = {"meshes": 0, "triangles": 0, "surfaces": 0, "materials": {}, "bytes": 0}
+	var row: Dictionary = zones[zone]
+	row["meshes"] = int(row["meshes"]) + 1
+	row["triangles"] = int(row["triangles"]) + triangles
+	row["surfaces"] = int(row["surfaces"]) + surfaces
+	var material := node.material_override
+	if material == null:
+		material = multi.mesh.surface_get_material(0)
+	if material != null:
+		materials[material.get_instance_id()] = material
+		(row["materials"] as Dictionary)[material.get_instance_id()] = true
+	totals["meshes"] = int(totals["meshes"]) + 1
+	totals["triangles"] = int(totals["triangles"]) + triangles
+	totals["surfaces"] = int(totals["surfaces"]) + surfaces
+	(
+		instances
+		. append(
+			{
+				"aabb": boxes,
+				"triangles": triangles,
+				"surfaces": surfaces,
+				"zone": zone,
+				"shadow": false,
+			}
+		)
+	)
+
+
+## World AABB of every instance of a MultiMesh.
+func _aabb_of(multi: MultiMesh) -> AABB:
+	var box := AABB()
+	var first := true
+	for index: int in range(multi.instance_count):
+		var part: AABB = multi.get_instance_transform(index) * multi.mesh.get_aabb()
+		if first:
+			box = part
+			first = false
+		else:
+			box = box.merge(part)
+	return box
 
 
 func _visible(instances: Array[Dictionary], view: Dictionary) -> Dictionary:

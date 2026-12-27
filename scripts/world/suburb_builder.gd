@@ -22,12 +22,15 @@ var geo: WorldGeo
 var parent: Node3D
 var nature: NatureKit
 var rng := RandomNumberGenerator.new()
+## False in the density report's baseline run: the old flower beds stay thin.
+var dense: bool = true
 
 
-func _init(batch: WorldGeo, root: Node3D, plants: NatureKit) -> void:
+func _init(batch: WorldGeo, root: Node3D, plants: NatureKit, full: bool = true) -> void:
 	geo = batch
 	parent = root
 	nature = plants
+	dense = full
 	rng.seed = 3311
 
 
@@ -378,7 +381,7 @@ func _garden(origin: Vector3, facing: float, kit: BuildingKit) -> void:
 		var bed := origin + Vector3(-half_w + 1.6 + float(index) * 3.4, 0.0, 0.0)
 		bed += Vector3(0.0, 0.0, (HOUSE_D * 0.5 + 0.9) * facing)
 		geo.add_floor("soil_dark", bed + Vector3(0.0, 0.05, 0.0), Vector2(2.6, 1.2))
-		for _flower: int in range(9):
+		for _flower: int in range(14 if dense else 9):
 			var point := bed + Vector3(rng.randf_range(-1.2, 1.2), 0.0, rng.randf_range(-0.5, 0.5))
 			geo.add_cylinder("foliage_flat", point, 0.06, rng.randf_range(0.3, 0.6), 4)
 			geo.add_box(

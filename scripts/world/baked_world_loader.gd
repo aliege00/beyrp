@@ -27,6 +27,11 @@ const BAKED_MANIFEST: String = "res://baked/manifest.json"
 const STREAM_MARGIN: float = 120.0
 ## Seconds between two stream checks while walking.
 const STREAM_INTERVAL: float = 1.5
+## The loading screen waits only for the chunks inside this radius; the rest of
+## the view distance streams in during the first seconds of play. On a phone a
+## 600 m ring of 120 m chunks is 85 scene loads, and the player sees the near
+## 300 m first.
+const INITIAL_RADIUS: float = 320.0
 const LOAD_TIMEOUT_MS: int = 30_000
 
 var world: WorldBuilder
@@ -114,7 +119,10 @@ func _run() -> void:
 	world.npcs.name = "NpcPopulation"
 	world.add_child(world.npcs)
 	world.stats["npcs"] = world.npcs.build(
-		world.apartments, WorldDetail.npc_density(world.resolved_quality())
+		world.apartments,
+		WorldDetail.npc_density(world.resolved_quality()),
+		false,
+		WorldDetail.npc_cast_shadow(world.resolved_quality())
 	)
 	world.environment_rig.apply_quality(world.resolved_quality())
 	_load_seconds = float(Time.get_ticks_msec() - started) / 1000.0
@@ -281,16 +289,16 @@ func _poll_requests() -> void:
 		var distance := WorldDetail.view_distance(world.resolved_quality())
 		if distance > 0.0:
 			for child: Node in node.get_children():
-				var mesh := child as MeshInstance3D
-				if mesh == null:
+				var instance := child as GeometryInstance3D
+				if instance == null:
 					continue
-				mesh.visibility_range_end = distance
-				mesh.visibility_range_end_margin = 40.0
+				instance.visibility_range_end = distance
+				instance.visibility_range_end_margin = 40.0
 
 
 func _load_initial_chunks() -> void:
 	var started := Time.get_ticks_msec()
-	var radius := _radius()
+	var radius := minf(_radius(), INITIAL_RADIUS)
 	var wanted := 0
 	for key: String in _coords.keys():
 		if _chunk_distance(key) <= radius:

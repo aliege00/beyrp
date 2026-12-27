@@ -7,7 +7,10 @@ extends RefCounted
 
 
 ## Walkable routes per zone, each one a list of points.
-static func for_zone(zone: StringName) -> Array[PackedVector3Array]:
+##
+## [param legacy] gives the city routes of the builds before the busy avenue:
+## only the density report asks for it, to measure one map against the other.
+static func for_zone(zone: StringName, legacy: bool = false) -> Array[PackedVector3Array]:
 	match zone:
 		&"suburb":
 			return suburb()
@@ -16,21 +19,51 @@ static func for_zone(zone: StringName) -> Array[PackedVector3Array]:
 		&"beach":
 			return beach()
 		_:
-			return city()
+			return city(legacy)
 
 
-static func city() -> Array[PackedVector3Array]:
+## The avenue walks the 200 m of the city centre, where the shops are. A
+## shorter route with the same walker count is a busier pavement: the density
+## that matters is people per 100 m of street.
+##
+## The sidewalk is a chain of points every 20 m, not one long line, because a
+## walker starts at `points[size * slot / count]`: on a two-point line half the
+## crowd would stand on the two ends and the middle of the street would be
+## empty.
+static func city(legacy: bool = false) -> Array[PackedVector3Array]:
 	var walk := WorldLayout.ROAD_HALF + WorldLayout.SIDEWALK_WIDTH * 0.5
-	var north := WorldLayout.CITY_Z.x + 20.0
-	var south := WorldLayout.CITY_Z.y + 60.0
 	var routes: Array[PackedVector3Array] = []
-	# The two sidewalks of the main avenue.
-	routes.append(PackedVector3Array([Vector3(walk, 0.1, north), Vector3(walk, 0.1, south)]))
-	routes.append(PackedVector3Array([Vector3(-walk, 0.1, north), Vector3(-walk, 0.1, south)]))
+	if legacy:
+		# The old avenue: one long line from the north edge to the suburb.
+		var old_north := WorldLayout.CITY_Z.x + 20.0
+		var old_south := WorldLayout.CITY_Z.y + 60.0
+		for side: int in [-1, 1]:
+			(
+				routes
+				. append(
+					PackedVector3Array(
+						[
+							Vector3(walk * float(side), 0.1, old_north),
+							Vector3(walk * float(side), 0.1, old_south),
+						]
+					)
+				)
+			)
+	else:
+		var north := -660.0
+		var south := -460.0
+		for side: int in [-1, 1]:
+			var points := PackedVector3Array()
+			var z := north
+			while z <= south + 0.1:
+				points.append(Vector3(walk * float(side), 0.1, z))
+				z += 20.0
+			routes.append(points)
 	# Two cross streets next to the park.
 	var cross: Array[float] = [
 		WorldLayout.CITY_STREETS_Z[2] - walk, WorldLayout.CITY_STREETS_Z[1] + walk
 	]
+	# Cross streets next to the park keep their own route.
 	for z: float in cross:
 		(
 			routes

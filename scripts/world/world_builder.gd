@@ -34,10 +34,13 @@ const BAKED_CORE: String = "res://baked/core.scn"
 @export var use_baked: bool = true
 ## Turned on by tools/density_report.gd: logs every placed box to the geo.
 @export var record_density: bool = false
+## Set by the density report's baseline run: the forest meadow and the extra
+## beach rows are left out, so one run reports the map before and after a
+## density change. The game never sets it.
+@export var density_baseline: bool = false
 ## Set by the density report's baseline run to measure the map before the
 ## parked cars were added.
 var skip_parked_cars: bool = false
-
 var materials: WorldMaterials
 var geo: WorldGeo
 var nature: NatureKit
@@ -93,17 +96,17 @@ func build() -> Dictionary:
 	var city_tris := geo.triangle_count() - road_tris
 	timings["şehir"] = _elapsed(mark)
 	mark = Time.get_ticks_usec()
-	var suburb := SuburbBuilder.new(geo, self, nature)
+	var suburb := SuburbBuilder.new(geo, self, nature, not density_baseline)
 	stats["suburb"] = suburb.build()
 	var suburb_tris := geo.triangle_count() - road_tris - city_tris
 	timings["müstakil evler"] = _elapsed(mark)
 	mark = Time.get_ticks_usec()
-	var forest := ForestBuilder.new(geo, self, nature)
+	var forest := ForestBuilder.new(geo, self, nature, not density_baseline)
 	stats["forest"] = forest.build()
 	var forest_tris := geo.triangle_count() - road_tris - city_tris - suburb_tris
 	timings["orman"] = _elapsed(mark)
 	mark = Time.get_ticks_usec()
-	var beach := BeachBuilder.new(geo, self, nature)
+	var beach := BeachBuilder.new(geo, self, nature, not density_baseline)
 	stats["beach"] = beach.build()
 	var beach_tris := geo.triangle_count() - road_tris - city_tris - suburb_tris - forest_tris
 	timings["plaj"] = _elapsed(mark)
@@ -130,7 +133,12 @@ func build() -> Dictionary:
 	npcs = NpcPopulation.new()
 	npcs.name = "NpcPopulation"
 	add_child(npcs)
-	stats["npcs"] = npcs.build(_city.apartments, WorldDetail.npc_density(resolved_quality()))
+	stats["npcs"] = npcs.build(
+		_city.apartments,
+		WorldDetail.npc_density(resolved_quality()),
+		density_baseline,
+		WorldDetail.npc_cast_shadow(resolved_quality())
+	)
 	timings["NPC"] = _elapsed(mark)
 	stats["timings"] = timings
 	_apply_quality()
@@ -169,7 +177,7 @@ func _apply_quality() -> void:
 	var level := resolved_quality()
 	var distance := WorldDetail.view_distance(level)
 	for node: Node in _mesh_children(self):
-		var instance := node as MeshInstance3D
+		var instance := node as GeometryInstance3D
 		instance.add_to_group("world_chunks")
 		if distance <= 0.0:
 			instance.visibility_range_end = 0.0
@@ -190,7 +198,7 @@ func _apply_quality() -> void:
 
 
 func _mesh_children(node: Node) -> Array[Node]:
-	return node.find_children("Batch_*", "MeshInstance3D", true, false)
+	return node.find_children("Batch_*", "GeometryInstance3D", true, false)
 
 
 func _elapsed(started: int) -> float:
@@ -484,30 +492,35 @@ func _parked_cars() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map_seed
 	var curb := WorldLayout.ROAD_HALF + 1.6
+	# A car every 20 m with a 95 % chance is the busy kerb the owner asked for:
+	# 6 to 8 cars in 100 m of street, both sides. The baseline build keeps the
+	# old 23 m and 72 %.
+	var step := 23.0 if density_baseline else 20.0
+	var chance := 0.72 if density_baseline else 0.95
 	for x: float in WorldLayout.CITY_STREETS_X:
 		var z := -706.0
 		while z <= -374.0:
 			if not _near(z, WorldLayout.CITY_STREETS_Z, 20.0):
 				for side: int in [-1, 1]:
-					if rng.randf() < 0.72:
+					if rng.randf() < chance:
 						_parked_car(
 							Vector3(x + curb * float(side), 0.05, z),
 							0.0,
 							paints[rng.randi() % paints.size()]
 						)
-			z += 23.0
+			z += step
 	for z: float in WorldLayout.CITY_STREETS_Z:
 		var x := -706.0
 		while x <= 706.0:
 			if not _near(x, WorldLayout.CITY_STREETS_X, 20.0):
 				for side: int in [-1, 1]:
-					if rng.randf() < 0.72:
+					if rng.randf() < chance:
 						_parked_car(
 							Vector3(x, 0.05, z + curb * float(side)),
 							PI * 0.5,
 							paints[rng.randi() % paints.size()]
 						)
-			x += 23.0
+			x += step
 	# The suburb street and the promenade road are quieter: one car every 40 m.
 	for z: float in [WorldLayout.SUBURB_STREET_Z, WorldLayout.PROMENADE_Z - 12.0]:
 		var x := -640.0

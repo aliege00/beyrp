@@ -120,7 +120,8 @@ func _chunk_check() -> Dictionary:
 	var chunks := _world.get_tree().get_nodes_in_group("world_chunks")
 	var limited := 0
 	for node: Node in chunks:
-		if (node as MeshInstance3D).visibility_range_end > 0.0:
+		var instance := node as GeometryInstance3D
+		if instance != null and instance.visibility_range_end > 0.0:
 			limited += 1
 	var problems: Array[String] = []
 	if chunks.is_empty():

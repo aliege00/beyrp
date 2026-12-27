@@ -207,3 +207,21 @@ and an oxygen rule are part of the character pass, not this one.
   can see most of the map; expect to trim the city facades or add LOD after the
   first phone measurement.
 - [`DENSITY.md`](DENSITY.md): what stands in each 100 m cell and the heat map.
+
+## Density pass
+
+The forest floor is a meadow of ground plants drawn with one MultiMesh per
+160 m cell (`scripts/world/plant_field.gd`), about 400 plants per hectare over
+27 000 instances. The cells carry the `Batch_` name, so the bake puts them in
+the chunk scenes and the loader culls them like any other chunk. A plant casts
+no shadow.
+
+The crowd follows the same rule as the meadow: a person is about 24 000
+triangles, so at LOW and MEDIUM a person is drawn but not put into the sun's
+shadow map (`WorldDetail.npc_cast_shadow`). The walkers on the main avenue
+start at their distance along the route, not at a route corner, so 100 m of
+street carries 5 - 8 people at LOW.
+
+`tools/density_report.gd` builds the map twice in one process, with and without
+`WorldBuilder.density_baseline`, and writes the before and after into
+[`DENSITY.md`](DENSITY.md).

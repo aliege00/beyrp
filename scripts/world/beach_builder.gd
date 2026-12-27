@@ -7,21 +7,34 @@ extends RefCounted
 ## Every kiosk and toilet is enterable, and the toilets have stalls, sinks and
 ## a sign, because this is a place the player will walk into.
 
+## Sun-bed columns along the sand. The owner asked for a busy beach, so the
+## full build puts a column every 50 m with three rows and the baseline build
+## keeps the old 100 m and two rows.
+const BED_STEP_DENSE: float = 50.0
+const BED_STEP_LEGACY: float = 100.0
+const BED_ROWS_DENSE: int = 3
+const BED_ROWS_LEGACY: int = 2
+## Sand the beds stand on, west to east, in metres.
+const SHORE_LENGTH: float = 1200.0
+
 var geo: WorldGeo
 var parent: Node3D
 var nature: NatureKit
 var rng := RandomNumberGenerator.new()
+## False in the density report's baseline run.
+var dense: bool = true
 
 
-func _init(batch: WorldGeo, root: Node3D, plants: NatureKit) -> void:
+func _init(batch: WorldGeo, root: Node3D, plants: NatureKit, full: bool = true) -> void:
 	geo = batch
 	parent = root
 	nature = plants
+	dense = full
 	rng.seed = 20477
 
 
 func build() -> Dictionary:
-	var stats := {"kiosks": 0, "toilets": 0, "umbrellas": 0, "palms": 0}
+	var stats := {"kiosks": 0, "toilets": 0, "umbrellas": 0, "beds": 0, "palms": 0}
 	_promenade()
 	var spots := WorldLayout.promenade_x()
 	# Drink stands on the promenade, one every other bay.
@@ -40,34 +53,25 @@ func build() -> Dictionary:
 	# Tiki bar and the fishing pier.
 	_tiki_bar(Vector3(300.0, 0.0, WorldLayout.SAND_START_Z + 14.0))
 	_pier(240.0)
-	# Sun beds and parasols on the sand.
-	var bed_columns: Array[float] = [
-		-600.0,
-		-500.0,
-		-400.0,
-		-300.0,
-		-200.0,
-		-100.0,
-		0.0,
-		100.0,
-		200.0,
-		300.0,
-		400.0,
-		500.0,
-		600.0
-	]
-	for x: float in bed_columns:
-		for row: int in range(2):
+	# Sun beds and parasols on the sand, one column every 50 m (100 m in the
+	# baseline) and three rows deep (two in the baseline).
+	var step := BED_STEP_DENSE if dense else BED_STEP_LEGACY
+	var rows := BED_ROWS_DENSE if dense else BED_ROWS_LEGACY
+	var column := -SHORE_LENGTH * 0.5
+	while column <= SHORE_LENGTH * 0.5:
+		for row: int in range(rows):
 			var point := Vector3(
-				x + rng.randf_range(-6.0, 6.0),
+				column + rng.randf_range(-5.0, 5.0),
 				0.0,
-				WorldLayout.SAND_START_Z + 20.0 + float(row) * 34.0
+				WorldLayout.SAND_START_Z + 20.0 + float(row) * 30.0
 			)
 			_parasol(point)
 			_sun_bed(point + Vector3(1.6, 0.0, 0.4), 0.0)
 			_sun_bed(point + Vector3(-1.4, 0.0, 1.9), 0.2)
 			_towel(point + Vector3(0.4, 0.0, 2.6))
 			stats["umbrellas"] = int(stats["umbrellas"]) + 1
+			stats["beds"] = int(stats["beds"]) + 2
+		column += step
 	# Lifeguard towers.
 	for x: float in [-380.0, 420.0]:
 		_lifeguard_tower(Vector3(x, 0.0, WorldLayout.SEA_Z - 52.0))

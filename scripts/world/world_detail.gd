@@ -28,6 +28,11 @@ const FAR_DISTANCES: Array[float] = [600.0, 1000.0, 1500.0]
 const NPC_DENSITY: Array[float] = [0.5, 0.75, 1.0]
 ## Shadow distance of the sun, in metres.
 const SHADOW_DISTANCES: Array[float] = [70.0, 110.0, 140.0]
+## Does a person draw into the sun's shadow map? One person is about 24 000
+## triangles, so a dozen of them near the camera is a quarter of the LOW
+## triangle budget, and only for a small shadow on the pavement. The desktop
+## keeps the shadows; the phone does not.
+const NPC_SHADOWS: Array[bool] = [false, false, true]
 
 
 ## Keeps a level inside LOW..HIGH.
@@ -49,6 +54,10 @@ static func camera_far(level: int) -> float:
 
 static func shadow_distance(level: int) -> float:
 	return SHADOW_DISTANCES[clamp_level(level)]
+
+
+static func npc_cast_shadow(level: int) -> bool:
+	return NPC_SHADOWS[clamp_level(level)]
 
 
 static func level_name(level: int) -> String:
