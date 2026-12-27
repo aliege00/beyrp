@@ -24,6 +24,14 @@ const MODEL_COUNT: int = 8
 
 var walk_speed: float = 1.2
 var zone: StringName = &"city"
+## The seed the body and the small talk were built from.
+var seed_value: int = 0
+## `friendly`, `cold`, `hurried`, `elderly` or `tourist`, from the seed.
+var personality: StringName = &"friendly"
+## `happy`, `neutral`, `tired` or `angry`. The hour and an event set it.
+var mood: StringName = &"neutral"
+## The name the dialogue shows over this person's line.
+var display_name: String = "Komşu"
 var mode: int = Mode.WALK
 var route: PackedVector3Array = PackedVector3Array()
 var cull_distance: float = 130.0
@@ -38,16 +46,24 @@ var _wait: float = 0.0
 var _waits_left: int = 1
 var _player: Node3D
 var _far_time: float = 0.0
+var _held: bool = false
+var _held_before: int = Mode.WALK
+var _head_tilt: float = 0.0
 
 
 ## Builds the body and the clothes. Call after the node is in the scene tree.
 func setup(
-	model_index: int, look_zone: StringName, points: PackedVector3Array, seed_value: int
+	model_index: int, look_zone: StringName, points: PackedVector3Array, seed_number: int
 ) -> void:
 	zone = look_zone
-	walk_speed = 1.05 + fmod(float(seed_value) * 0.37, 0.45)
+	seed_value = seed_number
+	personality = SmallTalk.personality_for(seed_number)
+	var names := DialogueText.strings(["names"])
+	if not names.is_empty():
+		display_name = names[posmod(seed_number, names.size())]
+	walk_speed = 1.05 + fmod(float(seed_number) * 0.37, 0.45)
 	var female := model_index >= FEMALE_FROM
-	var profile := NpcOutfit.pick(zone, seed_value, female)
+	var profile := NpcOutfit.pick(zone, seed_number, female)
 	character = ModularCharacter.new()
 	character.name = "Character"
 	add_child(character)
@@ -60,7 +76,7 @@ func setup(
 		position = route[0]
 		_target = 1
 		_face_towards(route[_target])
-		_waits_left = 1 + seed_value % 2
+		_waits_left = 1 + seed_number % 2
 		_start_animation()
 
 
@@ -80,6 +96,71 @@ func set_sitting(seat: Vector3, yaw: float) -> void:
 	rotation.y = yaw
 	sit_yaw = yaw
 	_play(&"sit")
+
+
+## Stops for a talk and turns to [param face_point]. The route is kept, so
+## [method resume_route] can pick it up again. The dialogue calls both.
+func hold_for_talk(face_point: Vector3) -> void:
+	if _held:
+		return
+	_held = true
+	_held_before = mode
+	mode = Mode.PAUSE
+	_wait = 1000000.0
+	var flat := Vector3(face_point.x - position.x, 0.0, face_point.z - position.z)
+	if flat.length_squared() > 0.0001:
+		rotation.y = atan2(flat.x, flat.z)
+	_play(&"idle")
+
+
+## Goes back to the walk after a talk. The guard is one line long on purpose:
+## a person can never be left standing for good.
+func resume_route() -> void:
+	if not _held:
+		return
+	_held = false
+	mode = Mode.WALK if route.size() >= 2 and _held_before != Mode.SIT else _held_before
+	_wait = 0.0
+	if mode == Mode.WALK:
+		_play(&"walk")
+	elif mode == Mode.SIT:
+		_play(&"sit")
+	else:
+		_play(&"idle")
+
+
+## A tiny head tilt for the dialogue. The body has no smile, angry or sad
+## shape key; only `blink` exists, so the tilt is the whole expression and the
+## report says so.
+func set_expression(expression: StringName) -> void:
+	if _skeleton == null:
+		return
+	var index := CouplePose.bone_index(_skeleton, "head")
+	if index < 0:
+		return
+	match expression:
+		&"smile":
+			_head_tilt = deg_to_rad(-5.0)
+		&"angry":
+			_head_tilt = deg_to_rad(7.0)
+		&"sad":
+			_head_tilt = deg_to_rad(9.0)
+		_:
+			_head_tilt = 0.0
+	var rest := _skeleton.get_bone_rest(index).basis.get_euler()
+	_skeleton.set_bone_pose_rotation(
+		index, Quaternion(Basis.from_euler(rest + Vector3(_head_tilt, 0.0, 0.0)))
+	)
+
+
+## The world point of the head, for the portrait camera.
+func head_position() -> Vector3:
+	if _skeleton == null:
+		return global_position + Vector3.UP * 1.6
+	var index := CouplePose.bone_index(_skeleton, "head")
+	if index < 0:
+		return global_position + Vector3.UP * 1.6
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(index).origin
 
 
 func _process(delta: float) -> void:

@@ -131,9 +131,14 @@ func _probe_nearby() -> void:
 		if not near_car:
 			for node: Node in get_tree().get_nodes_in_group(&"npc"):
 				var person := node as Node3D
-				if person != null and person.global_position.distance_to(here) <= NEAR_RADIUS:
+				if (
+					person != null
+					and person.global_position.distance_to(here) <= Dialogue.NEAR_RADIUS
+				):
 					near_person = true
 					break
+			if not near_person and Dialogue.can_talk_nearby():
+				near_person = true
 	if near_car != _near_vehicle or near_person != _near_npc:
 		_near_vehicle = near_car
 		_near_npc = near_person
@@ -467,6 +472,7 @@ func _build() -> void:
 	_interact = _button("Interact", "BİN", InputActions.INTERACT, COLOR_ACTION)
 	_interact.visible = false
 	_chat = _button("Chat", "SOHBET", &"", COLOR_PANEL)
+	_chat.tapped.connect(_on_chat_tapped)
 	_chat.visible = false
 	_horn = _button("Horn", "KORNA", InputActions.HORN, COLOR_PANEL)
 	_horn.visible = false
@@ -559,3 +565,8 @@ func _on_exit_tapped() -> void:
 		if player != null and player.current_vehicle != null:
 			player.exit_vehicle()
 			return
+
+
+## The SOHBET button: the same start the interact key uses.
+func _on_chat_tapped() -> void:
+	Dialogue.try_start_nearby()

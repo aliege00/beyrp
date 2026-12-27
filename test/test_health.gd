@@ -84,10 +84,14 @@ func test_the_hud_bar_and_the_hurt_flash_follow_a_hit() -> void:
 
 
 func test_the_save_keeps_the_health() -> void:
-	assert_eq(SaveManager.SAVE_VERSION, 3, "the save format moved to 3")
+	assert_eq(SaveManager.SAVE_VERSION, 4, "the save format moved to 4")
 	var old := {"version": 2, "state": {"player": {"position": [1, 2, 3], "yaw": 0.5}}}
 	var brought := SaveManager.migrate(old)
-	assert_eq(int(brought["version"]), 3, "a version 2 save becomes 3")
+	assert_eq(
+		int(brought["version"]),
+		SaveManager.SAVE_VERSION,
+		"a version 2 save becomes the current one"
+	)
 	assert_true(
 		(brought["state"]["player"] as Dictionary).has("health"),
 		"the health field is filled in, so the load has a value"

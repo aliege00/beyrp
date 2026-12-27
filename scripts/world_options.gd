@@ -29,6 +29,21 @@ extends Resource
 @export var job_ids: Array[String] = ["issiz", "taksi", "kurye", "guvenlik"]
 ## Marital status labels.
 @export var marital_statuses: Array[String] = ["Evli", "Bekar"]
+## Spouse gender labels the creation screen shows. The ids are `female` and
+## `male`; the first one is the default and the opposite of the player.
+@export var spouse_gender_labels: Array[String] = ["Kadın", "Erkek"]
+## Spouse style labels. The ids are `sade`, `spor`, `sik` and `rahat`.
+@export var spouse_look_labels: Array[String] = ["Sade", "Spor", "Şık", "Rahat"]
+
+
+## The id of a gender label, or the first id.
+static func spouse_gender_id(label: String) -> String:
+	return "male" if label == "Erkek" else "female"
+
+
+## The label of a gender id, or the first label.
+static func spouse_gender_label(id: String) -> String:
+	return "Erkek" if id == "male" else "Kadın"
 
 
 ## True when [param id] is one of [param ids].

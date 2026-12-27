@@ -1,0 +1,205 @@
+{
+  "ui": {
+    "talk_button": "SOHBET",
+    "chat_button": "KONUŞ",
+    "skip_hint": "Dokun: atla",
+    "close": "KAPAT",
+    "heart": "♥",
+    "silent": "Konuşmuyor.",
+    "no_money": "Para yetmiyor."
+  },
+  "speakers": {
+    "player": "Sen",
+    "npc": "Komşu",
+    "spouse": "Eş"
+  },
+  "personalities": {
+    "friendly": "arkadaş canlısı",
+    "cold": "soğuk",
+    "hurried": "aceleci",
+    "elderly": "yaşlı",
+    "tourist": "turist"
+  },
+  "names": [
+    "Ahmet",
+    "Mehmet",
+    "Ayşe",
+    "Fatma",
+    "Emre",
+    "Zeynep",
+    "Murat",
+    "Elif",
+    "Hasan",
+    "Merve",
+    "Kerem",
+    "Selin"
+  ],
+  "small_talk": {
+    "openings": [
+      "Selam! Nasılsın?",
+      "Merhaba. Naber?",
+      "İyi günler. Nasıl gidiyor?",
+      "Hava bugün güzel, değil mi?"
+    ],
+    "answers": [
+      "İyi, sen?",
+      "İdare ediyoruz, sen nasılsın?",
+      "İşler yoğun, sen nasılsın?"
+    ],
+    "middle": {
+      "city": [
+        "Bu sokak akşamları çok kalabalık oluyor.",
+        "Yeni binalar bitince mahalle değişti.",
+        "Trafik yüzünden eve geç kalıyorum."
+      ],
+      "suburb": [
+        "Bahçeyle uğraşmak güzel, değil mi?",
+        "Burada akşamlar sessiz oluyor.",
+        "Komşular birbirine yardım ediyor."
+      ],
+      "forest": [
+        "Ormanın havası insanı dinlendiriyor.",
+        "Yürüyüş yolu bu saatte sakin olur.",
+        "Mantarlara dikkat et, hepsi yenmez."
+      ],
+      "beach": [
+        "Deniz bugün çok durgun.",
+        "Güneş fazla, şapka takmak lazım.",
+        "Akşam serinliği burada güzel oluyor."
+      ]
+    },
+    "closings": [
+      "İyi günler.",
+      "Görüşürüz.",
+      "Kendine iyi bak.",
+      "Hoşça kal."
+    ],
+    "personality": {
+      "cold": {
+        "openings": ["Ne var?", "Efendim?"],
+        "answers": ["İdare ediyorum.", "Fena değil."],
+        "closings": ["İyi günler.", "Hoşça kal."]
+      },
+      "hurried": {
+        "openings": ["Selam, acelem var.", "Merhaba, hızlı olalım."],
+        "answers": ["İyiyim, sen?", "İyi, iyi."],
+        "closings": ["Kaçtım ben.", "Sonra konuşuruz."]
+      },
+      "elderly": {
+        "openings": ["Selam evladım, nasılsın?", "Merhaba yavrum."],
+        "answers": ["İyiyim, sağ ol. Sen?", "Yaşlılık işte, idare ediyorum."],
+        "closings": ["Allah'a emanet ol.", "İyi günler evladım."]
+      },
+      "tourist": {
+        "openings": ["Merhaba! Buralı mısın?", "Selam, ben turistim."],
+        "answers": ["Çok güzel bir yer. Sen?", "İyiyim, teşekkürler."],
+        "closings": ["İyi tatiller!", "Görüşürüz, teşekkürler."]
+      }
+    },
+    "refusals": {
+      "cold": ["Meşgulüm.", "Şimdi olmaz."],
+      "hurried": ["Acelem var, kusura bakma.", "Sonra."],
+      "friendly": ["Kusura bakma, yetişmem lazım.", "Şimdi olmaz."],
+      "elderly": ["Kusura bakma evladım, işim var.", "Şimdi olmaz."],
+      "tourist": ["Sorry, acelem var.", "Sonra konuşuruz."]
+    },
+    "too_soon": [
+      "Az önce konuştuk ya.",
+      "Yine mi sen?",
+      "Sonra konuşalım."
+    ],
+    "themes": {
+      "weekend": "Hafta sonu ne yapacaksın?",
+      "weather": "Hava yarın da böyle olacakmış.",
+      "neighbourhood": "Mahallede yeni bir yer açıldı.",
+      "sport": "Maçı izledin mi?"
+    }
+  },
+  "spouse": {
+    "greetings": [
+      "Hoş geldin, günün nasıl geçti?",
+      "Seni gördüm, iyi oldu.",
+      "Bugün seni bekledim."
+    ],
+    "how_was_day": "Günün nasıl geçti?",
+    "money_topic": "Bu ay para biraz sıkışık.",
+    "chores_topic": "Ev işleri birikti, birlikte yapalım mı?",
+    "plan_topic": "Hafta sonu ne yapalım?",
+    "choices": {
+      "good": "İyi geçti, seni düşündüm.",
+      "tired": "Yorucuydu ama iyiyim.",
+      "money": "Para konusunu ben hallederim.",
+      "chores": "Beraber yaparız.",
+      "plan": "Denize gidelim.",
+      "wrong": "Boş ver, önemli değil."
+    },
+    "replies": {
+      "good": "Ben de seni düşündüm.",
+      "tired": "Bugün dinlen o zaman.",
+      "money": "Sağ ol, rahatladım.",
+      "chores": "Tamam, akşam yaparız.",
+      "plan": "Deniz iyi fikir.",
+      "wrong": "Yine mi böyle?"
+    },
+    "fight": [
+      "Bugün hiç halim yok.",
+      "Beni dinlemiyorsun.",
+      "Yine aynı şey oldu."
+    ],
+    "apology": "Özür dilerim, seni kırdım.",
+    "makeup": "Tamam, unutalım.",
+    "silent": "Şu an konuşmak istemiyorum.",
+    "initiative": ["Gel biraz sarılalım.", "Seni özledim."],
+    "after_bed": "Güzel bir sabah.",
+    "carry": "Beni taşıyabilir misin?",
+    "gift": "Bu ne güzel bir hediye!",
+    "actions": {
+      "talk": "Konuş",
+      "hug": "Sarıl",
+      "kiss_cheek": "Yanaktan öp",
+      "kiss_forehead": "Alnından öp",
+      "kiss_lips": "Dudaktan öp",
+      "head_pat": "Kafasını okşa",
+      "joke": "Şakalaş",
+      "gift": "Hediye ver",
+      "carry": "Kucağa al",
+      "bed": "Yatağa git",
+      "dinner": "Yemek",
+      "coffee": "Kahve",
+      "tv": "TV izle",
+      "sea": "Denize git",
+      "sofa": "Koltuk",
+      "apologize": "Özür dile",
+      "flower": "Çiçek al",
+      "close": "Kapat"
+    }
+  },
+  "graph": {
+    "id": "neighbour",
+    "start": "open",
+    "nodes": {
+      "open": {
+        "speaker": "npc",
+        "text": "Selam. Bu mahallede yenisin, değil mi?",
+        "expression": "smile",
+        "choices": [
+          { "text": "Evet, yeni taşındım.", "next": "welcome", "effect": { "love": 1 } },
+          { "text": "Yardım lazım mı?", "next": "cold" }
+        ]
+      },
+      "welcome": {
+        "speaker": "npc",
+        "text": "Hoş geldin. Market iki sokak ileride.",
+        "expression": "smile",
+        "next": "end"
+      },
+      "cold": {
+        "speaker": "npc",
+        "text": "Yok, sağ ol.",
+        "expression": "neutral",
+        "next": "end"
+      },
+      "end": { "speaker": "npc", "text": "İyi günler.", "expression": "smile" }
+    }
+  }
+}

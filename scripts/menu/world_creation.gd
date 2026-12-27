@@ -22,6 +22,8 @@ var home_option: OptionButton
 var car_option: OptionButton
 var job_option: OptionButton
 var marriage_option: OptionButton
+var spouse_gender_option: OptionButton
+var spouse_look_option: OptionButton
 var weapon_checks: Array[CheckButton] = []
 var message: Label
 
@@ -80,6 +82,8 @@ func form_values() -> Dictionary:
 		"car": _selected_text(car_option),
 		"job": _selected_text(job_option),
 		"marital_status": _selected_text(marriage_option),
+		"spouse_gender": WorldOptions.spouse_gender_id(_selected_text(spouse_gender_option)),
+		"spouse_look": _spouse_look_id(),
 	}
 
 
@@ -96,6 +100,12 @@ func create_world() -> bool:
 		return false
 	values["created_at"] = int(Time.get_unix_time_from_system())
 	values["character_profile"] = ProfileStore.for_save()
+	if str(values.get("marital_status", "")) == "Evli":
+		values["spouse_profile"] = SpouseProfile.make(
+			str(values.get("spouse_gender", "female")),
+			str(values.get("spouse_look", "sade")),
+			int(values["created_at"])
+		)
 	if not SaveManager.save_slot(SaveManager.pending_slot, values):
 		_show_message(TEXT_WRITE_FAILED)
 		return false
@@ -165,6 +175,9 @@ func _build_fields(form: VBoxContainer) -> void:
 	car_option = _add_option(form, "Araba", _options.car_ids)
 	job_option = _add_option(form, "Meslek", _options.job_ids)
 	marriage_option = _add_option(form, "Evli mi", _options.marital_statuses)
+	spouse_gender_option = _add_option(form, "Eş cinsiyeti", _options.spouse_gender_labels)
+	spouse_gender_option.selected = _default_spouse_gender()
+	spouse_look_option = _add_option(form, "Eş görünümü", _options.spouse_look_labels)
 
 
 func _add_weapon_row(form: VBoxContainer) -> void:
@@ -213,6 +226,25 @@ func _selected_text(option: OptionButton) -> String:
 	if option == null or option.selected < 0:
 		return ""
 	return option.get_item_text(option.selected)
+
+
+## The spouse gender of the player's opposite by default, as the owner asked.
+func _default_spouse_gender() -> int:
+	var player_gender := str(ProfileStore.profile.get("gender", "male"))
+	var wanted := WorldOptions.spouse_gender_label(SpouseProfile.opposite(player_gender))
+	for index: int in range(_options.spouse_gender_labels.size()):
+		if _options.spouse_gender_labels[index] == wanted:
+			return index
+	return 0
+
+
+## The style id of the picked style label.
+func _spouse_look_id() -> String:
+	if spouse_look_option == null or spouse_look_option.selected < 0:
+		return SpouseProfile.LOOKS[0]
+	return SpouseProfile.LOOKS[clampi(
+		spouse_look_option.selected, 0, SpouseProfile.LOOKS.size() - 1
+	)]
 
 
 func _checked_weapons() -> Array[String]:

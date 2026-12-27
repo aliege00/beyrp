@@ -24,6 +24,7 @@ ProfileStore="*res://scripts/profile_store.gd"
 GameSession="*res://scripts/game_session.gd"
 SceneTransition="*res://scripts/scene_transition.gd"
 Diagnostics="*res://scripts/diagnostics.gd"
+Dialogue="*res://scripts/dialogue/dialogue_manager.gd"
 
 [display]
 

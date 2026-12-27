@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world.tscn" id="1_world"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle.tscn" id="2_vehicle"]
@@ -14,6 +14,8 @@
 [ext_resource type="Script" path="res://scripts/world/game_boot.gd" id="12_boot"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="13_pause"]
 [ext_resource type="Script" path="res://scripts/ui/touch_debug_overlay.gd" id="14_touchdebug"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_ui.tscn" id="15_dialogue"]
+[ext_resource type="Script" path="res://scripts/relationship/spouse_controller.gd" id="16_spouse"]
 
 [node name="Main" type="Node3D"]
 
@@ -32,6 +34,11 @@ tuning = ExtResource("10_camera_tuning")
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 fov = 56.0
 far = 900.0
+
+[node name="DialogueUI" parent="." instance=ExtResource("15_dialogue")]
+
+[node name="SpouseController" type="Node" parent="."]
+script = ExtResource("16_spouse")
 
 [node name="TouchControls" parent="." instance=ExtResource("5_touch")]
 

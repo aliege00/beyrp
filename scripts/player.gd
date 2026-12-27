@@ -9,6 +9,9 @@ signal vehicle_exited(vehicle: RaycastVehicle)
 ## The player tried to leave a car that is still too fast.
 signal exit_blocked(speed_ms: float)
 
+## Part of the walk speed that is left while the player carries the spouse.
+const CARRY_SPEED_SCALE: float = 0.55
+
 ## Walk and sprint speeds, the walk and run accelerations, deceleration and
 ## the two turn rates. Nothing else in the game reads these numbers.
 @export var tuning: CharacterTuning = preload("res://resources/character_tuning.tres")
@@ -25,6 +28,10 @@ signal exit_blocked(speed_ms: float)
 
 ## The car the player is in, or null on foot.
 var current_vehicle: RaycastVehicle
+## True while a talk, a menu or a cut sets the player still.
+var movement_locked: bool = false
+## True while the player carries the spouse. The wall still blocks both.
+var carrying: bool = false
 ## Hit points. The HUD and the boot read this node.
 var health: HealthComponent
 ## Counts down after the feet leave the ground, so a late jump still counts.
@@ -86,6 +93,9 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 
 
 func _physics_process(delta: float) -> void:
+	if movement_locked:
+		velocity = Vector3.ZERO
+		return
 	_handle_interact()
 	if current_vehicle != null:
 		return
@@ -107,6 +117,8 @@ func _physics_process(delta: float) -> void:
 	var target_speed := swim_speed if swimming else tuning.walk_speed
 	if not swimming and sprinting:
 		target_speed = tuning.sprint_speed
+	if carrying:
+		target_speed *= CARRY_SPEED_SCALE
 	var target := move * target_speed
 	var rate := tuning.deceleration
 	if move.length_squared() > 0.01:
@@ -142,7 +154,7 @@ func _apply_jump(delta: float, swimming: bool) -> void:
 		_jump_buffer = tuning.jump_buffer
 	else:
 		_jump_buffer = maxf(_jump_buffer - delta, 0.0)
-	if swimming or _jump_buffer <= 0.0 or _coyote <= 0.0:
+	if swimming or carrying or _jump_buffer <= 0.0 or _coyote <= 0.0:
 		return
 	# v = sqrt(2 * g * h) reaches exactly jump_height, whatever the gravity is.
 	velocity.y = sqrt(2.0 * tuning.gravity * tuning.jump_height)
@@ -158,8 +170,10 @@ func _handle_interact() -> void:
 		return
 	if current_vehicle != null:
 		exit_vehicle()
-	else:
-		enter_nearest_vehicle()
+	elif carrying:
+		return
+	elif not enter_nearest_vehicle():
+		Dialogue.try_start_nearby()
 
 
 ## Enters the closest car inside [member enter_radius_m]. Returns true on success.
@@ -172,7 +186,7 @@ func enter_nearest_vehicle() -> bool:
 
 
 func enter_vehicle(vehicle: RaycastVehicle) -> void:
-	if current_vehicle != null or vehicle == null:
+	if current_vehicle != null or vehicle == null or carrying:
 		return
 	current_vehicle = vehicle
 	vehicle.set_driver(self)

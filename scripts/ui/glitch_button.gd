@@ -35,7 +35,8 @@ var _strong: bool = false
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(440.0, 96.0)
+	if custom_minimum_size == Vector2.ZERO:
+		custom_minimum_size = Vector2(440.0, 96.0)
 	focus_mode = Control.FOCUS_ALL
 	flat = true
 	for style: String in ["normal", "hover", "pressed", "focus", "disabled"]:

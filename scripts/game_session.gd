@@ -51,6 +51,15 @@ var profile: Dictionary = {}
 var money: int = 0
 ## Clock in game minutes since midnight, 0..1440.
 var clock_minutes: float = START_CLOCK_MINUTES
+## Day counter, 1 on the first day. The spouse cap and the fights use it.
+var day: int = 1
+## The marriage of the running world. A single world keeps the default and
+## never reads it.
+var relationship: Relationship = Relationship.new()
+## The look of the spouse, built at world creation and saved with the world.
+var spouse_profile: Dictionary = {}
+## Where the spouse stands. Zero means "the home spawn".
+var spouse_position: Vector3 = Vector3.ZERO
 ## Police level chosen at world creation. The wanted system reads it later.
 var max_wanted: int = 0
 ## Where the player starts, before the world is ready.
@@ -80,7 +89,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
+	var previous := clock_minutes
 	clock_minutes = fposmod(clock_minutes + delta * CLOCK_MINUTES_PER_SECOND, 1440.0)
+	if clock_minutes < previous:
+		day += 1
 	_autosave += delta
 	if _autosave >= AUTOSAVE_SECONDS:
 		_autosave = 0.0
@@ -109,6 +121,8 @@ func start_from_slot(index: int) -> bool:
 		"car": str(loaded.get("car", "sedan")),
 		"job": str(loaded.get("job", "issiz")),
 		"marital_status": str(loaded.get("marital_status", "Bekar")),
+		"spouse_gender": str(loaded.get("spouse_gender", "female")),
+		"spouse_look": str(loaded.get("spouse_look", "sade")),
 	}
 	profile = ProfileStore.from_save(loaded)
 	max_wanted = clampi(int(world_settings["police_level"]), 0, 5)
@@ -123,6 +137,14 @@ func start_from_slot(index: int) -> bool:
 	inside_vehicle = false
 	_read_state(loaded)
 	clock_minutes = clampf(float(loaded.get("clock_minutes", START_CLOCK_MINUTES)), 0.0, 1439.0)
+	day = maxi(1, int(loaded.get("day", 1)))
+	relationship = Relationship.from_dict(loaded.get("relationship", {}))
+	spouse_profile = (
+		(loaded["spouse_profile"] as Dictionary).duplicate(true)
+		if loaded.get("spouse_profile") is Dictionary
+		else {}
+	)
+	spouse_position = _unpack(loaded.get("spouse_position", []), Vector3.ZERO)
 	active = true
 	last_error = ""
 	_autosave = 0.0
@@ -146,6 +168,8 @@ func begin_dev_session() -> void:
 		"car": "sedan",
 		"job": "issiz",
 		"marital_status": "Bekar",
+		"spouse_gender": "female",
+		"spouse_look": "sade",
 	}
 	profile = (
 		ProfileStore.profile if not ProfileStore.profile.is_empty() else ProfileStore.defaults()
@@ -161,6 +185,10 @@ func begin_dev_session() -> void:
 	vehicle_damage = 0.0
 	inside_vehicle = false
 	clock_minutes = START_CLOCK_MINUTES
+	day = 1
+	relationship = Relationship.new()
+	spouse_profile = {}
+	spouse_position = Vector3.ZERO
 	active = true
 	last_error = ""
 	_autosave = 0.0
@@ -178,6 +206,10 @@ func stop() -> void:
 	money = 0
 	max_wanted = 0
 	clock_minutes = START_CLOCK_MINUTES
+	day = 1
+	relationship = Relationship.new()
+	spouse_profile = {}
+	spouse_position = Vector3.ZERO
 	spawn_position = Vector3.ZERO
 	spawn_from_world = false
 	vehicle_id = ""
@@ -192,6 +224,22 @@ func stop() -> void:
 ## The home entry of the running world, or null.
 func home() -> HomeDefinition:
 	return STARTS.home_for(str(world_settings.get("home", "")))
+
+
+## The spouse gender id, `male` or `female`.
+func spouse_gender() -> String:
+	var value := str(world_settings.get("spouse_gender", "female"))
+	return value if value == "male" or value == "female" else "female"
+
+
+## The spouse style id, one of `sade`, `spor`, `sik`, `rahat`.
+func spouse_look() -> String:
+	return str(world_settings.get("spouse_look", "sade"))
+
+
+## True when the running world was created as married.
+func is_married() -> bool:
+	return str(world_settings.get("marital_status", "Bekar")) == "Evli"
 
 
 ## The difficulty entry of the running world, or null.
@@ -246,9 +294,16 @@ func save(announce: bool = true) -> bool:
 		if announce:
 			last_error = "Bu dünya bir slota bağlı değil."
 		return false
+	var spouse_controller := get_tree().get_first_node_in_group(&"spouse_controller")
+	if spouse_controller != null and spouse_controller.has_method("sync_session"):
+		spouse_controller.call("sync_session")
 	_capture_state()
 	record["money"] = money
 	record["clock_minutes"] = int(clock_minutes)
+	record["day"] = day
+	record["relationship"] = relationship.to_dict()
+	record["spouse_profile"] = spouse_profile.duplicate(true)
+	record["spouse_position"] = _pack(spouse_position)
 	if not SaveManager.save_slot(slot, record):
 		last_error = "Kayıt yazılamadı."
 		_log("save", "failed on slot %d" % (slot + 1))
