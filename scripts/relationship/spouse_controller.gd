@@ -17,7 +17,8 @@ const GIFT_COST: int = 25
 const FLOWER_COST: int = 30
 const INITIATIVE_CHECK_SECONDS: float = 20.0
 ## How high the carried body is lifted, so the player's arms are under it.
-const CARRY_LIFT: float = 0.25
+## It is measured with the contact sheet in `docs/renders/couple/carry.png`.
+const CARRY_LIFT: float = 0.16
 ## How long a two-person pose is held before both bodies go back to idle.
 const POSE_SECONDS: float = 1.6
 const TV_SHADER := preload("res://assets/shaders/tv_screen.gdshader")
@@ -445,7 +446,9 @@ func _keep_carry_position() -> void:
 	var forward := -player.global_transform.basis.z.normalized()
 	var point := player.global_position + forward * CouplePose.spacing("carry")
 	point.y = player.global_position.y + CARRY_LIFT
-	spouse.teleport(point, player.rotation.y + PI)
+	# The carried body lies on its back with the head toward the player, so it
+	# looks the same way as the player. `+ PI` would lay it face down.
+	spouse.teleport(point, player.rotation.y)
 
 
 ## The bed fade, without a yield: the menu returns at once and the screen
@@ -486,7 +489,7 @@ func _play_place_scene(action: String) -> void:
 
 func _pose_both(pose: String) -> void:
 	if spouse != null and spouse.character != null and spouse.character.skeleton != null:
-		CouplePose.apply(spouse.character.skeleton, pose, 1.0)
+		CouplePose.apply_partner(spouse.character.skeleton, pose, 1.0)
 	var skeleton := player_skeleton()
 	if skeleton != null:
 		CouplePose.apply(skeleton, pose, 1.0)

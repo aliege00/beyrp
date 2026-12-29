@@ -82,11 +82,13 @@ const POSES: Dictionary = {
 	},
 	"carry":
 	{
-		"upperarm_l": Vector3(15.0, 0.0, -55.0),
-		"upperarm_r": Vector3(15.0, 0.0, 55.0),
-		"lowerarm_l": Vector3(70.0, 0.0, 0.0),
-		"lowerarm_r": Vector3(70.0, 0.0, 0.0),
-		"spine_03": Vector3(4.0, 0.0, 0.0),
+		# The player's half of the bridal carry: both arms are under the partner's
+		# back and hips, with a short lean back against the weight.
+		"upperarm_l": Vector3(-6.0, 0.0, -62.0),
+		"upperarm_r": Vector3(0.0, 0.0, 57.0),
+		"lowerarm_l": Vector3(88.0, 0.0, 0.0),
+		"lowerarm_r": Vector3(82.0, 0.0, 0.0),
+		"spine_02": Vector3(-6.0, 0.0, 0.0),
 	},
 	"eat":
 	{
@@ -101,6 +103,28 @@ const POSES: Dictionary = {
 		"head": Vector3(-4.0, 0.0, 0.0),
 	},
 }
+## The poses the second person plays for a couple pose, when its own body does
+## not play [constant POSES]. The carry is the one pose where the two bodies do
+## different things: the partner lies horizontal in the arms.
+const PARTNER_POSES: Dictionary = {
+	"carry":
+	{
+		# Lying on the back, head toward the player, arms round the player's
+		# neck. The partner looks the same way as the player and tips back, so
+		# the face stays up; `+ PI` in the old carry turned the back up instead.
+		"pelvis": Vector3(-80.0, 0.0, 0.0),
+		"thigh_l": Vector3(-15.0, 0.0, -12.0),
+		"thigh_r": Vector3(-15.0, 0.0, 12.0),
+		"calf_l": Vector3(-55.0, 0.0, 0.0),
+		"calf_r": Vector3(-55.0, 0.0, 0.0),
+		"upperarm_l": Vector3(95.0, 0.0, -45.0),
+		"upperarm_r": Vector3(95.0, 0.0, 45.0),
+		"lowerarm_l": Vector3(80.0, 0.0, 0.0),
+		"lowerarm_r": Vector3(80.0, 0.0, 0.0),
+		"neck_01": Vector3(-6.0, 0.0, 0.0),
+		"head": Vector3(-8.0, 20.0, 8.0),
+	},
+}
 ## Where the second person stands for each pose, in metres in front of the first.
 const PLACEMENT: Dictionary = {
 	"hug": 0.48,
@@ -109,7 +133,7 @@ const PLACEMENT: Dictionary = {
 	"kiss_lips": 0.41,
 	"head_pat": 0.40,
 	"joke": 0.62,
-	"carry": 0.35,
+	"carry": 0.55,
 }
 ## Candidate bone names per logical bone, in Godot's Skeleton3D.
 const BONES: Dictionary = {
@@ -118,8 +142,13 @@ const BONES: Dictionary = {
 	"clavicle_r": ["clavicle_r", "DEF-shoulder.R"],
 	"lowerarm_l": ["lowerarm_l", "DEF-forearm.L"],
 	"lowerarm_r": ["lowerarm_r", "DEF-forearm.R"],
+	"pelvis": ["pelvis", "DEF-spine"],
 	"head": ["head", "DEF-head"],
 	"neck_01": ["neck_01", "DEF-neck"],
+	"thigh_l": ["thigh_l", "DEF-thigh.L"],
+	"thigh_r": ["thigh_r", "DEF-thigh.R"],
+	"calf_l": ["calf_l", "DEF-shin.L"],
+	"calf_r": ["calf_r", "DEF-shin.R"],
 	"spine_02": ["spine_02", "DEF-spine.002"],
 	"spine_03": ["spine_03", "DEF-spine.003"],
 }
@@ -142,7 +171,21 @@ static func bone_index(skeleton: Skeleton3D, logical: String) -> int:
 static func apply(skeleton: Skeleton3D, pose: String, weight: float) -> void:
 	if skeleton == null or not POSES.has(pose):
 		return
-	var values: Dictionary = POSES[pose]
+	_set_bones(skeleton, POSES[pose], weight)
+
+
+## Applies the second person's half of [param pose]. Most poses are the same for
+## both bodies; the carry is not, so it has its own entry.
+static func apply_partner(skeleton: Skeleton3D, pose: String, weight: float) -> void:
+	if skeleton == null:
+		return
+	if PARTNER_POSES.has(pose):
+		_set_bones(skeleton, PARTNER_POSES[pose], weight)
+		return
+	apply(skeleton, pose, weight)
+
+
+static func _set_bones(skeleton: Skeleton3D, values: Dictionary, weight: float) -> void:
 	for logical: String in values.keys():
 		var index := bone_index(skeleton, logical)
 		if index < 0:
@@ -155,10 +198,14 @@ static func apply(skeleton: Skeleton3D, pose: String, weight: float) -> void:
 		skeleton.set_bone_pose_rotation(index, Quaternion(basis))
 
 
-## Clears every pose this class can write.
+## Clears every pose this class can write, both halves.
 static func clear(skeleton: Skeleton3D) -> void:
+	if skeleton == null:
+		return
 	for pose: String in POSES.keys():
-		apply(skeleton, pose, 0.0)
+		_set_bones(skeleton, POSES[pose], 0.0)
+	for pose: String in PARTNER_POSES.keys():
+		_set_bones(skeleton, PARTNER_POSES[pose], 0.0)
 
 
 ## Distance the two people stand apart for [param pose].

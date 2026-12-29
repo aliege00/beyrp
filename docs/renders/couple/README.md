@@ -12,7 +12,7 @@ samples, 440 × 557 px per frame (1760 × 638 px per sheet).
 | `kiss_lips.png` | lip kiss, heads level |
 | `head_pat.png` | the left hand raised to the partner's head |
 | `joke.png` | both hands up between the two, a short laugh |
-| `carry.png` | the partner lifted in front of the player |
+| `carry.png` | the partner carried flat on her back, head at the player's chest, arms round the neck |
 
 The frames are the four weights of one pose: 25 %, 50 %, 75 % and 100 % of the
 blend the game plays over 1.6 s. The bare frames stay in `frames/<pose>/1..4.png`.
@@ -34,12 +34,16 @@ done
 python3 tools/blender/contact_sheet.py docs/renders/couple
 ```
 
-`render_couple.py` reads `POSES` and `PLACEMENT` out of the GDScript file, so a
-sheet cannot show numbers the game no longer has. It builds the two bodies from
-the wardrobe files (`body_male_normal_game` + head + hair + tee + pants + shoes,
-and the female set), puts the partner at the pose's distance in front, and turns
+`render_couple.py` reads `POSES`, `PARTNER_POSES` and `PLACEMENT` out of the
+GDScript file, so a sheet cannot show numbers the game no longer has. It builds
+the two bodies from the wardrobe files (`body_male_normal_game` + head + hair +
+tee + pants + shoes, and the female set), puts the partner at the pose's
+distance in front, and turns
 both people through the same bone code the game uses. `--set="bone:x,y,z;..."`
 tests a candidate pose without editing the game, and prints its measurements.
+`--set_partner` does the same for the second body's own pose, and `--spacing=`
+and `--lift=` try a new stand distance and carry lift before the game file is
+touched.
 
 ## The numbers, at 100 % of the blend
 
@@ -49,7 +53,9 @@ that cut the other head — it must be 0; `hand L/R` is the player's palm distan
 to the partner's surface (a negative number means the palm is inside the body);
 `bones` is the closest pair of bones between the two skeletons; `triangles`
 counts the triangles of the two bodies that intersect (hands and chests in an
-embrace always meet).
+embrace always meet). `head to shoulder` (the carry only) is the partner's head
+bone to the player's left shoulder joint, 0.20 m there: the head sits at the
+player's chest, just under the shoulder, not on the top of the arm.
 
 | Pose | face gap | head centres | head overlap | hand L | hand R | bones | triangles |
 |---|---|---|---|---|---|---|---|
@@ -59,7 +65,7 @@ embrace always meet).
 | kiss_lips | 0.039 | 0.269 | 0 | 0.003 | 0.003 | 0.013 (upperarm_l / thumb_01_r) | 1397 |
 | head_pat | 0.016 | 0.240 | 0 | 0.298 | −0.004 | 0.007 (thumb_02_r / head) | 1231 |
 | joke | 0.378 | 0.604 | 0 | 0.035 | 0.035 | 0.023 (ring_01_r / lowerarm_l) | 135 |
-| carry | 0.122 | 0.372 | 0 | −0.009 | −0.009 | 0.058 (pinky_01_r / thigh_l) | 820 |
+| carry | 0.037 | 0.308 | 0 | 0.045 | 0.051 | 0.003 (spine_03 / neck_01) | 3222 |
 
 What the numbers say:
 
@@ -80,9 +86,15 @@ What the numbers say:
   closer pair is the patting thumb to the partner's head bone (0.7 cm), which is
   the pat itself. No arm bone crosses the other body: the closest arm pair is
   1.9 cm, at the elbows of the hug, which is the arms meeting.
-- **Triangles.** 135 to 1515 triangles of the two bodies intersect. That is the
-  chest and the palms in an embrace, not a head. The joke, with the two people
-  0.62 m apart, is the cleanest at 135.
+- **Triangles.** 135 to 3222 triangles of the two bodies intersect. That is the
+  chest and the palms in an embrace, and in the carry the arms under the body,
+  not a head. The joke, with the two people 0.62 m apart, is the cleanest at
+  135.
+- **The carry.** The partner lies on her back: the pelvis is pitched 80° back,
+  the body is level at the player's chest, the face looks up and the arms are
+  round the player's neck. The closest bone pair is her neck to the player's
+  upper spine at 3 mm, which is the head resting against the chest. The face gap
+  to the player's chin is 3.7 cm and the heads do not meet.
 
 ## What these sheets do not show
 
@@ -96,9 +108,10 @@ What the numbers say:
   shoulder first, which brings the palm from 5.5 cm away to touching the hair,
   but the fingers stay flat over the top; a real pat in the middle of the crown
   needs an animated clip.
-- **The carry is a lift, not a bridal carry.** The partner rises 0.25 m and stays
-  upright inside the player's arms. Lying in the arms needs a pitched body and a
-  hand under the knees; that is not in this pose yet.
+- **The carry has no hand under the knees.** The arms hold the back and the
+  hips, 4.5 and 5.1 cm from the body, because the knees are out of the player's
+  reach at this stand distance. A real one-arm-under-the-knees carry needs the
+  body closer and a clip; the current one reads as a carriage hold.
 - **The clothes are a stand-in.** The wardrobe files were made for the athletic
   body, and the render bodies are the normal build, so the tee shows small
   patches of body. That is a render artefact of mixing two wardrobe files, not a
@@ -120,7 +133,7 @@ partner stands at −y):
 | kiss_lips | (0.129, −0.398, 0.998) | (−0.129, −0.398, 0.998) |
 | head_pat | (0.454, −0.228, 0.839) | (0.020, −0.396, 1.526) |
 | joke | (0.147, −0.381, 1.254) | (−0.147, −0.381, 1.254) |
-| carry | (0.139, −0.361, 1.189) | (−0.139, −0.361, 1.189) |
+| carry | (0.129, −0.248, 1.220) | (−0.133, −0.272, 1.220) |
 
 The full JSON of every pose, with the partner's hands too and the crown height
 of both heads (`crown_z`), is printed on the `MEASURE` line of the render:

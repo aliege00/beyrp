@@ -73,10 +73,15 @@ BONES = {
     "spine_03": ["spine_03", "DEF-spine.003"],
     "hand_l": ["hand_l", "DEF-hand.L"],
     "hand_r": ["hand_r", "DEF-hand.R"],
+    "pelvis": ["pelvis", "DEF-spine"],
+    "thigh_l": ["thigh_l", "DEF-thigh.L"],
+    "thigh_r": ["thigh_r", "DEF-thigh.R"],
+    "calf_l": ["calf_l", "DEF-shin.L"],
+    "calf_r": ["calf_r", "DEF-shin.R"],
 }
 # The carry: the game keeps the partner `spacing("carry")` in front of the
 # player and lifts the body by CARRY_LIFT (spouse_controller.gd).
-CARRY_UP = 0.25
+CARRY_UP = 0.16
 # Faces this close to their own head bone are the face, so an overlap between two
 # of them is one head inside the other.
 HEAD_RADIUS = 0.13
@@ -91,7 +96,8 @@ def parse_args():
     argv = sys.argv
     argv = argv[argv.index("--") + 1 :] if "--" in argv else []
     options = {"pose": "hug", "out": "docs/renders/couple/frames", "size": "440",
-               "samples": "16", "only_final": "0", "set": "", "no_render": "0"}
+               "samples": "16", "only_final": "0", "set": "", "no_render": "0",
+               "set_partner": "", "spacing": "", "lift": ""}
     for item in argv:
         key, _, value = item.lstrip("-").partition("=")
         if key in options:
@@ -100,7 +106,8 @@ def parse_args():
     if not os.path.isabs(out_dir):
         out_dir = os.path.join(REPO, out_dir)
     return (options["pose"], out_dir, int(options["size"]), int(options["samples"]),
-            options["only_final"] == "1", options["set"], options["no_render"] == "1")
+            options["only_final"] == "1", options["set"], options["no_render"] == "1",
+            options["set_partner"], options["spacing"], options["lift"])
 
 
 def parse_poses():
@@ -120,9 +127,20 @@ def parse_poses():
     spacing = {}
     for match in re.finditer(r'"(\w+)":\s*([\d.]+)', block):
         spacing[match.group(1)] = float(match.group(2))
+    # PARTNER_POSES: whole poses only the second person plays (the carry).
+    partner_poses = {}
+    marker = "const PARTNER_POSES"
+    if marker in text:
+        start = text.index(marker)
+        block = text[start : text.index("\n}\n", start)]
+        for match in re.finditer(r'"(\w+)":\s*\{(.*?)\n\t\}', block, re.S):
+            bones = {}
+            for bone in re.finditer(r'"(\w+)":\s*Vector3\(([^)]*)\)', match.group(2)):
+                bones[bone.group(1)] = [float(part) for part in bone.group(2).split(",")]
+            partner_poses[match.group(1)] = bones
     if not poses or not spacing:
         raise SystemExit("render_couple.py: could not read the poses from couple_pose.gd")
-    return poses, spacing
+    return poses, partner_poses, spacing
 
 
 def reset():
@@ -262,11 +280,14 @@ def place(player, partner, pose, spacing):
         partner.location.z = CARRY_UP
     else:
         partner.location = Vector((forward.x, forward.y, 0.0)) * spacing
-    partner.rotation_euler = (0.0, 0.0, math.pi)
+    # A bridal carry lays the partner back with the head on the player's
+    # shoulder, so the body looks the same way as the player and tips backwards;
+    # the other poses turn the partner round to face the player.
+    partner.rotation_euler = (0.0, 0.0, 0.0 if pose == "carry" else math.pi)
     update()
 
 
-def studio(size, samples, focus_z, radius):
+def studio(size, samples, focus_z, radius, focus_y=0.0):
     world = bpy.data.worlds.new("Studio")
     world.use_nodes = True
     background = world.node_tree.nodes["Background"]
@@ -285,7 +306,7 @@ def studio(size, samples, focus_z, radius):
         light = bpy.data.objects.new(name, data)
         light.location = location
         bpy.context.scene.collection.objects.link(light)
-        direction = Vector((0.0, 0.0, focus_z)) - light.location
+        direction = Vector((0.0, focus_y, focus_z)) - light.location
         light.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
     camera_data = bpy.data.cameras.new("Camera")
@@ -295,7 +316,7 @@ def studio(size, samples, focus_z, radius):
     # A near side view: the two people stand along the Y axis, so a camera along
     # X shows both bodies apart, the hands between them and the face gap.
     camera.location = (radius * 0.95, -radius * 0.3, focus_z + radius * 0.2)
-    direction = Vector((0.0, 0.0, focus_z)) - camera.location
+    direction = Vector((0.0, focus_y, focus_z)) - camera.location
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.camera = camera
 
@@ -465,6 +486,14 @@ def measure(pose, player, partner, player_roles, partner_roles):
             own_b = (partner_centroids[index_b] - centres[1]).length < HEAD_RADIUS
             if own_a and own_b:
                 head_overlap += 1
+    # Where the partner's head is against the player's shoulder, for the carry.
+    head_to_shoulder = None
+    partner_head_bone = pose_bone(partner, "head")
+    player_shoulder = pose_bone(player, "upperarm_l")
+    if partner_head_bone is not None and player_shoulder is not None:
+        head_point = partner.matrix_world @ partner_head_bone.head
+        shoulder_point = player.matrix_world @ player_shoulder.head
+        head_to_shoulder = round((head_point - shoulder_point).length, 3)
     # The crown of each head, so a pat can be checked against the place it should
     # land: the hand must end up near the top, not beside the ear.
     crowns = []
@@ -473,6 +502,7 @@ def measure(pose, player, partner, player_roles, partner_roles):
     return {
         "pose": pose,
         "crown_z": crowns,
+        "head_to_shoulder": head_to_shoulder,
         "face_gap": None if face_gap is None else round(face_gap, 3),
         "face_centres": round((centres[0] - centres[1]).length, 3) if len(centres) == 2 else None,
         "head_overlap": head_overlap,
@@ -484,17 +514,32 @@ def measure(pose, player, partner, player_roles, partner_roles):
 
 
 def main():
-    pose_name, out_dir, size, samples, only_final, override, no_render = parse_args()
-    poses, spacing = parse_poses()
+    (pose_name, out_dir, size, samples, only_final, override, no_render, partner_override,
+     spacing_override, lift_override) = parse_args()
+    poses, partner_poses, spacing = parse_poses()
+    if spacing_override:
+        spacing[pose_name] = float(spacing_override)
+    if lift_override:
+        global CARRY_UP
+        CARRY_UP = float(lift_override)
     if pose_name not in poses:
         raise SystemExit("render_couple.py: no pose named " + pose_name)
-    pose = poses[pose_name]
+    pose = dict(poses[pose_name])
+    partner_pose = dict(poses[pose_name])
+    partner_pose.update(partner_poses.get(pose_name, {}))
     # `--set="upperarm_r:105,0,-5;lowerarm_r:15,0,0"` tests a candidate without
     # editing the game file, so a pose can be tuned against its measurements.
+    # `--set_partner` does the same for the second body's own pose.
     if override:
         for item in override.split(";"):
             bone, _, degrees = item.partition(":")
             pose[bone] = [float(part) for part in degrees.split(",")]
+            if pose_name not in partner_poses:
+                partner_pose[bone] = pose[bone]
+    if partner_override:
+        for item in partner_override.split(";"):
+            bone, _, degrees = item.partition(":")
+            partner_pose[bone] = [float(part) for part in degrees.split(",")]
 
     reset()
     player, player_roles = import_parts(PLAYER_PARTS)
@@ -504,11 +549,17 @@ def main():
     clear_pose(player)
     clear_pose(partner)
 
-    # The carry lifts the partner above the player's head, so that pose needs a
-    # wider frame; the joke keeps the two people further apart.
+    # The carry lays the partner horizontal in front of the player, so that pose
+    # needs a wider frame that looks a little down the body; the joke keeps the
+    # two people further apart on the same line.
     radius = 3.1 if pose_name == "carry" else 2.5
-    focus = 1.75 * 0.72 if pose_name == "carry" else 1.75 * 0.62
-    scene = studio(size, samples, focus, radius)
+    focus = 1.75 * 0.62
+    focus_y = 0.0
+    if pose_name == "carry":
+        radius = 4.1
+        focus = 1.15
+        focus_y = -0.35
+    scene = studio(size, samples, focus, radius, focus_y)
     os.makedirs(out_dir, exist_ok=True)
 
     for index, weight in enumerate(WEIGHTS):
@@ -517,7 +568,7 @@ def main():
         clear_pose(player)
         clear_pose(partner)
         apply_pose(player, pose, weight)
-        apply_pose(partner, pose, weight)
+        apply_pose(partner, partner_pose, weight)
         if no_render:
             continue
         scene.render.filepath = os.path.join(out_dir, "%d.png" % (index + 1))
@@ -527,7 +578,7 @@ def main():
     clear_pose(player)
     clear_pose(partner)
     apply_pose(player, pose, 1.0)
-    apply_pose(partner, pose, 1.0)
+    apply_pose(partner, partner_pose, 1.0)
     print("MEASURE " + json.dumps(measure(pose_name, player, partner, player_roles,
                                          partner_roles)))
 

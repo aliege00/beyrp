@@ -137,7 +137,10 @@ street person talks once more. A stable id per person is still to do.
   was (often 2.5 m away), and only one body played the pose. Now both play it
   at the pose's own stand distance, and the spouse steps back afterwards.
 - The carry lifted the spouse by 1.1 m, so the body floated above the player's
-  head. It is 0.25 m now, inside the arms.
+  head. It is a real bridal carry now: the partner lies on her back, level with
+  the player's chest, the head against the chest under the shoulder and the arms
+  round the player's neck. The lift is 0.16 m and the stand distance 0.55 m,
+  both measured on `docs/renders/couple/carry.png`.
 - The dialogue bookkeeping was never written to the save. `GameSession.save`
   writes it and the load reads it back (save version 5).
 - The talk count was keyed by the Godot instance id, which is new on every
@@ -171,7 +174,8 @@ Not checked:
   stand distances were 20 to 35 cm too large, the cheek, forehead and lip kiss
   all played one pose, and the carry lifted the body 1.1 m. All three are fixed
   and measured. The limits that remain (fingers still, the head pat reaching the
-  side of the head, the carry being a lift) are in that folder's README.
+  side of the head, no hand under the knees in the carry) are in that folder's
+  README.
 - The spouse sits and lies on points placed from the home floor plan, not on a
   named mesh: the baked house interior has no furniture nodes. On a real run the
   seat point may need a small offset per home.
