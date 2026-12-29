@@ -10,6 +10,11 @@ bone that goes through the other body without opening the game.
     blender -b --python tools/blender/render_couple.py -- \
         --pose=hug --out=docs/renders/couple/frames/hug
 
+The `--sway=1` mode renders the carry on a walk instead: `--frames` frames of
+one walk cycle, with the sway the spouse controller adds (side shift, bob, lean)
+and a plain leg swing on the player. The leg swing is a proxy, not the game's
+clip; the sway numbers come from the GDScript, not from a second copy here.
+
 The measurements are printed as JSON on the line that starts with MEASURE, so a
 caller can collect them for the report:
 
@@ -43,6 +48,7 @@ from mathutils.kdtree import KDTree
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 POSE_FILE = os.path.join(REPO, "scripts/relationship/couple_pose.gd")
+SWAY_FILE = os.path.join(REPO, "scripts/relationship/spouse_controller.gd")
 WARDROBE = "assets/characters/wardrobe/%s.glb"
 # One character is its body plus the parts that hang on the same rig. Every file
 # carries its own copy of the skeleton with the same bone names, so the meshes
@@ -97,7 +103,8 @@ def parse_args():
     argv = argv[argv.index("--") + 1 :] if "--" in argv else []
     options = {"pose": "hug", "out": "docs/renders/couple/frames", "size": "440",
                "samples": "16", "only_final": "0", "set": "", "no_render": "0",
-               "set_partner": "", "spacing": "", "lift": ""}
+               "set_partner": "", "spacing": "", "lift": "", "sway": "0",
+               "frames": "24", "walk": "1"}
     for item in argv:
         key, _, value = item.lstrip("-").partition("=")
         if key in options:
@@ -107,7 +114,8 @@ def parse_args():
         out_dir = os.path.join(REPO, out_dir)
     return (options["pose"], out_dir, int(options["size"]), int(options["samples"]),
             options["only_final"] == "1", options["set"], options["no_render"] == "1",
-            options["set_partner"], options["spacing"], options["lift"])
+            options["set_partner"], options["spacing"], options["lift"],
+            options["sway"] == "1", int(options["frames"]), options["walk"] == "1")
 
 
 def parse_poses():
@@ -141,6 +149,21 @@ def parse_poses():
     if not poses or not spacing:
         raise SystemExit("render_couple.py: could not read the poses from couple_pose.gd")
     return poses, partner_poses, spacing
+
+
+def parse_sway():
+    """Reads the walking sway out of the spouse controller, so the frames and
+    the game cannot drift apart."""
+    with open(SWAY_FILE, "r", encoding="utf-8") as handle:
+        text = handle.read()
+    values = {"period": 1.1, "side": 0.02, "up": 0.012, "roll": 2.0, "speed": 2.0}
+    for key, name in (("period", "CARRY_SWAY_PERIOD"), ("side", "CARRY_SWAY_SIDE"),
+                      ("up", "CARRY_SWAY_UP"), ("roll", "CARRY_SWAY_ROLL"),
+                      ("speed", "CARRY_SWAY_SPEED")):
+        match = re.search(name + r":\s*float\s*=\s*([\d.]+)", text)
+        if match:
+            values[key] = float(match.group(1))
+    return values
 
 
 def reset():
@@ -265,6 +288,40 @@ def update():
     bpy.context.view_layer.update()
 
 
+def apply_sway(player, partner, sway, phase, base, amount=1.0):
+    """The same side shift, bob and lean the game adds while it walks."""
+    forward = forward_axis(player)
+    right = Vector((-forward.y, forward.x, 0.0)).normalized()
+    wave = math.sin(phase)
+    side = sway["side"] * amount * wave
+    bob = sway["up"] * amount * (1.0 - math.cos(2.0 * phase)) * 0.5
+    partner.location = base + right * side
+    partner.location.z = base.z + bob
+    partner.rotation_mode = "XYZ"
+    # The body faces -Y in the rig, so a turn around Y is the lean of the carry.
+    partner.rotation_euler = (0.0, math.radians(sway["roll"] * amount * wave), 0.0)
+    update()
+
+
+def apply_walk(armature, phase):
+    """A plain leg swing for the walk frames. It is NOT the game's walk clip;
+    it only keeps the carry from being shown on a statue."""
+    swing = math.sin(phase)
+    steps = (
+        ("thigh_l", 16.0 * swing),
+        ("thigh_r", -16.0 * swing),
+        ("calf_l", -20.0 * max(0.0, -swing)),
+        ("calf_r", -20.0 * max(0.0, swing)),
+    )
+    for logical, degrees in steps:
+        bone = pose_bone(armature, logical)
+        if bone is None:
+            continue
+        bone.rotation_mode = "XYZ"
+        bone.rotation_euler = (math.radians(degrees), 0.0, 0.0)
+    update()
+
+
 def place(player, partner, pose, spacing):
     """Puts the partner in front of the player, facing back at them."""
     forward = forward_axis(player)
@@ -285,6 +342,7 @@ def place(player, partner, pose, spacing):
     # the other poses turn the partner round to face the player.
     partner.rotation_euler = (0.0, 0.0, 0.0 if pose == "carry" else math.pi)
     update()
+    return Vector(partner.location)
 
 
 def studio(size, samples, focus_z, radius, focus_y=0.0):
@@ -515,7 +573,7 @@ def measure(pose, player, partner, player_roles, partner_roles):
 
 def main():
     (pose_name, out_dir, size, samples, only_final, override, no_render, partner_override,
-     spacing_override, lift_override) = parse_args()
+     spacing_override, lift_override, sway_mode, frame_count, walk) = parse_args()
     poses, partner_poses, spacing = parse_poses()
     if spacing_override:
         spacing[pose_name] = float(spacing_override)
@@ -545,7 +603,7 @@ def main():
     player, player_roles = import_parts(PLAYER_PARTS)
     partner, partner_roles = import_parts(PARTNER_PARTS)
     clay(player_roles, partner_roles)
-    place(player, partner, pose_name, spacing.get(pose_name, 0.6))
+    base = place(player, partner, pose_name, spacing.get(pose_name, 0.6))
     clear_pose(player)
     clear_pose(partner)
 
@@ -561,6 +619,40 @@ def main():
         focus_y = -0.35
     scene = studio(size, samples, focus, radius, focus_y)
     os.makedirs(out_dir, exist_ok=True)
+
+    if sway_mode:
+        # One walk cycle, sampled evenly: the frames show the sway, and the
+        # numbers below say how far the head and the hip really move.
+        sway = parse_sway()
+        marks = {}
+        for index in range(frame_count):
+            phase = math.tau * index / frame_count
+            clear_pose(player)
+            clear_pose(partner)
+            apply_pose(player, pose, 1.0)
+            apply_pose(partner, partner_pose, 1.0)
+            if walk:
+                apply_walk(player, phase)
+            apply_sway(player, partner, sway, phase, base)
+            for name in ("head", "spine_03", "foot_l"):
+                bone = pose_bone(partner, name)
+                if bone is not None:
+                    marks.setdefault(name, []).append(partner.matrix_world @ bone.head)
+            if no_render:
+                continue
+            scene.render.filepath = os.path.join(out_dir, "%d.png" % (index + 1))
+            bpy.ops.render.render(write_still=True)
+            print("FRAME", index + 1, scene.render.filepath)
+        spans = {}
+        for name, points in marks.items():
+            spans[name] = [round(max(p.x for p in points) - min(p.x for p in points), 3),
+                           round(max(p.z for p in points) - min(p.z for p in points), 3)]
+        print("SWAY " + json.dumps({
+            "pose": pose_name, "frames": frame_count, "period": sway["period"],
+            "side": sway["side"], "up": sway["up"], "roll": sway["roll"],
+            "spans_xyz": spans,
+        }))
+        return
 
     for index, weight in enumerate(WEIGHTS):
         if only_final and weight != 1.0:

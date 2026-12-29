@@ -19,6 +19,16 @@ const INITIATIVE_CHECK_SECONDS: float = 20.0
 ## How high the carried body is lifted, so the player's arms are under it.
 ## It is measured with the contact sheet in `docs/renders/couple/carry.png`.
 const CARRY_LIFT: float = 0.16
+## The carried body is not nailed to the arms: it sways with the steps. These
+## numbers are the ones the frames in `docs/renders/couple/carry_walk.png` were
+## rendered from, and they are what the short clip repeats.
+const CARRY_SWAY_PERIOD: float = 1.1
+const CARRY_SWAY_SIDE: float = 0.012
+const CARRY_SWAY_UP: float = 0.01
+## Degrees of lean around the walk direction, about the feet of the body.
+const CARRY_SWAY_ROLL: float = 1.0
+## Walk speed that gives the full sway. A slower step sways less.
+const CARRY_SWAY_SPEED: float = 2.0
 ## How long a two-person pose is held before both bodies go back to idle.
 const POSE_SECONDS: float = 1.6
 const TV_SHADER := preload("res://assets/shaders/tv_screen.gdshader")
@@ -97,6 +107,9 @@ var _cups: Array[MeshInstance3D] = []
 var _pose_return: Vector3 = Vector3.ZERO
 var _pose_return_yaw: float = 0.0
 var _has_pose_return: bool = false
+## Phase of the walking sway of the carried body, and how much of it is on.
+var _carry_sway_clock: float = 0.0
+var _carry_sway_amount: float = 0.0
 
 
 func _ready() -> void:
@@ -123,7 +136,7 @@ func _process(delta: float) -> void:
 		_schedule_clock = 1.0
 		spouse.update_schedule(int(GameSession.clock_minutes / 60.0))
 	_update_nearby()
-	_keep_carry_position()
+	_keep_carry_position(delta)
 	_initiative_clock -= delta
 	if _initiative_clock <= 0.0:
 		_initiative_clock = INITIATIVE_CHECK_SECONDS
@@ -311,6 +324,10 @@ func _toggle_carry() -> String:
 	if carrying:
 		_close_menu()
 		return "Kucakta."
+	# No walk, no lean: the body is set down upright and still.
+	spouse.rotation.z = 0.0
+	_carry_sway_amount = 0.0
+	_carry_sway_clock = 0.0
 	spouse.release()
 	return "İndi."
 
@@ -439,16 +456,29 @@ func _spouse_stands() -> void:
 		spouse.release()
 
 
-func _keep_carry_position() -> void:
+func _keep_carry_position(delta: float) -> void:
 	if not carrying or spouse == null or player_node() == null:
 		return
 	var player := player_node()
 	var forward := -player.global_transform.basis.z.normalized()
 	var point := player.global_position + forward * CouplePose.spacing("carry")
 	point.y = player.global_position.y + CARRY_LIFT
+	# The sway follows the walk: it grows with the speed and dies out when the
+	# player stops, so the body comes back to the steady hold on the arms.
+	var speed := Vector2(player.velocity.x, player.velocity.z).length()
+	var wanted := clampf(speed / CARRY_SWAY_SPEED, 0.0, 1.0)
+	_carry_sway_amount = move_toward(_carry_sway_amount, wanted, delta * 2.5)
+	_carry_sway_clock = fposmod(_carry_sway_clock + delta * TAU / CARRY_SWAY_PERIOD, TAU)
+	var amount := _carry_sway_amount
+	var wave := sin(_carry_sway_clock)
+	var right := player.global_transform.basis.x.normalized()
+	point += right * (CARRY_SWAY_SIDE * amount * wave)
+	point.y += CARRY_SWAY_UP * amount * (1.0 - cos(2.0 * _carry_sway_clock)) * 0.5
 	# The carried body lies on its back with the head toward the player, so it
-	# looks the same way as the player. `+ PI` would lay it face down.
+	# looks the same way as the player. `+ PI` would lay it face down. Its own
+	# Z is the walk direction, so a roll there is the lean of a passenger.
 	spouse.teleport(point, player.rotation.y)
+	spouse.rotation.z = deg_to_rad(CARRY_SWAY_ROLL * amount * wave)
 
 
 ## The bed fade, without a yield: the menu returns at once and the screen

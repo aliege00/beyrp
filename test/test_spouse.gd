@@ -125,6 +125,36 @@ func test_carrying_blocks_jump_and_blocks_the_car() -> void:
 	car.free()
 
 
+func test_the_carried_body_sways_with_the_walk() -> void:
+	_married_session()
+	var player := SandboxPlayer.new()
+	player.name = "SwayPlayer"
+	var shape := CollisionShape3D.new()
+	shape.name = "CollisionShape3D"
+	player.add_child(shape)
+	add_child_autofree(player)
+	var controller := _controller()
+	controller.carrying = true
+	player.velocity = Vector3(0.0, 0.0, -2.0)
+	var most := 0.0
+	for _step: int in range(60):
+		controller._keep_carry_position(0.02)
+		most = maxf(most, absf(controller.spouse.position.x))
+	assert_gt(most, 0.003, "the carried body shifts sideways while the player walks")
+	assert_lt(most, SpouseController.CARRY_SWAY_SIDE + 0.001, "the shift stays small")
+	assert_almost_eq(
+		controller.spouse.position.y,
+		SpouseController.CARRY_LIFT,
+		0.02,
+		"the body stays on the arms"
+	)
+	player.velocity = Vector3.ZERO
+	for _step: int in range(60):
+		controller._keep_carry_position(0.02)
+	assert_almost_eq(controller.spouse.position.x, 0.0, 0.001, "a stopped player has no sway")
+	assert_almost_eq(controller.spouse.rotation.z, 0.0, 0.001, "and no lean is left")
+
+
 func test_a_single_world_has_no_spouse() -> void:
 	GameSession.world_settings = {"marital_status": "Bekar"}
 	GameSession.relationship = null

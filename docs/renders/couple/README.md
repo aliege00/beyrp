@@ -13,6 +13,8 @@ samples, 440 × 557 px per frame (1760 × 638 px per sheet).
 | `head_pat.png` | the left hand raised to the partner's head |
 | `joke.png` | both hands up between the two, a short laugh |
 | `carry.png` | the partner carried flat on her back, head at the player's chest, arms round the neck |
+| `carry_walk.png` | eight frames of one walk cycle with the carry sway, 0° to 345° |
+| `carry_walk.gif` | the same cycle looped eight times: 8.8 s of the walk |
 
 The frames are the four weights of one pose: 25 %, 50 %, 75 % and 100 % of the
 blend the game plays over 1.6 s. The bare frames stay in `frames/<pose>/1..4.png`.
@@ -44,6 +46,37 @@ tests a candidate pose without editing the game, and prints its measurements.
 `--set_partner` does the same for the second body's own pose, and `--spacing=`
 and `--lift=` try a new stand distance and carry lift before the game file is
 touched.
+
+## The carry on a walk
+
+The carried body is not fixed to the arms. `spouse_controller.gd` adds a side
+shift, a small bob and a lean while the player walks, scaled by the walk speed
+and fading out when the player stops. The walk frames render that code:
+
+```bash
+$BL -b --python tools/blender/render_couple.py -- --pose=carry --sway=1 \
+  --frames=24 --out=docs/renders/couple/frames/carry_walk --size=400 --samples=10
+python3 tools/blender/contact_sheet.py docs/renders/couple
+cd docs/renders/couple && ffmpeg -y -framerate 21.818 -stream_loop 7 \
+  -i frames/carry_walk/%d.png -vf "scale=320:-1,split[a][b];[a]palettegen[p];[b][p]paletteuse" \
+  -loop 0 carry_walk.gif
+```
+
+`render_couple.py` reads the sway numbers out of the GDScript: period 1.1 s,
+side 1.2 cm, bob 1 cm, lean 1.0°. Over one cycle the partner's head moves
+5.7 cm side to side and 1.0 cm up and down, the hip 5.4 cm, and the lower foot
+6.6 cm. The lean turns the body about its feet, so the head moves more than the
+hip. The sway reaches full size at a walk speed of 2 m/s and is off when the
+player stands still.
+
+Limits of these frames:
+
+- **The leg swing is a proxy.** The player's walk in the frames is a plain
+  16° thigh swing written in `render_couple.py`, not the game's walk clip. The
+  frames show the sway of the partner against a walk that only looks like a
+  walk; the feet slide, because the player does not move in the render.
+- **No game frames.** No GPU and no display here, so the sway has not been seen
+  in the running game, with its camera and its own walk clip.
 
 ## The numbers, at 100 % of the blend
 
