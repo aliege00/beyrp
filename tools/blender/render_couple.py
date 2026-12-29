@@ -64,6 +64,7 @@ WEIGHTS = (0.25, 0.5, 0.75, 1.0)
 BONES = {
     "upperarm_l": ["upperarm_l", "DEF-upper_arm.L"],
     "upperarm_r": ["upperarm_r", "DEF-upper_arm.R"],
+    "clavicle_r": ["clavicle_r", "DEF-shoulder.R"],
     "lowerarm_l": ["lowerarm_l", "DEF-forearm.L"],
     "lowerarm_r": ["lowerarm_r", "DEF-forearm.R"],
     "head": ["head", "DEF-head"],
@@ -90,7 +91,7 @@ def parse_args():
     argv = sys.argv
     argv = argv[argv.index("--") + 1 :] if "--" in argv else []
     options = {"pose": "hug", "out": "docs/renders/couple/frames", "size": "440",
-               "samples": "16", "only_final": "0", "set": ""}
+               "samples": "16", "only_final": "0", "set": "", "no_render": "0"}
     for item in argv:
         key, _, value = item.lstrip("-").partition("=")
         if key in options:
@@ -99,7 +100,7 @@ def parse_args():
     if not os.path.isabs(out_dir):
         out_dir = os.path.join(REPO, out_dir)
     return (options["pose"], out_dir, int(options["size"]), int(options["samples"]),
-            options["only_final"] == "1", options["set"])
+            options["only_final"] == "1", options["set"], options["no_render"] == "1")
 
 
 def parse_poses():
@@ -464,8 +465,14 @@ def measure(pose, player, partner, player_roles, partner_roles):
             own_b = (partner_centroids[index_b] - centres[1]).length < HEAD_RADIUS
             if own_a and own_b:
                 head_overlap += 1
+    # The crown of each head, so a pat can be checked against the place it should
+    # land: the hand must end up near the top, not beside the ear.
+    crowns = []
+    for points in (player_head, partner_head):
+        crowns.append(round(max(point.z for point in points), 3) if points else None)
     return {
         "pose": pose,
+        "crown_z": crowns,
         "face_gap": None if face_gap is None else round(face_gap, 3),
         "face_centres": round((centres[0] - centres[1]).length, 3) if len(centres) == 2 else None,
         "head_overlap": head_overlap,
@@ -477,7 +484,7 @@ def measure(pose, player, partner, player_roles, partner_roles):
 
 
 def main():
-    pose_name, out_dir, size, samples, only_final, override = parse_args()
+    pose_name, out_dir, size, samples, only_final, override, no_render = parse_args()
     poses, spacing = parse_poses()
     if pose_name not in poses:
         raise SystemExit("render_couple.py: no pose named " + pose_name)
@@ -511,6 +518,8 @@ def main():
         clear_pose(partner)
         apply_pose(player, pose, weight)
         apply_pose(partner, pose, weight)
+        if no_render:
+            continue
         scene.render.filepath = os.path.join(out_dir, "%d.png" % (index + 1))
         bpy.ops.render.render(write_still=True)
         print("FRAME", weight, scene.render.filepath)

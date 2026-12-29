@@ -83,6 +83,29 @@ func test_the_same_person_has_a_repeat_limit_and_a_cooldown() -> void:
 	Dialogue.notice.disconnect(capture)
 
 
+func test_the_talk_count_follows_the_person_after_a_reload() -> void:
+	var first := NpcCharacter.new()
+	first.name = "Npc_city_5200"
+	add_child_autofree(first)
+	first.global_position = _player.global_position + Vector3(1.0, 0.0, 0.0)
+	assert_true(Dialogue.start_with(first), "the first talk starts")
+	Dialogue.stop(&"test")
+	# The old body leaves the tree first, so the new one can take its name.
+	remove_child(first)
+	first.queue_free()
+	# A saved world builds its people again: same name, new node, new id.
+	var loaded := NpcCharacter.new()
+	loaded.name = "Npc_city_5200"
+	add_child_autofree(loaded)
+	loaded.global_position = _player.global_position + Vector3(1.0, 0.0, 0.0)
+	var notices: Array[String] = []
+	var capture := func(text: String) -> void: notices.append(text)
+	Dialogue.notice.connect(capture)
+	assert_false(Dialogue.start_with(loaded), "the cooldown survives a reload")
+	Dialogue.notice.disconnect(capture)
+	assert_eq(notices.size(), 1, "the player is told why")
+
+
 func test_the_guard_closes_a_stalled_talk() -> void:
 	assert_true(Dialogue.start_with(_partner), "the talk starts")
 	Dialogue._elapsed = Dialogue.STALL_SECONDS

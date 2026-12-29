@@ -57,7 +57,7 @@ embrace always meet).
 | kiss_cheek | 0.082 | 0.296 | 0 | −0.001 | −0.001 | 0.019 (ball_l / ball_r) | 1515 |
 | kiss_forehead | 0.033 | 0.280 | 0 | −0.001 | −0.001 | 0.020 (ball_l / ball_r) | 1413 |
 | kiss_lips | 0.039 | 0.269 | 0 | 0.003 | 0.003 | 0.013 (upperarm_l / thumb_01_r) | 1397 |
-| head_pat | 0.016 | 0.240 | 0 | 0.298 | 0.055 | 0.017 (ball_l / ball_r) | 1666 |
+| head_pat | 0.016 | 0.240 | 0 | 0.298 | −0.004 | 0.007 (thumb_02_r / head) | 1231 |
 | joke | 0.378 | 0.604 | 0 | 0.035 | 0.035 | 0.023 (ring_01_r / lowerarm_l) | 135 |
 | carry | 0.122 | 0.372 | 0 | −0.009 | −0.009 | 0.058 (pinky_01_r / thigh_l) | 820 |
 
@@ -73,13 +73,14 @@ What the numbers say:
   now tuned so that does not happen.
 - **Hands.** In the hug and the kisses the palms are within 6 mm of the other
   body, and at −1 mm in the kisses: the palm rests on the waist or the back and
-  grazes the surface. In `head_pat` the right palm is 5.5 cm from the partner,
-  near the hair on the side of the head, and the left arm hangs at 30 cm.
+  grazes the surface. In `head_pat` the right palm is 4 mm inside the partner's
+  hair on top of the head, so the pat touches; the left arm hangs at 30 cm.
 - **Bones.** The closest bone pair is the ball of the foot (1.3–2 cm), because
-  the two people stand on the same line and their toes come close. No arm bone
-  crosses the other body: the closest arm pair is 1.9 cm, at the elbows of the
-  hug, which is the arms meeting.
-- **Triangles.** 135 to 1666 triangles of the two bodies intersect. That is the
+  the two people stand on the same line and their toes come close. The only
+  closer pair is the patting thumb to the partner's head bone (0.7 cm), which is
+  the pat itself. No arm bone crosses the other body: the closest arm pair is
+  1.9 cm, at the elbows of the hug, which is the arms meeting.
+- **Triangles.** 135 to 1515 triangles of the two bodies intersect. That is the
   chest and the palms in an embrace, not a head. The joke, with the two people
   0.62 m apart, is the cleanest at 135.
 
@@ -89,11 +90,12 @@ What the numbers say:
   `couple_pose.gd`, blended over 1.6 s. No motion capture, no keyframe clip, no
   finger animation: the fingers stay in the rest pose, so the open hand of the
   rest pose is what touches the partner. That is the same code the game runs.
-- **The head pat cannot reach the top of the head.** The arm is 0.55 m; the top
-  of the partner's head is 0.65 m from the shoulder at the standing distance.
-  The pose puts the hand on the side of the head near the hair instead. A true
-  pat needs either a shorter stand distance, which pushes the chests together,
-  or an animated clip.
+- **The head pat rests on the top of the head, not in the middle of the
+  crown.** The arm is 0.55 m and the crown is about 8.5 cm higher than the palm
+  can go without the hand entering the head. The `clavicle_r` bone lifts the
+  shoulder first, which brings the palm from 5.5 cm away to touching the hair,
+  but the fingers stay flat over the top; a real pat in the middle of the crown
+  needs an animated clip.
 - **The carry is a lift, not a bridal carry.** The partner rises 0.25 m and stays
   upright inside the player's arms. Lying in the arms needs a pitched body and a
   hand under the knees; that is not in this pose yet.
@@ -116,13 +118,17 @@ partner stands at −y):
 | kiss_cheek | (0.129, −0.398, 0.998) | (−0.129, −0.398, 0.998) |
 | kiss_forehead | (0.129, −0.398, 0.998) | (−0.129, −0.398, 0.998) |
 | kiss_lips | (0.129, −0.398, 0.998) | (−0.129, −0.398, 0.998) |
-| head_pat | (0.454, −0.228, 0.839) | (0.131, −0.321, 1.538) |
+| head_pat | (0.454, −0.228, 0.839) | (0.020, −0.396, 1.526) |
 | joke | (0.147, −0.381, 1.254) | (−0.147, −0.381, 1.254) |
 | carry | (0.139, −0.361, 1.189) | (−0.139, −0.361, 1.189) |
 
-The full JSON of every pose, with the partner's hands too, is printed on the
-`MEASURE` line of the render:
+The full JSON of every pose, with the partner's hands too and the crown height
+of both heads (`crown_z`), is printed on the `MEASURE` line of the render:
 
 ```bash
 $BL -b --python tools/blender/render_couple.py -- --pose=hug --out=/tmp/hug --only_final=1
 ```
+
+`--no_render=1` prints the measurements without writing a picture, so a pose
+can be tuned in a few seconds. `--set` and `--no_render` together tune one bone
+without changing the game file.

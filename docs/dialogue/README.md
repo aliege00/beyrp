@@ -140,6 +140,11 @@ street person talks once more. A stable id per person is still to do.
   head. It is 0.25 m now, inside the arms.
 - The dialogue bookkeeping was never written to the save. `GameSession.save`
   writes it and the load reads it back (save version 5).
+- The talk count was keyed by the Godot instance id, which is new on every
+  load, so a loaded world let every person on the street talk again from the
+  start. A person on the street is keyed by its name now
+  (`Npc_<zone>_<seed>`, the same after a load); only a partner that is not a
+  street person keeps its id.
 
 ## What was checked and what was not
 
@@ -172,8 +177,6 @@ Not checked:
   seat point may need a small offset per home.
 - Getting into a car together, a spouse seat in the car and a shared drive are
   left to the next pass, as the request says.
-- The dialogue manager keeps the cooldown in memory. `Dialogue.to_dict()` exists
-  but the session does not write it into the save yet.
 - The TV picture and the dinner props were not looked at. The shader compiles in
   the import run; whether the panel sits on a real wall and the plates sit on the
   real table needs eyes on the home.

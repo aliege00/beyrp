@@ -63,8 +63,11 @@ const POSES: Dictionary = {
 	},
 	"head_pat":
 	{
-		"upperarm_r": Vector3(120.0, 0.0, 5.0),
-		"lowerarm_r": Vector3(10.0, 0.0, 0.0),
+		# The shoulder lifts the arm first; without it the palm stops 5 cm short
+		# of the partner's head and the pat does not touch.
+		"clavicle_r": Vector3(0.0, 0.0, 18.0),
+		"upperarm_r": Vector3(114.0, 0.0, 4.0),
+		"lowerarm_r": Vector3(4.0, 0.0, 0.0),
 		"spine_02": Vector3(5.0, 0.0, 0.0),
 		"head": Vector3(-6.0, 0.0, 0.0),
 	},
@@ -112,6 +115,7 @@ const PLACEMENT: Dictionary = {
 const BONES: Dictionary = {
 	"upperarm_l": ["upperarm_l", "DEF-upper_arm.L"],
 	"upperarm_r": ["upperarm_r", "DEF-upper_arm.R"],
+	"clavicle_r": ["clavicle_r", "DEF-shoulder.R"],
 	"lowerarm_l": ["lowerarm_l", "DEF-forearm.L"],
 	"lowerarm_r": ["lowerarm_r", "DEF-forearm.R"],
 	"head": ["head", "DEF-head"],

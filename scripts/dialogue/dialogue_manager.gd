@@ -255,12 +255,22 @@ func from_dict(data: Variant) -> void:
 			_flags.append(str(flag))
 
 
+## The key a person's talk count is kept under. An instance id changes on every
+## load, so a saved count would never match again; a person on the street is
+## keyed by the name the population gives it (`Npc_<zone>_<seed>`), which is the
+## same after a load. A partner that is not a street person keeps its id.
+func _talk_key(person: Node3D) -> String:
+	if person is NpcCharacter and not person.name.is_empty():
+		return "npc/" + person.name
+	return "id/" + str(person.get_instance_id())
+
+
 func _blocked_reason(person: Node3D) -> String:
 	if person is Spouse:
 		if GameSession.relationship.is_silent(GameSession.day):
 			return DialogueText.line(["spouse", "silent"], "Şu an konuşmak istemiyorum.")
 		return ""
-	var key := str(person.get_instance_id())
+	var key := _talk_key(person)
 	if not _talks.has(key):
 		return ""
 	var entry: Dictionary = _talks[key]
@@ -282,7 +292,7 @@ func _small_talk_graph(person: Node3D) -> DialogueGraph:
 		seed_value = npc.seed_value
 		personality = npc.personality
 		zone = npc.zone
-	var key := str(person.get_instance_id())
+	var key := _talk_key(person)
 	var count := 0
 	if _talks.has(key):
 		count = int((_talks[key] as Dictionary).get("count", 0))
