@@ -31,6 +31,9 @@ func _ready() -> void:
 		return
 	add_child(packed.instantiate())
 	await _wait_for_world()
+	# Let the starting car settle on its suspension and the player finish its
+	# drop-in before the first picture.
+	await get_tree().create_timer(1.5).timeout
 	_player = get_tree().get_first_node_in_group(&"player") as Node3D
 	_hide_hud()
 	_camera = Camera3D.new()
@@ -50,6 +53,9 @@ func _ready() -> void:
 		poses.append_array(_character_poses())
 	DirAccess.make_dir_recursive_absolute(_out)
 	for pose: Dictionary in poses:
+		if pose["name"] == "char_0_wide":
+			# Let the idle clip settle before the character pictures.
+			await get_tree().create_timer(1.2).timeout
 		await _take(pose)
 	print("audit_shots: wrote %d pictures to %s" % [poses.size(), _out])
 	get_tree().quit(0)

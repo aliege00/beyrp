@@ -19,14 +19,47 @@ signal built
 
 const BODY_DIR: String = "res://assets/characters/wardrobe/"
 const CATALOG := preload("res://resources/wardrobe_catalog.tres")
-## Region bit per coverage name. Bit 0 (head) is only cleared by a head variant.
+## Body region ids written into the `Region` vertex colour (COLOR.r = id / 255).
+## The GLB only knows five coarse regions; at load time the body mesh is split
+## further by the bone that drives each vertex, so a sleeve can hide the arm
+## without hiding the hand.
+const REGION_HEAD: int = 0
+const REGION_TORSO: int = 1
+const REGION_ARMS: int = 2
+const REGION_THIGHS: int = 3
+const REGION_CALVES: int = 4
+const REGION_HAND: int = 5
+const REGION_FOOT: int = 6
+const REGION_NECK: int = 7
+const REGION_HIPS: int = 8
+const REGION_UPPER_ARM: int = 9
+const REGION_LOWER_ARM: int = 10
+const REGION_UPPER_LEG: int = 11
+const REGION_LOWER_LEG: int = 12
+## Region bit per coverage name in the catalog. Hands and feet are never in a
+## bit: a glove or a shoe covers its own skin, the skin of the hand and foot
+## itself must stay visible. Bit 0 (head) is only cleared by a head variant.
+## "arms" is the whole arm without the hand, "thighs" includes the hips and
+## "calves" ends above the foot.
 const REGION_BITS: Dictionary = {
-	"torso": 1 << 1,
-	"arms": 1 << 2,
-	"thighs": 1 << 3,
-	"calves": 1 << 4,
+	"torso": 1 << REGION_TORSO,
+	"arms": (1 << REGION_ARMS) | (1 << REGION_UPPER_ARM) | (1 << REGION_LOWER_ARM),
+	"thighs": (1 << REGION_THIGHS) | (1 << REGION_HIPS) | (1 << REGION_UPPER_LEG),
+	"calves": (1 << REGION_CALVES) | (1 << REGION_LOWER_LEG),
+	"hips": 1 << REGION_HIPS,
 }
-const ALL_REGIONS: int = 31
+const ALL_REGIONS: int = (1 << 13) - 1
+## The bones whose vertices are a hand or a foot (also the fingers and toes).
+const HAND_BONES: Array[String] = ["hand", "index", "middle", "ring", "pinky", "thumb"]
+const FOOT_BONES: Array[String] = ["foot", "ball", "toe"]
+const LIMB_REGIONS: Dictionary = {
+	"upperarm": REGION_UPPER_ARM,
+	"lowerarm": REGION_LOWER_ARM,
+	"thigh": REGION_UPPER_LEG,
+	"calf": REGION_LOWER_LEG,
+	"neck": REGION_NECK,
+	"pelvis": REGION_HIPS,
+}
 
 ## Loaded GLB scenes, shared by every body. A crowd of 47 would otherwise ask
 ## the loader for the same dozen files 47 times.
@@ -36,6 +69,8 @@ static var _scenes: Dictionary = {}
 static var _body_materials: Dictionary = {}
 ## One hair material per colour index, shared by every person with that hair.
 static var _hair_materials: Dictionary = {}
+## The body mesh of each body GLB after its regions were split by bone.
+static var _refined_meshes: Dictionary = {}
 
 ## The one skeleton every mesh follows.
 var skeleton: Skeleton3D
@@ -83,6 +118,7 @@ func build(
 	if body_mesh != null:
 		# Read the skin texture before the override hides the GLB material.
 		_body_texture = _skin_texture_of(body_mesh)
+		_refine_body_regions(body_mesh)
 		_apply_body_material(safe)
 	_body_parts = _mesh_parts(scene)
 	_attach_head(safe, gender)
@@ -90,6 +126,8 @@ func build(
 	if not _attach_outfit(safe):
 		return false
 	_update_body_mask()
+	if not crowd:
+		_apply_garment_coverage()
 	built.emit()
 	return true
 
@@ -134,6 +172,15 @@ func _attach_outfit(profile: Dictionary) -> bool:
 	var female := str(profile.get("gender", "male")) == "female"
 	var outfit: Dictionary = profile.get("outfit", {})
 	var slots: Array[String] = ["underwear", "top", "bottom", "outfit", "feet"]
+	# A full outfit (a suit, a dress) is worn instead of the separate pieces:
+	# the old order put the blouse, the shorts and the underwear under the suit
+	# too, and they poked through it as dark patches on the chest and the arms.
+	var outfit_entry: Variant = outfit.get("outfit", {})
+	if (
+		outfit_entry is Dictionary
+		and not str((outfit_entry as Dictionary).get("id", "")).is_empty()
+	):
+		slots = ["outfit", "feet"]
 	var worn := false
 	var crowd_parts: Array[Dictionary] = []
 	for slot: String in slots:
@@ -176,6 +223,17 @@ func _attach_outfit(profile: Dictionary) -> bool:
 		worn = true
 	if crowd and not crowd_parts.is_empty():
 		_finish_crowd(crowd_parts)
+	# Underwear under a bottom that already covers the hips only pokes through
+	# the trousers at the crotch, so it is not drawn then.
+	if covered_mask & (1 << REGION_HIPS) != 0:
+		for piece: Dictionary in pieces.duplicate():
+			if str(piece.get("slot", "")) != "underwear":
+				continue
+			var under := piece["node"] as MeshInstance3D
+			if under.get_parent() != null:
+				under.get_parent().remove_child(under)
+			under.queue_free()
+			pieces.erase(piece)
 	return worn
 
 
@@ -324,6 +382,144 @@ func _update_body_mask() -> void:
 		return
 	var visible := ALL_REGIONS & ~covered_mask
 	body_mesh.set_instance_shader_parameter("visible_mask", visible)
+
+
+## Hides the skin only where a garment really is. A region bit says which part
+## of the body a garment class covers; the garment mesh often ends early (a
+## pair of shorts stops above the knee), so the body shader also reads a
+## per-vertex flag: a covered vertex is discarded only when it lies inside the
+## box of the garment that claims its region. The player and the preview use
+## this; the crowd keeps the plain region mask. Hands and feet are never
+## discarded.
+func _apply_garment_coverage() -> void:
+	var source := body_mesh.mesh as ArrayMesh
+	if source == null or not source.has_meta(&"regions_refined"):
+		return
+	var boxes: Array[AABB] = []
+	var box_bits: Array[int] = []
+	for piece: Dictionary in pieces:
+		var item := piece.get("item") as WardrobeItem
+		if item == null:
+			continue
+		var bits := 0
+		for cover: String in item.covers:
+			bits |= int(REGION_BITS.get(cover, 0))
+		if bits == 0:
+			continue
+		boxes.append((piece["node"] as MeshInstance3D).get_aabb().grow(0.02))
+		box_bits.append(bits)
+	# The head variant has no garment box: its region bit hides the whole face.
+	var whole_bits := 0
+	if covered_mask & (1 << REGION_HEAD) != 0:
+		whole_bits |= 1 << REGION_HEAD
+	var arrays := source.surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for index: int in range(mini(colors.size(), vertices.size())):
+		var region := clampi(roundi(colors[index].r * 255.0), 0, ALL_REGIONS)
+		var bit := 1 << region
+		var hidden := false
+		if bit & whole_bits != 0:
+			hidden = true
+		elif bit & covered_mask != 0:
+			for box: int in range(boxes.size()):
+				if box_bits[box] & bit != 0 and boxes[box].has_point(vertices[index]):
+					hidden = true
+					break
+		colors[index] = Color(float(region) / 255.0, 1.0 if hidden else 0.0, 0.0, 1.0)
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var covered := ArrayMesh.new()
+	for index: int in range(source.get_blend_shape_count()):
+		covered.add_blend_shape(source.get_blend_shape_name(index))
+	covered.add_surface_from_arrays(
+		Mesh.PRIMITIVE_TRIANGLES,
+		arrays,
+		source.surface_get_blend_shape_arrays(0),
+		{},
+		source.surface_get_format(0)
+	)
+	covered.surface_set_material(0, source.surface_get_material(0))
+	covered.set_meta(&"regions_refined", true)
+	body_mesh.mesh = covered
+
+
+## Rewrites the region colour of [param node] by the bone that drives each
+## vertex. The GLB marks a whole arm as "arms", so a sweater used to hide the
+## hands with it. Hands, fingers, feet and toes get their own regions, and
+## neck, hips and the four limb segments are split as well. The result is
+## cached per GLB mesh, so every body of a crowd shares one refined mesh.
+func _refine_body_regions(node: MeshInstance3D) -> void:
+	var source := node.mesh as ArrayMesh
+	if source == null or source.get_surface_count() == 0:
+		return
+	if source.has_meta(&"regions_refined"):
+		return
+	if _refined_meshes.has(source):
+		node.mesh = _refined_meshes[source] as ArrayMesh
+		return
+	var arrays := source.surface_get_arrays(0)
+	var colors: Variant = arrays[Mesh.ARRAY_COLOR]
+	var bones: Variant = arrays[Mesh.ARRAY_BONES]
+	var weights: Variant = arrays[Mesh.ARRAY_WEIGHTS]
+	var skin := node.skin
+	if not (colors is PackedColorArray) or not (bones is PackedInt32Array) or skin == null:
+		return
+	var palette: PackedColorArray = colors
+	var indices: PackedInt32Array = bones
+	var influence_weights: PackedFloat32Array = weights
+	if palette.is_empty() or indices.size() < palette.size():
+		return
+	var stride := indices.size() / palette.size()
+	for vertex: int in range(palette.size()):
+		var best := 0
+		var best_weight := -1.0
+		for slot: int in range(stride):
+			var weight := influence_weights[vertex * stride + slot]
+			if weight > best_weight:
+				best_weight = weight
+				best = slot
+		var bind := indices[vertex * stride + best]
+		if bind < 0 or bind >= skin.get_bind_count():
+			continue
+		var base := clampi(roundi(palette[vertex].r * 255.0), 0, ALL_REGIONS)
+		var region := _region_for_bone(String(skin.get_bind_name(bind)).to_lower(), base)
+		palette[vertex] = Color(float(region) / 255.0, 0.0, 0.0, 1.0)
+	arrays[Mesh.ARRAY_COLOR] = palette
+	var refined := ArrayMesh.new()
+	for index: int in range(source.get_blend_shape_count()):
+		refined.add_blend_shape(source.get_blend_shape_name(index))
+	refined.add_surface_from_arrays(
+		Mesh.PRIMITIVE_TRIANGLES,
+		arrays,
+		source.surface_get_blend_shape_arrays(0),
+		{},
+		source.surface_get_format(0)
+	)
+	refined.surface_set_material(0, source.surface_get_material(0))
+	refined.set_meta(&"regions_refined", true)
+	_refined_meshes[source] = refined
+	node.mesh = refined
+
+
+## The region of a vertex that is driven by [param bone_name].
+static func _region_for_bone(bone_name: String, base: int) -> int:
+	for prefix: String in HAND_BONES:
+		if bone_name.begins_with(prefix):
+			return REGION_HAND
+	for prefix: String in FOOT_BONES:
+		if bone_name.begins_with(prefix):
+			return REGION_FOOT
+	for prefix: String in LIMB_REGIONS.keys():
+		if bone_name.begins_with(prefix):
+			return int(LIMB_REGIONS[prefix])
+	# A few armpit vertices of the chest and of the thighs carry the coarse arm
+	# region in the GLB. No vertex stays in it: the chest ones are torso, the
+	# rest follow the arm they belong to.
+	if base == REGION_ARMS:
+		if bone_name.begins_with("spine") or bone_name.begins_with("clavicle"):
+			return REGION_TORSO
+		return REGION_UPPER_ARM
+	return base
 
 
 func _scene(path: String) -> PackedScene:

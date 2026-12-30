@@ -59,11 +59,13 @@ func apply_suspension(body: RigidBody3D) -> bool:
 	grounded = is_colliding()
 	if not grounded:
 		compression = 0.0
+		_place_visual()
 		return false
 	var rest_total := tuning.spring_rest_length + tuning.wheel_radius
 	var contact := get_collision_point()
 	var distance := global_position.distance_to(contact)
 	compression = clampf(rest_total - distance, 0.0, tuning.spring_rest_length)
+	_place_visual()
 
 	var up := global_transform.basis.y
 	var wheel_velocity := (
@@ -77,6 +79,16 @@ func apply_suspension(body: RigidBody3D) -> bool:
 	var total := maxf(spring_force + damper_force, 0.0)
 	body.apply_force(up * total, contact - body.global_position)
 	return true
+
+
+## Puts the wheel mesh at the end of the spring. The ray holds the hub at
+## `rest_length - compression` above the ground, so the wheel hangs below the
+## hub by the rest of the spring and its own radius. Without this the wheel
+## mesh stayed at the hub and the whole car floated a quarter metre in the air.
+func _place_visual() -> void:
+	if _spin == null or tuning == null:
+		return
+	_spin.position.y = -(tuning.spring_rest_length - compression)
 
 
 ## Rolls the wheel mesh so it looks like it turns with the car.

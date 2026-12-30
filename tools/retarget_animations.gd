@@ -138,44 +138,111 @@ func _ready() -> void:
 func _convert(
 	animation: Animation, from: Skeleton3D, to: Skeleton3D, pairs: Dictionary
 ) -> Animation:
+	# Godot stores a bone pose as the full local transform (pose == rest at
+	# rest), not as an offset on the rest. A clip is therefore retargeted in
+	# model space: the target bone gets the orientation the source bone has in
+	# the source model at the same time, expressed in its own parent's frame:
+	#
+	#     local_target(bone) = global_source(parent) ^ -1 * global_source(bone)
+	#
+	# The earlier version multiplied the source local rotation by a fixed rest
+	# difference per bone. That cannot carry down a chain, so every joint ended
+	# up twisted in its own frame and the idle came out as a crouch with folded
+	# arms and legs apart.
 	var clip := Animation.new()
 	clip.length = animation.length
+	var rotations := {}
+	var positions := {}
 	for track: int in range(animation.get_track_count()):
-		var path := animation.track_get_path(track)
-		var bone := _path_bone(path)
-		if bone.is_empty() or not pairs.has(bone):
+		var bone := _path_bone(animation.track_get_path(track))
+		if bone.is_empty() or from.find_bone(bone) < 0:
 			continue
+		var kind := animation.track_get_type(track)
+		if kind == Animation.TYPE_ROTATION_3D:
+			rotations[bone] = track
+		elif kind == Animation.TYPE_POSITION_3D:
+			positions[bone] = track
+	# One pose per key time of the clip. The source has the same key times on
+	# every track, so the union of the rotation keys covers the whole clip.
+	var times: Array[float] = []
+	for bone: String in rotations.keys():
+		var track: int = rotations[bone]
+		for key: int in range(animation.track_get_key_count(track)):
+			var time := animation.track_get_key_time(track, key)
+			if not times.has(time):
+				times.append(time)
+	times.sort()
+	if times.is_empty():
+		times.append(0.0)
+	# One track per mapped humanoid bone, keyed at every sampled time. A bone
+	# the source clip does not rotate (its root and first spine bone have no
+	# rotation key in the library) still gets a track: its source frame is the
+	# rest frame, and the target must not fall back to its own rest frame,
+	# which is oriented differently.
+	var target_tracks := {}
+	for bone: String in pairs.keys():
 		var target_bone: String = pairs[bone]
+		if from.find_bone(bone) < 0 or to.find_bone(target_bone) < 0:
+			continue
+		var new_track := clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(new_track, NodePath("Skeleton3D:%s" % target_bone))
+		if rotations.has(bone):
+			var source_track: int = rotations[bone]
+			clip.track_set_interpolation_type(
+				new_track, animation.track_get_interpolation_type(source_track)
+			)
+			if animation.track_get_interpolation_loop_wrap(source_track):
+				clip.track_set_interpolation_loop_wrap(new_track, true)
+		target_tracks[bone] = new_track
+	var source_count := from.get_bone_count()
+	for time: float in times:
+		# Model-space orientation of every source bone at this time.
+		var global: Array[Basis] = []
+		global.resize(source_count)
+		for index: int in range(source_count):
+			var local := from.get_bone_rest(index).basis
+			var bone_name := from.get_bone_name(index)
+			if rotations.has(bone_name):
+				var q: Quaternion = animation.rotation_track_interpolate(rotations[bone_name], time)
+				local = Basis(q)
+			var parent := from.get_bone_parent(index)
+			global[index] = local if parent < 0 else global[parent] * local
+		for bone: String in target_tracks.keys():
+			var index := from.find_bone(bone)
+			var parent := from.get_bone_parent(index)
+			var wanted := global[index]
+			if parent >= 0:
+				wanted = global[parent].inverse() * wanted
+			clip.rotation_track_insert_key(
+				target_tracks[bone], time, wanted.get_rotation_quaternion()
+			)
+	# Positions: only the pelvis and the root move the body. The rest of the
+	# skeleton keeps its own bone lengths; the hips offset (a few centimetres
+	# of bob and sway) is scaled to the target's leg length.
+	for bone: String in positions.keys():
+		var target_bone: String = pairs.get(bone, "")
+		if target_bone != "pelvis" and target_bone != "Root":
+			continue
 		var target_index := to.find_bone(target_bone)
 		var source_index := from.find_bone(bone)
 		if target_index < 0 or source_index < 0:
 			continue
-		var kind := animation.track_get_type(track)
-		if kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_POSITION_3D:
-			continue
-		# Positions only matter for the hips and the root; the rest would
-		# stretch the body of a differently sized character.
-		if kind == Animation.TYPE_POSITION_3D and target_bone != "pelvis" and target_bone != "Root":
-			continue
-		var new_track := clip.add_track(kind)
+		var track: int = positions[bone]
+		var new_track := clip.add_track(Animation.TYPE_POSITION_3D)
 		clip.track_set_path(new_track, NodePath("Skeleton3D:%s" % target_bone))
-		var source_rest := from.get_bone_rest(source_index)
-		var target_rest := to.get_bone_rest(target_index)
-		var delta_rest := target_rest * source_rest.affine_inverse()
-		var keys := animation.track_get_key_count(track)
 		clip.track_set_interpolation_type(new_track, animation.track_get_interpolation_type(track))
-		for key: int in range(keys):
-			var time := animation.track_get_key_time(track, key)
-			var value: Variant = animation.track_get_key_value(track, key)
-			if kind == Animation.TYPE_ROTATION_3D:
-				var wanted := delta_rest.basis * Basis(value as Quaternion)
-				clip.rotation_track_insert_key(new_track, time, wanted.get_rotation_quaternion())
-			else:
-				var transformed: Vector3 = delta_rest * (value as Vector3)
-				clip.position_track_insert_key(new_track, time, transformed)
-		## The same loop the source uses, so a blended walk does not pop.
 		if animation.track_get_interpolation_loop_wrap(track):
 			clip.track_set_interpolation_loop_wrap(new_track, true)
+		var source_rest := from.get_bone_rest(source_index)
+		var target_rest := to.get_bone_rest(target_index)
+		var scale := 1.0
+		if source_rest.origin.length() > 0.001:
+			scale = target_rest.origin.length() / source_rest.origin.length()
+		for key: int in range(animation.track_get_key_count(track)):
+			var time := animation.track_get_key_time(track, key)
+			var value: Vector3 = animation.track_get_key_value(track, key)
+			var wanted := target_rest.origin + (value - source_rest.origin) * scale
+			clip.position_track_insert_key(new_track, time, wanted)
 	return clip
 
 

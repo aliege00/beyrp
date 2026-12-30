@@ -156,6 +156,36 @@ func _bind_model() -> void:
 			var node := _model.get_node(String(child.name)) as Node3D
 			node.rotation_order = EULER_ORDER_YXZ
 			_wheels[child] = {"node": node, "base": node.position}
+	_seat_model_on_wheels()
+
+
+## The spring holds the chassis hub at `rest_length + radius - compression`
+## above the road, but the model was authored with its wheel bottoms at its
+## own origin. Without this the whole car hung about 0.8 m in the air.
+func _seat_model_on_wheels() -> void:
+	if _wheels.is_empty() or _model == null:
+		return
+	var wheel: RaycastWheel = _wheels.keys()[0]
+	var entry: Dictionary = _wheels[wheel]
+	var node := entry["node"] as Node3D
+	var base := entry["base"] as Vector3
+	var radius := _model_wheel_radius(node)
+	var tuning := _vehicle.tuning
+	var rest_root_y: float = (
+		tuning.spring_rest_length + tuning.wheel_radius - _rest_compression - wheel.position.y
+	)
+	_model.position.y = radius - base.y - rest_root_y
+
+
+## Half the height of the wheel mesh as authored in the model.
+func _model_wheel_radius(wheel_node: Node3D) -> float:
+	var radius := _vehicle.tuning.wheel_radius
+	for child: Node in wheel_node.get_children():
+		if child is MeshInstance3D and (child as MeshInstance3D).mesh != null:
+			var size := (child as MeshInstance3D).mesh.get_aabb().size
+			radius = maxf(maxf(size.x, size.y), size.z) * 0.5
+			break
+	return radius
 
 
 func _build_light_materials() -> void:

@@ -79,6 +79,10 @@ func _on_world_ready() -> void:
 			_player.movement_locked = false
 		if _vehicle != null:
 			_vehicle.freeze = false
+			# A body that was frozen and set down wakes up asleep when it is
+			# released: without this the car hung at spawn height, wheels in
+			# the air, until something touched it.
+			_vehicle.sleeping = false
 
 
 ## The scene is not complete: end the session and go back to the menu with a
@@ -160,6 +164,8 @@ func _place_vehicle(point: Vector3, yaw: float) -> void:
 	_vehicle.rotation.y = yaw
 	_vehicle.linear_velocity = Vector3.ZERO
 	_vehicle.angular_velocity = Vector3.ZERO
+	if not _vehicle.freeze:
+		_vehicle.sleeping = false
 
 
 func _apply_vehicle_colour() -> void:

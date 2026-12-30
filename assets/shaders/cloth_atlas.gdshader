@@ -38,11 +38,15 @@ float value_noise(vec2 p) {
 	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
+// The garment UV covers the piece once; the weave is tiled over it, the same
+// 6 x 6 as the player cloth shader, so the fabric reads as cloth.
+const float WEAVE_TILE = 6.0;
+
 vec2 tile_uv(vec2 uv) {
 	int column = tile % atlas_columns;
 	int row = tile / atlas_columns;
 	vec2 origin = vec2(float(column), float(row)) * tile_size / atlas_size;
-	return origin + fract(uv) * tile_size / atlas_size;
+	return origin + fract(uv * WEAVE_TILE) * tile_size / atlas_size;
 }
 
 float stripe(float value, float width) {

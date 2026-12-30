@@ -100,6 +100,13 @@ func _valid_outfit(outfit: Dictionary, female: bool) -> Dictionary:
 		var default_id := str(CATALOG.defaults(female).get(slot, ""))
 		var entry: Dictionary = outfit.get(slot, {}) if outfit.get(slot) is Dictionary else {}
 		var id := str(entry.get("id", default_id))
+		# A full outfit is optional: an empty outfit id means "wear the top and
+		# the bottom instead". resolve("") would hand back the first outfit of
+		# the slot, so every body with the default look used to be put in a suit
+		# over its shirt and trousers.
+		if id.is_empty() and slot == "outfit":
+			result[slot] = {"id": "", "colour": 0, "pattern": 0}
+			continue
 		var item := CATALOG.resolve(id, slot, female)
 		if item == null:
 			result[slot] = {"id": default_id, "colour": 0, "pattern": 0}

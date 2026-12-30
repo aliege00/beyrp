@@ -95,6 +95,105 @@ func test_a_body_has_one_skeleton_and_clothes_on_it() -> void:
 	assert_ne(character.covered_mask & (1 << 1), 0, "the shirt hides the torso skin")
 
 
+func _masks_overwrites(character: ModularCharacter) -> Dictionary:
+	# The visible mask the body shader gets for the outfit that is worn.
+	return {
+		"visible": int(character.body_mesh.get_instance_shader_parameter("visible_mask")),
+		"covered": character.covered_mask,
+	}
+
+
+func test_a_sweater_does_not_hide_the_hands() -> void:
+	var profile := ProfileStore.defaults()
+	profile["outfit"]["top"] = {"id": "sweater", "colour": 1, "pattern": 0}
+	profile = ProfileStore.validated(profile)
+	var character := ModularCharacter.new()
+	add_child_autofree(character)
+	assert_true(character.build(profile, false, false), "the body with a sweater builds")
+	var masks := _masks_overwrites(character)
+	var visible: int = masks["visible"]
+	assert_ne(visible & (1 << ModularCharacter.REGION_HAND), 0, "the hands stay visible")
+	assert_ne(visible & (1 << ModularCharacter.REGION_FOOT), 0, "the feet stay visible")
+	assert_eq(
+		visible & (1 << ModularCharacter.REGION_UPPER_ARM), 0, "the sleeve hides the upper arm"
+	)
+	assert_eq(visible & (1 << ModularCharacter.REGION_LOWER_ARM), 0, "the sleeve hides the forearm")
+
+
+func test_no_garment_can_hide_a_hand_or_a_foot() -> void:
+	var catalog := _catalog()
+	if catalog == null:
+		pending("the catalog is not built yet")
+		return
+	var forbidden := (1 << ModularCharacter.REGION_HAND) | (1 << ModularCharacter.REGION_FOOT)
+	for item: WardrobeItem in catalog.items:
+		var bits := 0
+		for cover: String in item.covers:
+			bits |= int(ModularCharacter.REGION_BITS.get(cover, 0))
+		assert_eq(bits & forbidden, 0, item.id + " does not cover a hand or a foot")
+
+
+func test_the_hands_and_feet_have_their_own_regions_on_the_body() -> void:
+	var character := ModularCharacter.new()
+	add_child_autofree(character)
+	assert_true(character.build(ProfileStore.defaults(), false, false), "the default body builds")
+	var mesh := character.body_mesh.mesh as ArrayMesh
+	assert_not_null(mesh, "the body mesh is an ArrayMesh")
+	if mesh == null:
+		return
+	var arrays := mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var seen := {}
+	for color: Color in colors:
+		seen[roundi(color.r * 255.0)] = true
+	for region: int in [
+		ModularCharacter.REGION_HAND,
+		ModularCharacter.REGION_FOOT,
+		ModularCharacter.REGION_UPPER_ARM,
+		ModularCharacter.REGION_LOWER_ARM,
+		ModularCharacter.REGION_UPPER_LEG,
+		ModularCharacter.REGION_LOWER_LEG,
+		ModularCharacter.REGION_NECK,
+		ModularCharacter.REGION_HIPS,
+	]:
+		assert_true(seen.has(region), "the body mesh has region %d" % region)
+	assert_false(
+		seen.has(ModularCharacter.REGION_ARMS), "no vertex is left in the coarse arm region"
+	)
+
+
+func test_the_default_look_wears_a_top_and_a_bottom_not_a_suit() -> void:
+	var profile := ProfileStore.validated(ProfileStore.defaults())
+	assert_true(str(profile["outfit"]["outfit"]["id"]).is_empty(), "no outfit is picked by default")
+	var character := ModularCharacter.new()
+	add_child_autofree(character)
+	assert_true(character.build(profile, false, false), "the default body builds")
+	var slots: Array[String] = []
+	for piece: Dictionary in character.pieces:
+		slots.append(str(piece.get("slot", "")))
+	assert_false(slots.has("outfit"), "no suit is put on over the shirt")
+	assert_true(slots.has("top"), "the top is on")
+	assert_true(slots.has("bottom"), "the bottom is on")
+	assert_true(slots.has("feet"), "the shoes are on")
+
+
+func test_a_full_outfit_is_worn_without_the_top_and_bottom() -> void:
+	var profile := ProfileStore.defaults()
+	profile["outfit"]["outfit"] = {"id": "suit_tie", "colour": 1, "pattern": 0}
+	profile = ProfileStore.validated(profile)
+	var character := ModularCharacter.new()
+	add_child_autofree(character)
+	assert_true(character.build(profile, false, false), "the suited body builds")
+	var slots: Array[String] = []
+	for piece: Dictionary in character.pieces:
+		slots.append(str(piece.get("slot", "")))
+	assert_true(slots.has("outfit"), "the suit is on")
+	assert_false(slots.has("top"), "no shirt pokes through the suit")
+	assert_false(slots.has("bottom"), "no trousers poke through the suit")
+	assert_false(slots.has("underwear"), "no underwear pokes through the suit")
+	assert_true(slots.has("feet"), "the shoes are still on")
+
+
 func test_a_bad_id_does_not_crash_and_still_dresses_the_body() -> void:
 	var broken := {
 		"gender": "female",

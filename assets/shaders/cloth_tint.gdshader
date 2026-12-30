@@ -20,6 +20,9 @@ uniform float cloth_roughness : hint_range(0.0, 1.0) = 0.92;
 // Procedural fibre grain: a little value noise on the albedo, so a flat tint
 // still has weave under it. No extra texture.
 uniform float grain_strength : hint_range(0.0, 0.3) = 0.07;
+// The garment UV covers the whole piece once; the weave is tiled over it so the
+// fabric reads as cloth and not as a giant check pattern.
+uniform float weave_tile = 6.0;
 // Fresnel rim light: the edge of a figure catches the sky.
 uniform float rim_strength : hint_range(0.0, 1.0) = 0.22;
 uniform vec3 rim_colour : source_color = vec3(0.72, 0.82, 0.95);
@@ -47,7 +50,9 @@ float stripe(float value, float width) {
 }
 
 void fragment() {
-	vec3 base = texture(albedo_texture, UV).rgb * tint.rgb;
+	vec2 weave = UV * weave_tile;
+	vec3 fabric = texture(albedo_texture, weave).rgb;
+	vec3 base = fabric * tint.rgb;
 	// Fibre grain at two scales: fine weave plus a soft thread unevenness.
 	float grain = value_noise(UV * 160.0) * 0.6 + value_noise(UV * 47.0) * 0.4;
 	base *= 1.0 + (grain - 0.5) * grain_strength * 2.0;
@@ -71,11 +76,11 @@ void fragment() {
 		float wave = smoothstep(0.46, 0.5, fract(uv.y * 0.12 + sin(uv.x * 0.6) * 0.2));
 		mask = clamp(ring * 0.8 + wave * 0.25, 0.0, 1.0);
 	}
-	vec3 pattern_rgb = pattern_color.rgb * (0.55 + 0.45 * texture(albedo_texture, UV).rgb);
+	vec3 pattern_rgb = pattern_color.rgb * (0.55 + 0.45 * fabric);
 	ALBEDO = mix(base, pattern_rgb, clamp(mask, 0.0, 1.0) * pattern_strength);
-	NORMAL_MAP = texture(normal_texture, UV).rgb;
+	NORMAL_MAP = texture(normal_texture, weave).rgb;
 	NORMAL_MAP_DEPTH = 0.8;
-	vec3 orm = texture(orm_texture, UV).rgb;
+	vec3 orm = texture(orm_texture, weave).rgb;
 	AO = orm.r;
 	ROUGHNESS = mix(cloth_roughness, orm.g, 0.5) + (grain - 0.5) * 0.06;
 	METALLIC = 0.0;

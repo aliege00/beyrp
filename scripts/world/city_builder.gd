@@ -465,7 +465,7 @@ func _apartment(
 	)
 	kit.bathroom(bath_centre - Vector3(0.0, 0.0, 0.1), yaw, bath_size)
 	# Living room: sofa, TV, coffee table, rug, dining table, kitchen.
-	var living := Vector3(centre.x, base_y, (outer_z + divider_z) * 0.5)
+	var living := Vector3(centre.x, base_y, origin.z + (outer_z + divider_z) * 0.5)
 	var facing := Basis(Vector3.UP, yaw)
 	kit.sofa(
 		living + Vector3(0.0, 0.0, -0.9 * bath_sign) + facing * Vector3(-1.6, 0.0, 0.0),
@@ -508,7 +508,7 @@ func _apartment(
 		3.0
 	)
 	# Bedroom: bed, wardrobe, nightstand, lamp.
-	var bedroom := Vector3(centre.x, base_y, (divider_z + inner_z) * 0.5)
+	var bedroom := Vector3(centre.x, base_y, origin.z + (divider_z + inner_z) * 0.5)
 	var bed_centre := (
 		bedroom + facing * Vector3(-1.4, 0.0, 0.0) + Vector3(0.0, 0.0, -0.4 * bath_sign)
 	)
