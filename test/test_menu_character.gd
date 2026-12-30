@@ -39,6 +39,15 @@ func test_breathing_moves_the_body() -> void:
 	assert_ne(body.scale.y, start, "the body scale follows the breath")
 
 
+func test_the_real_model_is_used_when_it_is_imported() -> void:
+	if not ResourceLoader.exists(MenuCharacter.HERO_MODEL_PATH):
+		pending("the hero glb is not imported yet")
+		return
+	var character := _character()
+	assert_not_null(character.get_node_or_null("Rig"), "the model sits under Rig")
+	assert_true(character.has_blink_shape(), "the hero carries the Blink shape key")
+
+
 func test_the_random_timers_are_in_the_asked_range() -> void:
 	assert_almost_eq(MenuCharacter.BLINK_MIN_SECONDS, 3.0, 0.01, "blinks start at 3 s")
 	assert_almost_eq(MenuCharacter.BLINK_MAX_SECONDS, 6.0, 0.01, "blinks stop at 6 s")

@@ -1,0 +1,89 @@
+{
+  "name": "npc_woman_32",
+  "height_m": 1.804,
+  "head_height_m": 0.249,
+  "heads_tall": 7.25,
+  "shoulder_width_m": 0.378,
+  "shoulder_to_height": 0.21,
+  "leg_to_height": 0.54,
+  "triangles": 25000,
+  "objects": {
+    "npc_woman_32": {
+      "vertices": 9460,
+      "triangles": 18916
+    },
+    "npc_woman_32.low-poly": {
+      "vertices": 96,
+      "triangles": 172
+    },
+    "npc_woman_32.eyebrow005": {
+      "vertices": 124,
+      "triangles": 192
+    },
+    "npc_woman_32.eyelashes01": {
+      "vertices": 250,
+      "triangles": 368
+    },
+    "npc_woman_32.ponytail01": {
+      "vertices": 3718,
+      "triangles": 5352
+    }
+  },
+  "materials": [
+    "npc_woman_32.body",
+    "npc_woman_32.eyebrow005",
+    "npc_woman_32.eyelashes01",
+    "npc_woman_32.low-poly",
+    "npc_woman_32.ponytail01"
+  ],
+  "bones": 53,
+  "blink": null,
+  "textures": {
+    "young_lightskinned_female_diffuse.png": [
+      512,
+      512
+    ],
+    "brown_eye.png": [
+      512,
+      512
+    ],
+    "eyebrow005.png": [
+      512,
+      512
+    ],
+    "eyelashes01.png": [
+      512,
+      512
+    ],
+    "ponytail01_diffuse.png": [
+      512,
+      512
+    ]
+  },
+  "parts": [
+    "eyebrows",
+    "eyelashes",
+    "eyes",
+    "hair"
+  ],
+  "budget": {
+    "high": 25000,
+    "lod0": 12000,
+    "lod1": 5000,
+    "lod2": 1500
+  },
+  "lod": {
+    "lod0": {
+      "triangles": 5796,
+      "file": "npc_woman_32_game.glb"
+    },
+    "lod1": {
+      "triangles": 2395,
+      "file": "npc_woman_32_lod1.glb"
+    },
+    "lod2": {
+      "triangles": 753,
+      "file": "npc_woman_32_lod2.glb"
+    }
+  }
+}

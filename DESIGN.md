@@ -183,7 +183,43 @@ Scene order: `scenes/splash.tscn` → `scenes/menu/main_menu.tscn` → save slot
   Shaders are one pass with no loops: splash title, transition cover, glitch
   panel, light shaft.
 
-## 8. Findings from the reference repos (design input)
+## 8. Characters — decided: MPFB2 base mesh, one shared skeleton
+
+**Decision: every human body comes from the MPFB2 (MakeHuman) base mesh,
+driven by a JSON file. Nobody models a body from primitives.** The old menu
+placeholder (capsule body, sphere head) was the reason the character read as a
+child. It stays only as a fallback for a checkout without the GLB.
+
+- Pipeline: `tools/blender/build_character.py` reads `characters/<name>.json`
+  (macro sliders, extra targets, skin, hair, rig, texture limit, LOD budgets),
+  builds the body, adds the MPFB `game_engine` rig, skin, eyes, eyebrows,
+  eyelashes, hair, brief and the `Blink` shape key, then writes
+  `<name>_high.glb`, `<name>_game.glb`, `<name>_lod1.glb`, `<name>_lod2.glb`
+  and `report.json`. Same JSON in, same character out.
+- Skeleton: MPFB `game_engine`, 53 bones, A-pose, same for hero and NPCs. Bone
+  names stay untouched; `assets/characters/humanoid_bone_map.tres` maps them to
+  `SkeletonProfileHumanoid` for retargeting.
+- Blink: MPFB eye closure targets averaged into one shape key. It survives the
+  triangle trim by copying vertex offsets to the nearest decimated vertices.
+  No eyelid bones, no eyelid geometry, so the shape key is the only blink.
+- Materials: MPFB `GAMEENGINE` material (texture + normal), never `ENHANCED_SSS`:
+  subsurface scattering is too expensive on the Mobile renderer. Body and face
+  textures are capped at 1K for the hero and 512 for NPCs before export.
+- Triangle budgets: hero high 25k, LOD0 12k, LOD1 5k, LOD2 1.5k; NPC LOD0 6k,
+  LOD1 2.5k, LOD2 800. All are measured in `report.json` and asserted in
+  `test/test_characters.gd`.
+- Underwear: a separate object with its own material, cut from a copy of the
+  hip region and shrink-wrapped to the body. `region_arms`, `region_torso` and
+  `region_legs` vertex groups stay in the `.blend` for the clothes pass; glTF
+  does not carry free vertex groups, so in game the clothes hide skin by being
+  opaque and offset.
+- Mobile: one material per body part, no SSS, no shadows in the menu. Hair is a
+  solid mesh, so alpha-clip is not needed yet; if hair cards replace it, one
+  alpha-clip material with `alpha_scissor_threshold` is the plan.
+- Open: shared texture atlas for NPCs (today each NPC has its own 512 skin,
+  eye, brow, lash and hair textures), and a clothes set on the same rig.
+
+## 9. Findings from the reference repos (design input)
 
 - **Wanted level** is simplest as a float "heat" 0–100 remapped to stars at
   thresholds (Sandbox uses 10/35/70 for 3 stars; GTA-mini uses 5 stars and a

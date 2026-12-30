@@ -8,7 +8,7 @@ commit dates were read from the GitHub API on 2026-12-20.
 | Tool | Version | License | Notes |
 |---|---|---|---|
 | Godot Engine | **4.7.2-stable** (`ed1daf0bf`), standard build | MIT | Editor and export templates. 4.8 exists; not used. |
-| Blender | **5.3.1** (build 2026-12-08) | GPL-3.0 (application) | 3D authoring and the Blender MCP add-on. |
+| Blender | **5.3.1** (build 2026-12-08) | GPL-3.0 (application) | 3D authoring, the Blender MCP add-on and the MPFB2 character builder. |
 | Git | 2.43.0 | GPL-2.0 | Version control |
 | Node.js | 24.22.1 (LTS ≥ 18 requirement met) | MIT | Runs `npx` MCP servers |
 | npm / npx | 11.19.1 | Artistic-2.0 | |
@@ -97,9 +97,21 @@ See `references/NOTES.md`.
 |---|---|---|---|
 | Rubik Glitch Regular | `ofl/rubikglitch/RubikGlitch-Regular.ttf` from `github.com/google/fonts` (2026-12-20), by The Rubik Filtered Project Authors | **SIL Open Font License 1.1** (`assets/fonts/OFL.txt`) | Splash title and menu titles (`scripts/ui/menu_fonts.gd`) |
 
+## Blender add-ons for character work (not shipped, not in the repo)
+
+| Add-on | Version / pin | License | Blender | Where |
+|---|---|---|---|---|
+| MakeHuman / MPFB2 | **2.0.18** from `extensions.blender.org` (`sha256:c075b3e9…`) | **GPL-3.0-or-later** | 5.3.1 (tested) | Installed into the user extensions folder only. The add-on is GPL, so it is a build tool: no add-on code is copied into the game. |
+
+MPFB is a tool, like Blender itself. The characters it produces are data, not
+linked code, and the base mesh and targets it builds them from are CC0 (below).
+
 ## Assets
 
 | Source | License | Verified |
+|---|---|---|
+| MakeHuman system assets (`makehuman_system_assets_cc0.zip`, 280 MB) via `files.makehumancommunity.org/asset_packs/makehuman_system_assets/` | **CC0** (the file name says it and the pack page lists CC0) | pack page, 2026-12-22. Installed into MPFB's user data folder, **not committed**. |
+| `assets/characters/**` (hero, 8 NPCs, bone map) | Made here with MPFB from the CC0 base mesh and CC0 system assets | Renders and reports in `docs/renders/`, numbers in `docs/characters/README.md` |
 |---|---|---|
 | Kenney (City Kits, Car Kit, Blaster Kit) | CC0, no credit | kenney.nl support page: "all game assets on the asset pages are public domain licensed (CC0)" |
 | KayKit (Kay Lousberg) | CC0 on the free packs, no resale of unmodified copies | pack pages, 2026 |

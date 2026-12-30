@@ -1,0 +1,89 @@
+{
+  "name": "npc_man_34",
+  "height_m": 1.515,
+  "head_height_m": 0.214,
+  "heads_tall": 7.07,
+  "shoulder_width_m": 0.293,
+  "shoulder_to_height": 0.193,
+  "leg_to_height": 0.518,
+  "triangles": 25000,
+  "objects": {
+    "npc_man_34": {
+      "vertices": 11175,
+      "triangles": 22346
+    },
+    "npc_man_34.low-poly": {
+      "vertices": 96,
+      "triangles": 172
+    },
+    "npc_man_34.eyebrow005": {
+      "vertices": 124,
+      "triangles": 192
+    },
+    "npc_man_34.eyelashes01": {
+      "vertices": 250,
+      "triangles": 368
+    },
+    "npc_man_34.short03": {
+      "vertices": 1011,
+      "triangles": 1922
+    }
+  },
+  "materials": [
+    "npc_man_34.body",
+    "npc_man_34.eyebrow005",
+    "npc_man_34.eyelashes01",
+    "npc_man_34.low-poly",
+    "npc_man_34.short03"
+  ],
+  "bones": 53,
+  "blink": null,
+  "textures": {
+    "young_lightskinned_male_diffuse.png": [
+      512,
+      512
+    ],
+    "brown_eye.png": [
+      512,
+      512
+    ],
+    "eyebrow005.png": [
+      512,
+      512
+    ],
+    "eyelashes01.png": [
+      512,
+      512
+    ],
+    "short03_diffuse.png": [
+      512,
+      512
+    ]
+  },
+  "parts": [
+    "eyebrows",
+    "eyelashes",
+    "eyes",
+    "hair"
+  ],
+  "budget": {
+    "high": 25000,
+    "lod0": 12000,
+    "lod1": 5000,
+    "lod2": 1500
+  },
+  "lod": {
+    "lod0": {
+      "triangles": 5795,
+      "file": "npc_man_34_game.glb"
+    },
+    "lod1": {
+      "triangles": 2395,
+      "file": "npc_man_34_lod1.glb"
+    },
+    "lod2": {
+      "triangles": 754,
+      "file": "npc_man_34_lod2.glb"
+    }
+  }
+}

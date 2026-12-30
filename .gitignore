@@ -26,6 +26,10 @@ node_modules/
 # Deep-dive reference clones (read-only, not part of the game)
 references/
 
+# Character sources: the .blend is big, the GLB is the shipped file
+*.blend
+assets/**/raw/
+
 # OS / editor noise
 .DS_Store
 Thumbs.db
