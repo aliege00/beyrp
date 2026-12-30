@@ -20,4 +20,11 @@ gdformat --check scripts test tools
 "$GODOT" --headless --path . -s tools/texture_audit.gd
 # Roofs must be there and must face up, or a top-down camera sees an open box.
 "$GODOT" --headless --path . tools/roof_check.tscn
+# Every single-sided face must be visible from its normal side: an inside-out
+# wall is why the owner saw building interiors and no walls from the street.
+"$GODOT" --headless --path . tools/mesh_audit.tscn
+# 5 minute soak: zoom in and out and resize the window in a loop. Fails on a
+# frame over 500 ms, or on memory that grows over 32 MB after the warm-up.
+"$GODOT" --headless --path . tools/repro_freeze.tscn -- --mode=soak --seconds=300 \
+	--warmup=60 --mem-limit-mb=32 --out=user://soak.log
 echo "check.sh: all steps passed"

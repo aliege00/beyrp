@@ -158,6 +158,7 @@ func rock(base: Vector3, size: float) -> void:
 				)
 			)
 		points.append(row)
+	var centre := base + Vector3.UP * size * 0.35
 	for ring: int in range(rings):
 		for side: int in range(sides):
 			var next_side := (side + 1) % sides
@@ -165,7 +166,21 @@ func rock(base: Vector3, size: float) -> void:
 			var b := points[ring][next_side]
 			var c := points[ring + 1][next_side]
 			var d := points[ring + 1][side]
-			geo.add_quad("rock", a, b, c, d, size * 0.6)
+			# The four corners are not flat, so two triangles with their own
+			# normal. Each is turned to face away from the middle of the rock:
+			# a quad takes the normal of its first corner and would be culled
+			# on every twisted side.
+			_outward_triangle(a, b, c, centre, size)
+			_outward_triangle(a, c, d, centre, size)
+
+
+## One rock triangle, turned so its normal points away from [param centre].
+func _outward_triangle(a: Vector3, b: Vector3, c: Vector3, centre: Vector3, size: float) -> void:
+	var outward := (a + b + c) / 3.0 - centre
+	if (b - a).cross(c - a).dot(outward) >= 0.0:
+		geo.add_triangle("rock", a, b, c, size * 0.6)
+	else:
+		geo.add_triangle("rock", a, c, b, size * 0.6)
 
 
 ## A fallen log with a cut end.

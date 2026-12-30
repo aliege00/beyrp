@@ -109,13 +109,17 @@ func add_box(
 			half.z if (index & 4) != 0 else -half.z
 		)
 		corners.append(center + basis * local)
-	# Bottom, top, then the four sides. Winding is clockwise seen from outside.
-	_face(id, corners[0], corners[1], corners[3], corners[2], -basis.y, scale_uv)
-	_face(id, corners[4], corners[7], corners[5], corners[6], basis.y, scale_uv)
-	_face(id, corners[0], corners[4], corners[6], corners[2], -basis.z, scale_uv)
-	_face(id, corners[1], corners[3], corners[7], corners[5], basis.z, scale_uv)
-	_face(id, corners[0], corners[1], corners[5], corners[4], -basis.x, scale_uv)
-	_face(id, corners[2], corners[6], corners[7], corners[3], basis.x, scale_uv)
+	# Bottom, top, then the four sides. Godot keeps the face whose winding is
+	# clockwise seen from outside, so the cross product of the triangle points
+	# INTO the box and the supplied normal points OUT. Getting the order wrong
+	# makes the face invisible from outside and shows the inside of the box
+	# instead: the owner saw exactly that (missing walls, open roofs).
+	_face(id, corners[0], corners[4], corners[5], corners[1], -basis.y, scale_uv)
+	_face(id, corners[2], corners[3], corners[7], corners[6], basis.y, scale_uv)
+	_face(id, corners[0], corners[1], corners[3], corners[2], -basis.z, scale_uv)
+	_face(id, corners[4], corners[6], corners[7], corners[5], basis.z, scale_uv)
+	_face(id, corners[0], corners[2], corners[6], corners[4], -basis.x, scale_uv)
+	_face(id, corners[1], corners[5], corners[7], corners[3], basis.x, scale_uv)
 
 
 ## Flat rectangle on the ground plane. [param size] is (x, z).
@@ -137,7 +141,9 @@ func add_floor(
 	var b := center + basis * Vector3(-half.x, 0.0, half.z)
 	var c := center + basis * Vector3(half.x, 0.0, half.z)
 	var d := center + basis * Vector3(half.x, 0.0, -half.z)
-	_face(id, a, b, c, d, basis.y, scale_uv)
+	# Reversed, so the winding faces up: a floor built the other way is culled
+	# from the camera above and the road or the pavement disappears.
+	_face(id, a, d, c, b, basis.y, scale_uv)
 
 
 func _split_floor(
@@ -190,8 +196,15 @@ func add_cylinder(
 		var bottom_b := base + Vector3(cos(a1) * radius, 0.0, sin(a1) * radius)
 		var top_a := base + Vector3(cos(a0) * cap_radius, height, sin(a0) * cap_radius)
 		var top_b := base + Vector3(cos(a1) * cap_radius, height, sin(a1) * cap_radius)
-		var normal := Vector3(cos((a0 + a1) * 0.5), 0.0, sin((a0 + a1) * 0.5))
-		_face(id, bottom_a, bottom_b, top_b, top_a, normal, scale_uv)
+		var mid := (a0 + a1) * 0.5
+		# The side normal leans with the wall: straight out on a cylinder, up
+		# and out on a cone. A radial normal on a cone sits 70 degrees off the
+		# face and shades it as if it caught no sun.
+		var normal := (
+			Vector3(cos(mid) * height, radius - cap_radius, sin(mid) * height).normalized()
+		)
+		var uv_normal := Vector3(cos(mid), 0.0, sin(mid))
+		_face(id, bottom_a, bottom_b, top_b, top_a, normal, scale_uv, false, uv_normal)
 	if cap_radius > 0.001:
 		var top_centre := base + Vector3.UP * height
 		for index: int in range(sides):
@@ -215,6 +228,10 @@ func add_cone(
 
 
 ## A single free quad, for signs, leaves and canvas awnings.
+## The caller's corner order names the side the face must be seen from: the
+## normal is `(b - a) x (c - a)`. Godot culls the side the cross product points
+## away from, so the quad is stored in the reversed order to be visible from
+## the normal side.
 func add_quad(
 	id: StringName, a: Vector3, b: Vector3, c: Vector3, d: Vector3, uv_meters: float = 0.0
 ) -> void:
@@ -223,7 +240,7 @@ func add_quad(
 	if normal.length_squared() < 0.000001:
 		return
 	normal = normal.normalized()
-	_face(id, a, b, c, d, normal, scale_uv, true)
+	_face(id, d, c, b, a, normal, scale_uv, true)
 
 
 ## A roof plane that has to face up.
@@ -260,8 +277,9 @@ func add_triangle(
 	if surface == null:
 		surface = Surface.new()
 		_surfaces[key] = surface
+	# Reversed for the same reason as [method add_quad].
 	surface.add_triangle(
-		a, b, c, normal, _uv(a, normal) * scale, _uv(b, normal) * scale, _uv(c, normal) * scale
+		a, c, b, normal, _uv(a, normal) * scale, _uv(c, normal) * scale, _uv(b, normal) * scale
 	)
 
 
@@ -317,7 +335,8 @@ func _face(
 	d: Vector3,
 	normal: Vector3,
 	uv_meters: float,
-	free_quad: bool = false
+	free_quad: bool = false,
+	uv_normal: Vector3 = Vector3.ZERO
 ) -> void:
 	var key := _key(id, (a + b + c + d) * 0.25)
 	var surface: Surface = _surfaces.get(key)
@@ -325,10 +344,11 @@ func _face(
 		surface = Surface.new()
 		_surfaces[key] = surface
 	var scale := 1.0 / maxf(uv_meters, 0.1)
-	var uva := _uv(a, normal) * scale
-	var uvb := _uv(b, normal) * scale
-	var uvc := _uv(c, normal) * scale
-	var uvd := _uv(d, normal) * scale
+	var projection := normal if uv_normal == Vector3.ZERO else uv_normal
+	var uva := _uv(a, projection) * scale
+	var uvb := _uv(b, projection) * scale
+	var uvc := _uv(c, projection) * scale
+	var uvd := _uv(d, projection) * scale
 	if free_quad:
 		surface.add_quad(a, b, c, d, normal, uva, uvb, uvc, uvd)
 	else:

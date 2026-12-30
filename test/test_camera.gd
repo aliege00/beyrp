@@ -65,9 +65,22 @@ func test_two_fingers_pinch_to_zoom() -> void:
 	camera._unhandled_input(_touch(0, Vector2(400.0, 300.0), true))
 	camera._unhandled_input(_touch(1, Vector2(500.0, 300.0), true))
 	camera._unhandled_input(_drag(1, Vector2(600.0, 300.0), Vector2(100.0, 0.0)))
-	assert_lt(camera.distance, Tuning.distance, "a pinch out moves the camera closer")
+	assert_lt(camera.zoom_target, Tuning.distance, "a pinch out sets a closer target")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_lt(camera.distance, Tuning.distance, "the camera eases in to the target")
 	camera._unhandled_input(_touch(1, Vector2(600.0, 300.0), false))
 	camera._unhandled_input(_touch(0, Vector2(400.0, 300.0), false))
+
+
+func test_the_zoom_target_stays_inside_the_limits() -> void:
+	var camera := _camera()
+	for _index: int in range(40):
+		camera.zoom_by(0.8)
+	assert_almost_eq(camera.zoom_target, Tuning.zoom_min, 0.01, "zoom in stops at the near limit")
+	for _index: int in range(80):
+		camera.zoom_by(1.25)
+	assert_almost_eq(camera.zoom_target, Tuning.zoom_max, 0.01, "zoom out stops at the far limit")
 
 
 func test_a_drag_on_the_hud_does_not_turn_the_view() -> void:

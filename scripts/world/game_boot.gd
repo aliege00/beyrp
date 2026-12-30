@@ -12,6 +12,11 @@ var _world: WorldBuilder
 var _player: SandboxPlayer
 var _vehicle: RaycastVehicle
 var _spawn_from_world: bool = false
+## True while the baked world is still loading and the player and the car are
+## held at their spawn points. The ground collision arrives with the baked
+## core; without the hold the player and the car fall through the empty world
+## behind the loading bar and land far below the map.
+var _held: bool = false
 
 
 func _ready() -> void:
@@ -34,21 +39,46 @@ func _ready() -> void:
 	if _world != null:
 		if not _world.world_ready.is_connected(_on_world_ready):
 			_world.world_ready.connect(_on_world_ready)
-		if _spawn_from_world and _world.is_baked() and _world.npcs != null:
+		if _world.is_baked() and _world.npcs == null:
+			_hold_until_ready()
+		if _world.npcs != null:
 			_on_world_ready()
 
 
-## Re-places the player when the flat list is ready.
+## Holds the player and the car still while the baked world loads.
+func _hold_until_ready() -> void:
+	_held = true
+	if _player != null:
+		_player.movement_locked = true
+		_player.velocity = Vector3.ZERO
+	if _vehicle != null:
+		_vehicle.freeze = true
+		_vehicle.linear_velocity = Vector3.ZERO
+		_vehicle.angular_velocity = Vector3.ZERO
+
+
+## Re-places the player and the car when the world is on screen: the flat list
+## is ready for an apartment spawn, and a held player goes back to the spawn
+## point above the freshly loaded ground.
 func _on_world_ready() -> void:
-	if not _spawn_from_world:
-		return
-	_spawn_from_world = false
-	var home := GameSession.home()
-	if home == null:
-		return
-	var point := GameSession.resolve_spawn(home, _world)
-	GameSession.spawn_position = point
-	_place_player(point, GameSession.spawn_yaw)
+	var was_held := _held
+	_held = false
+	var moved := false
+	if _spawn_from_world:
+		_spawn_from_world = false
+		var home := GameSession.home()
+		if home != null:
+			GameSession.spawn_position = GameSession.resolve_spawn(home, _world)
+			moved = true
+	if moved or was_held:
+		_place_player(GameSession.spawn_position, GameSession.spawn_yaw)
+		_place_vehicle(GameSession.vehicle_position, GameSession.vehicle_yaw)
+		_reseat_saved_driver()
+	if was_held:
+		if _player != null:
+			_player.movement_locked = false
+		if _vehicle != null:
+			_vehicle.freeze = false
 
 
 ## The scene is not complete: end the session and go back to the menu with a

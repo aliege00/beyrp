@@ -105,7 +105,7 @@ func _build_viewport() -> void:
 	_camera = Camera3D.new()
 	_camera.name = "PortraitCamera"
 	_camera.fov = FOV
-	_camera.near = 0.05
+	_camera.near = 0.1
 	_camera.far = 4.0
 	_camera.cull_mask = LAYER_BIT
 	_viewport.add_child(_camera)

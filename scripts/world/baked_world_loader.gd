@@ -33,6 +33,12 @@ const STREAM_INTERVAL: float = 1.5
 ## 300 m first.
 const INITIAL_RADIUS: float = 320.0
 const LOAD_TIMEOUT_MS: int = 30_000
+## After the loading screen, a chunk that took longer than this to instantiate
+## is followed by a few quiet frames, so the stream never turns into one long
+## stall when the camera zooms out over many chunks at once.
+const CHUNK_FRAME_BUDGET_MS: float = 4.0
+## Most quiet frames after one heavy chunk.
+const MAX_QUIET_FRAMES: int = 8
 
 var world: WorldBuilder
 var loading_screen: WorldLoadScreen
@@ -45,6 +51,10 @@ var _chunks_root: Node3D
 var _stream_timer: float = 0.0
 var _load_seconds: float = 0.0
 var _started: bool = false
+## Quiet frames left after a heavy chunk instantiate.
+var _quiet_frames: int = 0
+## True once the loading screen is gone and the frame budget matters.
+var _budget_enabled: bool = false
 
 
 ## Starts the threaded load. [param target] is the world that owns the result.
@@ -72,7 +82,10 @@ func _process(delta: float) -> void:
 	if not _started:
 		return
 	_stream_timer -= delta
-	_poll_requests()
+	if _quiet_frames > 0:
+		_quiet_frames -= 1
+	else:
+		_poll_requests()
 	if not _queue.is_empty():
 		if _pending.is_empty():
 			var key: String = _queue.pop_front()
@@ -114,6 +127,7 @@ func _run() -> void:
 	_started = true
 	loading_screen.set_status("Sokaklar yükleniyor")
 	await _load_initial_chunks()
+	_budget_enabled = true
 	loading_screen.set_status("İnsanlar geliyor")
 	world.npcs = NpcPopulation.new()
 	world.npcs.name = "NpcPopulation"
@@ -240,13 +254,21 @@ func _chunk_distance(key: String) -> float:
 
 func _queue_needed() -> void:
 	var radius := _radius()
+	var wanted: Array[String] = []
 	for key: String in _coords.keys():
 		if _chunk_distance(key) > radius:
 			continue
 		if _nodes.has(key) or _pending.has(key) or _queue.has(key):
 			continue
-		_queue.append(key)
+		wanted.append(key)
+	# Nearest first: the chunks the camera sees arrive before the far ring.
+	wanted.sort_custom(_nearer_chunk)
+	_queue.append_array(wanted)
 	_unload_far(radius + 240.0)
+
+
+func _nearer_chunk(a: String, b: String) -> bool:
+	return _chunk_distance(a) < _chunk_distance(b)
 
 
 func _unload_far(limit: float) -> void:
@@ -279,6 +301,7 @@ func _poll_requests() -> void:
 			continue
 		if _chunk_distance(key) > _radius() + 240.0:
 			continue
+		var started := Time.get_ticks_usec()
 		var node := packed.instantiate() as Node3D
 		if node == null:
 			continue
@@ -294,6 +317,10 @@ func _poll_requests() -> void:
 					continue
 				instance.visibility_range_end = distance
 				instance.visibility_range_end_margin = 40.0
+		if _budget_enabled:
+			var spent_ms := float(Time.get_ticks_usec() - started) / 1000.0
+			var quiet := int(spent_ms / CHUNK_FRAME_BUDGET_MS) - 1
+			_quiet_frames = clampi(quiet, 0, MAX_QUIET_FRAMES)
 
 
 func _load_initial_chunks() -> void:

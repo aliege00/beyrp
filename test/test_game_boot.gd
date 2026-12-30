@@ -63,6 +63,30 @@ func test_a_saved_walk_keeps_the_player_on_foot() -> void:
 	assert_true(player.visible, "the body is visible")
 
 
+func test_the_player_and_car_are_held_until_the_baked_world_is_ready() -> void:
+	GameSession.begin_dev_session()
+	GameSession.spawn_position = Vector3(4.0, 0.3, 4.0)
+	var world := main.get_node("World") as WorldBuilder
+	# A loader that never ran: the baked flag is on and the crowd is missing,
+	# which is the state of the world behind the loading screen.
+	world.baked = BakedWorldLoader.new()
+	world.baked.name = "BakedWorld"
+	world.add_child(world.baked)
+	_boot()
+	await get_tree().physics_frame
+	assert_true(player.movement_locked, "the player is held while the world loads")
+	assert_true(car.freeze, "the car is held while the world loads")
+	var npcs := NpcPopulation.new()
+	world.add_child(npcs)
+	world.npcs = npcs
+	world.world_ready.emit()
+	await get_tree().physics_frame
+	assert_false(player.movement_locked, "the player is free after the world is ready")
+	assert_false(car.freeze, "the car is free after the world is ready")
+	assert_almost_eq(player.global_position.x, 4.0, 0.01, "the player waits at the spawn point")
+	assert_almost_eq(player.global_position.y, 0.3, 0.01, "the player did not fall")
+
+
 func test_the_session_learns_when_the_player_drives() -> void:
 	GameSession.begin_dev_session()
 	_boot()

@@ -14,6 +14,13 @@ extends Node3D
 ## A touch that starts on the HUD never turns the camera: [TouchControls]
 ## registers its rectangles in the `touch_controls` group.
 
+## Closest near plane the camera may use, in metres.
+const MIN_NEAR: float = 0.1
+## How fast the wheel and pinch zoom eases to its target, per second. A pinch
+## or a quick wheel flick used to jump the view in one frame; on a phone that
+## is a new set of visible chunks in the same frame.
+const ZOOM_SMOOTHING: float = 12.0
+
 @export var tuning: CameraTuning
 @export var target_group: StringName = &"player"
 
@@ -23,6 +30,8 @@ var yaw_deg: float = 0.0
 var pitch_deg: float = 62.0
 ## Current distance to the look-at point, in metres.
 var distance: float = 18.0
+## Distance the zoom is easing to. Never leaves zoom_min..zoom_max.
+var zoom_target: float = 18.0
 ## Quality level the far plane follows; the world sets the same level.
 var quality: int = -1
 ## Extra factor on the drag sensitivity. [Settings] writes it at runtime.
@@ -47,6 +56,10 @@ func _ready() -> void:
 		_camera.fov = 50.0
 		_camera.far = WorldDetail.camera_far(quality)
 		add_child(_camera)
+	# A near plane under 0.1 m eats most of the depth buffer at a 1000 m far
+	# plane: two walls close together then flicker. The camera never comes
+	# nearer than 8 m to the player, so 0.1 m costs nothing visually.
+	_camera.near = maxf(_camera.near, MIN_NEAR)
 	sensitivity_scale = Settings.camera_sensitivity
 	Settings.changed.connect(_on_settings_changed)
 	quality = _resolved_quality()
@@ -82,6 +95,11 @@ func _process(delta: float) -> void:
 		turn += 1.0
 	if turn != 0.0:
 		turn_by(turn * tuning.keyboard_turn_deg_per_second * delta * sensitivity_scale)
+	if not is_equal_approx(distance, zoom_target):
+		distance = lerpf(distance, zoom_target, clampf(delta * ZOOM_SMOOTHING, 0.0, 1.0))
+		if absf(distance - zoom_target) < 0.01:
+			distance = zoom_target
+		_place()
 
 
 func _physics_process(delta: float) -> void:
@@ -99,6 +117,7 @@ func apply_defaults() -> void:
 	yaw_deg = tuning.yaw_default_deg
 	pitch_deg = clampf(tuning.pitch_default_deg, tuning.pitch_min_deg, tuning.pitch_max_deg)
 	distance = clampf(tuning.distance, tuning.zoom_min, tuning.zoom_max)
+	zoom_target = distance
 	_place()
 
 
@@ -121,12 +140,21 @@ func set_distance(value: float) -> void:
 	if tuning == null:
 		return
 	distance = clampf(value, tuning.zoom_min, tuning.zoom_max)
+	zoom_target = distance
 	_place()
 
 
-## Multiplies the zoom distance by [param ratio] and clamps it.
+## Sets the zoom target; the distance eases to it in [method _process].
+func zoom_to(value: float) -> void:
+	if tuning == null:
+		return
+	zoom_target = clampf(value, tuning.zoom_min, tuning.zoom_max)
+
+
+## Multiplies the zoom target by [param ratio] and clamps it. Hold the zoom at
+## the far limit and the target stays there: the distance cannot run away.
 func zoom_by(ratio: float) -> void:
-	set_distance(distance * ratio)
+	zoom_to(zoom_target * ratio)
 
 
 ## True when a touch or click at [param point] belongs to the HUD.
@@ -212,7 +240,7 @@ func _rotate_by_pixels(relative: Vector2) -> void:
 
 func _begin_pinch() -> void:
 	_pinch_start_px = _pinch_distance()
-	_pinch_start_distance = distance
+	_pinch_start_distance = zoom_target
 
 
 func _apply_pinch() -> void:
@@ -220,7 +248,7 @@ func _apply_pinch() -> void:
 	if _pinch_start_px <= 0.0 or current <= 0.0:
 		_begin_pinch()
 		return
-	set_distance(_pinch_start_distance * _pinch_start_px / current)
+	zoom_to(_pinch_start_distance * _pinch_start_px / current)
 
 
 func _pinch_distance() -> float:

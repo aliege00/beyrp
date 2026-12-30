@@ -147,13 +147,15 @@ func _house(origin: Vector3, facing: float, kit: BuildingKit, variant: int, inde
 	# Gable ends.
 	for side: int in [-1, 1]:
 		var x := half_w * float(side)
-		geo.add_triangle(
-			wall_id,
-			origin + Vector3(x, eave_y, -half_d - 0.55),
-			origin + Vector3(x, eave_y, half_d + 0.55),
-			origin + Vector3(x, ridge_y, 0.0),
-			2.4
-		)
+		var eave_front := origin + Vector3(x, eave_y, half_d + 0.55)
+		var eave_back := origin + Vector3(x, eave_y, -half_d - 0.55)
+		var peak := origin + Vector3(x, ridge_y, 0.0)
+		# The normal must point away from the house on both ends: the left
+		# gable winds back-to-front, the right one front-to-back.
+		if side < 0:
+			geo.add_triangle(wall_id, eave_back, eave_front, peak, 2.4)
+		else:
+			geo.add_triangle(wall_id, eave_front, eave_back, peak, 2.4)
 		geo.add_box(
 			"metal_dark",
 			origin + Vector3(x + 0.06 * float(side), eave_y + 0.8, 0.0),

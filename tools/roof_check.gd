@@ -59,18 +59,30 @@ func _report(world: WorldBuilder, id: String) -> void:
 			var arrays := mesh.surface_get_arrays(surface)
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var raw_normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+			var normals := PackedVector3Array()
+			if raw_normals != null:
+				normals = raw_normals
 			var step := 3
 			for index: int in range(0, indices.size() - 2, step):
 				var a := verts[indices[index]]
 				var b := verts[indices[index + 1]]
 				var c := verts[indices[index + 2]]
-				var normal := (b - a).cross(c - a)
+				var cross := (b - a).cross(c - a)
 				triangles += 1
-				# Inside a box, every face pair cancels; count the windings that
-				# look up and down from outside instead.
-				if normal.y > 0.0001:
+				# Godot keeps the side the cross product points AWAY from, so an
+				# outward normal points opposite to the cross product. A roof
+				# face is up when its normal is up and its winding agrees with
+				# that normal (dot < 0). Anything else is culled from above.
+				var vertex_normal := Vector3.ZERO
+				if normals.size() == verts.size():
+					vertex_normal = normals[indices[index]] + normals[indices[index + 1]]
+					vertex_normal += normals[indices[index + 2]]
+				var up_facing := vertex_normal.y > 0.0001 and cross.dot(vertex_normal) < 0.0
+				var down_facing := vertex_normal.y < -0.0001 and cross.dot(vertex_normal) < 0.0
+				if up_facing:
 					up += 1
-				elif normal.y < -0.0001:
+				elif down_facing:
 					down += 1
 	var verdict := "ok"
 	if triangles == 0:
