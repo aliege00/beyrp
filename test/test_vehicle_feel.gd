@@ -71,3 +71,55 @@ func test_exit_blocked_shows_the_warning() -> void:
 	player.exit_blocked.emit(9.0)
 	assert_true(touch.is_warning_visible(), "the warning shows after a blocked exit")
 	assert_eq(TouchControls.WARNING_TEXT, "Yavaşla")
+
+
+func test_gamepad_covers_the_driving_actions() -> void:
+	for action: StringName in [
+		InputActions.MOVE_LEFT,
+		InputActions.MOVE_RIGHT,
+		InputActions.ACCELERATE,
+		InputActions.BRAKE,
+		InputActions.HANDBRAKE,
+		InputActions.INTERACT
+	]:
+		var joypad := 0
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+				joypad += 1
+		assert_gt(joypad, 0, "%s has a controller binding" % action)
+
+
+func test_offroad_lowers_grip_and_drive_by_the_tuning_share() -> void:
+	var car: RaycastVehicle = VehicleScene.instantiate()
+	add_child_autofree(car)
+	var wheel := _front_wheel(car)
+	wheel.on_road = true
+	var road_grip := car.grip_for(wheel)
+	assert_almost_eq(car.drive_for(wheel), 1.0, 0.001, "full drive on the road")
+	wheel.on_road = false
+	assert_almost_eq(
+		car.grip_for(wheel),
+		road_grip * car.tuning.offroad_grip_scale,
+		0.01,
+		"off-road grip is the tuned share"
+	)
+	assert_almost_eq(
+		car.drive_for(wheel),
+		car.tuning.offroad_drive_scale,
+		0.001,
+		"off-road drive is the tuned share"
+	)
+	var rear := _rear_wheel(car)
+	rear.on_road = true
+	assert_almost_eq(car.drive_for(rear), 1.0, 0.001, "a driven rear wheel on the road")
+
+
+func test_road_layout_tells_road_from_grass() -> void:
+	assert_true(WorldLayout.is_road(0.0, -540.0), "main avenue")
+	assert_true(WorldLayout.is_road(-4.0, 100.0), "main avenue south")
+	assert_true(WorldLayout.is_road(100.0, -480.0), "city street along X")
+	assert_true(WorldLayout.is_road(240.0, -500.0), "city street along Z")
+	assert_true(WorldLayout.is_road(0.0, WorldLayout.SUBURB_STREET_Z), "suburb street")
+	assert_false(WorldLayout.is_road(40.0, -540.0), "city block is off-road")
+	assert_false(WorldLayout.is_road(200.0, 100.0), "forest floor is off-road")
+	assert_false(WorldLayout.is_road(0.0, 500.0), "beach sand is off-road")

@@ -23,6 +23,8 @@ var tuning: VehicleTuning
 var compression: float = 0.0
 ## True on the last physics tick if the ray found ground.
 var grounded: bool = false
+## True when the last contact point is on a paved road. Set by [method apply_suspension].
+var on_road: bool = true
 
 @onready var _spin: Node3D = get_node_or_null("Spin") as Node3D
 
@@ -59,10 +61,12 @@ func apply_suspension(body: RigidBody3D) -> bool:
 	grounded = is_colliding()
 	if not grounded:
 		compression = 0.0
+		on_road = true
 		_place_visual()
 		return false
 	var rest_total := tuning.spring_rest_length + tuning.wheel_radius
 	var contact := get_collision_point()
+	on_road = WorldLayout.is_road(contact.x, contact.z)
 	var distance := global_position.distance_to(contact)
 	compression = clampf(rest_total - distance, 0.0, tuning.spring_rest_length)
 	_place_visual()

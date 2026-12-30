@@ -15,6 +15,9 @@ func test_resource_defaults_match_the_agreed_values() -> void:
 	assert_almost_eq(tuning.spring_damping, 3600.0, 0.01)
 	assert_almost_eq(tuning.lateral_grip, 7.0, 0.01)
 	assert_almost_eq(tuning.handbrake_grip_scale, 0.15, 0.01)
+	assert_almost_eq(tuning.offroad_grip_scale, 0.55, 0.01)
+	assert_almost_eq(tuning.offroad_drive_scale, 0.6, 0.01)
+	assert_almost_eq(tuning.offroad_drag, 1600.0, 0.01)
 	assert_eq(tuning.center_of_mass, Vector3(0.0, -0.25, 0.0))
 
 
@@ -32,6 +35,9 @@ func test_saved_tuning_file_matches_the_script_defaults() -> void:
 	assert_almost_eq(saved.lateral_grip, fresh.lateral_grip, 0.01)
 	assert_almost_eq(saved.spring_stiffness, fresh.spring_stiffness, 0.01)
 	assert_almost_eq(saved.spring_damping, fresh.spring_damping, 0.01)
+	assert_almost_eq(saved.offroad_grip_scale, fresh.offroad_grip_scale, 0.01)
+	assert_almost_eq(saved.offroad_drive_scale, fresh.offroad_drive_scale, 0.01)
+	assert_almost_eq(saved.offroad_drag, fresh.offroad_drag, 0.01)
 	assert_eq(saved.center_of_mass, fresh.center_of_mass)
 
 

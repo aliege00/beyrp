@@ -67,6 +67,14 @@ düzeltmelerinden önceki hâl. Görüntüleri yorumlamadan önce dosyaya bakıl
 - Izgara: `after/char_grid_male.png`, `after/char_grid_female.png`
   (21 giysi × uyan 2 gövde; satır etiketi giysi kimliği).
 
+## 5. Controller ile sürüş
+
+- Gamepad bağlamaları (`project.godot`), ayarlanabilir yol dışı toleransı
+  (`VehicleTuning`: `offroad_grip_scale`, `offroad_drive_scale`, `offroad_drag`)
+  ve yüksek hızda direksiyon sınırı 0.15.
+- Ölçümler, kare dizisi ve ayrıntı: [DRIVE.md](DRIVE.md),
+  `drive/drive_sheet_1.png`, `drive/drive_sheet_2.png`.
+
 ## Görmediklerim / açık kalanlar
 
 - Gerçek GPU'da zoom/tam ekran donması: yeniden üretilemedi.

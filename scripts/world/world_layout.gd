@@ -37,6 +37,13 @@ const MOUNTAIN_Z: float = -700.0
 ## The player cannot climb above this much of the ridge.
 const MOUNTAIN_CLIMB_HEIGHT: float = 26.0
 
+## Half width of the suburb street and the promenade access road.
+const SUBURB_ROAD_HALF: float = 7.0
+## How far the city streets run north of the city edge.
+const CITY_ROAD_NORTH: float = 80.0
+## How far the city streets stop from the map edge.
+const CITY_ROAD_EDGE: float = 120.0
+
 
 ## Centreline of the forest trail at [param z]. The trail is a sine wave from
 ## the suburb to the promenade.
@@ -48,6 +55,30 @@ static func trail_x(z: float) -> float:
 static func park_block() -> Rect2:
 	var centre := Vector2(-120.0, -540.0)
 	return Rect2(centre - Vector2(107.0, 60.0), Vector2(214.0, 120.0))
+
+
+## True when the ground at [param x], [param z] is a paved road. Follows the
+## same numbers as [WorldBuilder]'s roads, so a wheel can tell road from grass.
+static func is_road(x: float, z: float) -> bool:
+	# Main avenue, from the north edge to the promenade.
+	if absf(x) <= ROAD_HALF and z >= -HALF and z <= PROMENADE_Z - 10.0:
+		return true
+	# City streets along X and along Z.
+	if z >= CITY_Z.x - CITY_ROAD_NORTH and z <= CITY_Z.y:
+		for street_x: float in CITY_STREETS_X:
+			if absf(x - street_x) <= ROAD_HALF:
+				return true
+	if absf(x) <= HALF - CITY_ROAD_EDGE:
+		for street_z: float in CITY_STREETS_Z:
+			if absf(z - street_z) <= ROAD_HALF:
+				return true
+	# Suburb street and promenade access road.
+	if absf(x) <= 660.0:
+		if absf(z - SUBURB_STREET_Z) <= SUBURB_ROAD_HALF:
+			return true
+		if absf(z - (PROMENADE_Z - 12.0)) <= SUBURB_ROAD_HALF:
+			return true
+	return false
 
 
 ## True when [param block] is the park and must stay empty.

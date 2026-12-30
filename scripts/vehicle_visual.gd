@@ -222,6 +222,9 @@ func _make_glass_material() -> StandardMaterial3D:
 func _update_tilt(delta: float) -> void:
 	if _body == null:
 		return
+	# A long hitch (a slow phone frame, a loading pause) must not blow the
+	# tilt spring up: the explicit step is only stable for small steps.
+	delta = minf(delta, 0.05)
 	var forward := -_vehicle.global_transform.basis.z
 	var right := _vehicle.global_transform.basis.x
 	var velocity := _vehicle.linear_velocity

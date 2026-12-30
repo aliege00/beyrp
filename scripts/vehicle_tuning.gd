@@ -23,8 +23,9 @@ extends Resource
 @export var steering_rate: float = 3.0
 ## Front wheel angle at full lock, in degrees. 28 deg looks arcade-tight.
 @export var steer_angle_deg: float = 28.0
-## Part of the lock kept at [member steer_reference_speed]. 0.4 = 40 percent.
-@export var high_speed_steer_limit: float = 0.4
+## Part of the lock kept at [member steer_reference_speed]. 0.15 = 15 percent.
+## Kept low: a full stick at 100 km/h must not roll the car over.
+@export var high_speed_steer_limit: float = 0.15
 ## Speed where [member high_speed_steer_limit] is reached, in m/s.
 @export var steer_reference_speed: float = 22.0
 
@@ -37,6 +38,16 @@ extends Resource
 @export var handbrake_brake_force: float = 2500.0
 ## Extra push toward the ground with speed, in newtons. Keeps the car flat at speed.
 @export var downforce: float = 4000.0
+
+@export_group("Surface")
+## Grip multiplier for a wheel that is off the road. 0.55 = 55 percent of the road grip.
+## This is the off-road tolerance: higher = the car holds its line better on grass.
+@export var offroad_grip_scale: float = 0.55
+## Drive force multiplier for a wheel that is off the road. 1.0 = same push as on the road.
+@export var offroad_drive_scale: float = 0.6
+## Extra rolling drag off the road at [member max_forward_speed], in newtons.
+## Higher = the car loses speed faster on grass, sand and the forest floor.
+@export var offroad_drag: float = 1600.0
 
 @export_group("Suspension")
 ## Length of the free spring travel, in metres.

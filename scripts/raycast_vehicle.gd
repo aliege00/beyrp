@@ -84,9 +84,21 @@ func is_moving_too_fast_to_exit() -> bool:
 ## what lets the car slide without stopping.
 func grip_for(wheel: RaycastWheel) -> float:
 	var grip := tuning.lateral_grip * mass * 0.25
+	if not wheel.on_road:
+		grip *= tuning.offroad_grip_scale
 	if handbrake and wheel.rear:
 		grip *= tuning.handbrake_grip_scale
 	return grip
+
+
+## Share of the motor force a wheel gets. A wheel off the road loses
+## [member VehicleTuning.offroad_drive_scale] of it. 0 for a wheel without drive.
+func drive_for(wheel: RaycastWheel) -> float:
+	if not wheel.driven:
+		return 0.0
+	if wheel.on_road:
+		return 1.0
+	return tuning.offroad_drive_scale
 
 
 ## Puts the car back on its wheels at the same heading and stops it.
@@ -166,10 +178,16 @@ func _apply_wheels(delta: float) -> void:
 		var wheel_side := wheel.global_transform.basis.x
 		var side_speed := linear_velocity.dot(wheel_side)
 		apply_force(-wheel_side * side_speed * grip, offset)
+		if not wheel.on_road:
+			# Grass, sand and forest floor drag the car down. Tuned by offroad_drag.
+			var loss := clampf(absf(speed) / tuning.max_forward_speed, 0.0, 1.0)
+			var drag := -wheel_forward * signf(speed) * tuning.offroad_drag * loss * per_wheel
+			if absf(speed) > 0.2:
+				apply_force(drag, offset)
 		if not wheel.driven:
 			continue
 		if not is_zero_approx(drive):
-			apply_force(wheel_forward * drive * per_wheel, offset)
+			apply_force(wheel_forward * drive * per_wheel * drive_for(wheel), offset)
 		if braking and absf(speed) > 0.2:
 			var stop := -wheel_forward * signf(speed) * tuning.brake_force * per_wheel
 			apply_force(stop, offset)
